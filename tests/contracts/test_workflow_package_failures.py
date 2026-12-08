@@ -5,9 +5,9 @@ import io
 import json
 import stat
 import zipfile
+from pathlib import Path
 
 import pytest
-from PIL import Image
 
 from studio import workflow_package as packages
 
@@ -16,96 +16,69 @@ def encoded(value):
     return json.dumps(value, ensure_ascii=False).encode("utf-8")
 
 
-def rebind(members, path, raw):
-    members[path] = raw
-    manifest = json.loads(members["manifest.json"])
-    for row in manifest["files"]:
-        if row["path"] == path:
-            row.update(size_bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
-    members["manifest.json"] = encoded(manifest)
+@pytest.fixture
+def story_stage1_members() -> dict[str, bytes]:
+    samples = Path(__file__).resolve().parents[2] / "samples"
+    archive = next(samples.glob("[[]ST01-0102] */stage1.zip"), None)
+    if archive is None:
+        pytest.skip("Unified Story Stage 1 reference ZIP is absent")
+    members = packages.read_archive(archive)
+    assert packages.inspect_members(members)["integrity_status"] == "PASS"
+    return members
 
 
-def failed(result, name):
+def assert_failed(result, name, detail=None):
     assert result["status"] == "FAIL"
     assert result["publish_status"] == "FAIL"
-    assert next(row for row in result["checks"] if row["check"] == name)["status"] == "FAIL"
+    assert any(
+        check["check"] == name and check["status"] == "FAIL"
+        and (detail is None or detail in check["detail"])
+        for check in result["checks"]
+    ), result["checks"]
 
 
-@pytest.mark.parametrize("field,value,check", [
-    ("stage", None, "manifest_schema"), ("stage", True, "manifest_schema"),
-    ("stage", [], "manifest_schema"), ("stage", 9, "manifest_schema"),
-    ("status", [], "manifest_schema"), ("schema_version", "3.16", "manifest_schema"),
-    ("parent_package_sha256", "x" * 64, "manifest_schema"),
-    ("files", None, "manifest_files"), ("files", [None], "manifest_files"),
-    ("files", [], "file_set"),
+@pytest.mark.parametrize(("field", "value"), [
+    ("schema_version", "invalid"), ("entries", None), ("entries", [None]), ("entries", []),
 ])
-def test_invalid_manifest_is_reported(sample_package_members, field, value, check):
-    members = dict(sample_package_members("story_stage1.zip"))
-    manifest = json.loads(members["manifest.json"])
+def test_invalid_manifest_is_reported(story_stage1_members, field, value):
+    manifest = json.loads(story_stage1_members["manifest.json"])
     manifest[field] = value
-    members["manifest.json"] = encoded(manifest)
-    failed(packages.inspect_members(members), check)
+    story_stage1_members["manifest.json"] = encoded(manifest)
+    assert_failed(packages.inspect_members(story_stage1_members), "canonical_package", "manifest.json")
 
 
-@pytest.mark.parametrize("raw", [b'{', b'[]', b'{"stage":1,"stage":2}', b'\xff'])
+@pytest.mark.parametrize("raw", [b'{', b'[]', b'{"entries":[],"entries":[]}', bytes([255])])
 def test_invalid_manifest_json_is_reported(raw):
-    failed(packages.inspect_members({"manifest.json": raw}), "manifest_schema")
+    assert_failed(packages.inspect_members({"manifest.json": raw}), "manifest_schema")
 
 
-def test_missing_tampered_and_unlisted_payloads_fail(sample_package_members):
-    source = sample_package_members("story_stage1.zip")
-    missing = dict(source)
-    del missing["story.json"]
-    failed(packages.inspect_members(missing), "file_set")
-    changed = dict(source)
-    changed["story.json"] += b" "
-    changed_result = packages.inspect_members(changed)
-    failed(changed_result, "file_digest")
-    digest_check = next(row for row in changed_result["checks"] if row["check"] == "file_digest")
-    assert "story.json" in digest_check["detail"]
-    assert "sai kích thước" in digest_check["detail"]
-    assert "sai SHA-256" in digest_check["detail"]
-    extra = dict(source, unexpected=b"not declared")
-    failed(packages.inspect_members(extra), "file_set")
-    invalid = dict(source)
-    rebind(invalid, "story.json", b'{"schema_version":NaN}')
-    failed(packages.inspect_members(invalid), "strict_json")
-
-
-@pytest.mark.parametrize("kind", ["corrupt", "portrait", "wrong_size", "bad_targets"])
-def test_declared_landscape_image_is_verified(sample_package_members, kind):
-    members = dict(sample_package_members("story_stage2.zip"))
-    if kind in {"wrong_size", "bad_targets"}:
-        plan = json.loads(members["visual_plan.json"])
-        plan["targets"] = None if kind == "bad_targets" else {"landscape": {"size_policy": "EXACT", "width": 1, "height": 1}}
-        rebind(members, "visual_plan.json", encoded(plan))
+@pytest.mark.parametrize(("mutation", "detail"), [
+    ("missing", "Missing content.json"),
+    ("tampered", "digest mismatch for content.json"),
+    ("unlisted", "Unexpected member unexpected.txt"),
+    ("invalid_json", "content.json:"),
+])
+def test_missing_tampered_and_unlisted_payloads_fail(story_stage1_members, mutation, detail):
+    members = story_stage1_members
+    if mutation == "missing":
+        del members["content.json"]
+    elif mutation == "tampered":
+        members["content.json"] += b" "
+    elif mutation == "unlisted":
+        members["unexpected.txt"] = b"not declared"
     else:
-        raw = io.BytesIO()
-        if kind == "portrait":
-            Image.new("RGB", (8, 16)).save(raw, format="PNG")
-        rebind(members, "landscape/cover.png", raw.getvalue())
-    failed(packages.inspect_members(members), "image_files")
-
-
-def test_invalid_visual_plan_reports_the_actual_contract_error(sample_package_members):
-    members = dict(sample_package_members("story_stage2.zip"))
-    plan = json.loads(members["visual_plan.json"])
-    plan["assets"][0]["basename"] = "cover"
-    rebind(members, "visual_plan.json", encoded(plan))
-
-    result = packages.inspect_members(members)
-    file_set = next(row for row in result["checks"] if row["check"] == "file_set")
-    image_files = next(row for row in result["checks"] if row["check"] == "image_files")
-
-    assert "visual plan" in file_set["detail"]
-    assert "basename" in file_set["detail"]
-    assert "visual plan" in image_files["detail"]
-    assert "basename" in image_files["detail"]
+        raw = b'{"schema_version":NaN}'
+        members["content.json"] = raw
+        manifest = json.loads(members["manifest.json"])
+        row = next(entry for entry in manifest["entries"] if entry["path"] == "content.json")
+        row.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        members["manifest.json"] = encoded(manifest)
+    assert_failed(packages.inspect_members(members), "canonical_package", detail)
 
 
 @pytest.mark.parametrize("name", ["../outside.json", "/absolute.json", "C:/escape.json", "bad\\path.json"])
 def test_directory_does_not_read_unsafe_manifest_paths(tmp_path, monkeypatch, name):
-    (tmp_path / "manifest.json").write_bytes(encoded({"files": [{"path": name}]}))
+    (tmp_path / "manifest.json").write_bytes(encoded({"entries": [{"path": name}]}))
     contract = packages.load_prompt_contract()
     original = type(tmp_path).read_bytes
     reads = []
@@ -121,8 +94,8 @@ def test_directory_does_not_read_unsafe_manifest_paths(tmp_path, monkeypatch, na
     assert any("không an toàn" in row["detail"] for row in result["checks"])
 
 
-def test_directory_reports_invalid_files_array(tmp_path):
-    (tmp_path / "manifest.json").write_bytes(encoded({"files": None}))
+def test_directory_reports_invalid_entries_array(tmp_path):
+    (tmp_path / "manifest.json").write_bytes(encoded({"entries": None}))
     assert packages.inspect_directory(tmp_path)["status"] == "FAIL"
 
 

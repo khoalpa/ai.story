@@ -1,126 +1,142 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
-import zipfile
 from pathlib import Path
 
-from PIL import Image
+import pytest
 
-from studio.summary_audit import audit_summary_package
 from studio.summary_cli import stage1_main
-from studio.summary_media import REVIEW_CHECKS
-from studio.summary_package import canonical_json_bytes
 from studio.summary_stages import (
     build_summary_stage1,
     build_summary_stage2,
     build_summary_stage3,
 )
-from tests.contracts.test_summary_projection import summary_fixture
+from studio.unified_package import inspect_unified
+from studio.workflow_package import read_archive
+
+SAMPLES = Path(__file__).resolve().parents[2] / "samples"
 
 
-def _png(color: str, *, portrait: bool = False) -> bytes:
-    output = io.BytesIO()
-    size = (90, 160) if portrait else (160, 90)
-    Image.new("RGB", size, color).save(output, format="PNG")
-    return output.getvalue()
+@pytest.fixture
+def reference_folder() -> Path:
+    sample = next(iter(sorted(SAMPLES.glob("[[]SU01-0201] */stage1.zip"))), None)
+    if sample is None:
+        pytest.skip("Local Summary Stage 1 and Stage 2 reference ZIPs are absent")
+    return sample.parent
 
 
-def _review(*asset_ids: str) -> dict:
+def _receipt(parent: Path, stage: int) -> dict:
+    raw = parent.read_bytes()
+    package = json.loads(read_archive(raw)["package.json"])
     return {
-        "schema_version": "1.0.0",
-        "assets": [
-            {"asset_id": asset_id, "checks": {name: "PASS" for name in REVIEW_CHECKS}}
-            for asset_id in asset_ids
-        ],
+        "zip_sha256": hashlib.sha256(raw).hexdigest(),
+        "stage": stage,
+        "prompt_version": package["prompt_version"],
+        "postzip_status": "PASS",
+        "package_type": "SUMMARY",
     }
 
 
-def _json_member(path: Path, name: str) -> dict:
-    with zipfile.ZipFile(path) as archive:
-        return json.loads(archive.read(name))
+def test_media_stages_preserve_exact_parent_lineage(tmp_path, reference_folder):
+    media = tmp_path / "media"
+    media.mkdir()
+    stage1 = reference_folder / "stage1.zip"
+    stage2 = reference_folder / "stage2.zip"
+    if not stage2.is_file():
+        pytest.skip("Local COMPLETE Summary Stage 2 reference ZIP is absent")
+
+    for stage, parent, builder in (
+        (2, stage1, build_summary_stage2),
+        (3, stage2, build_summary_stage3),
+    ):
+        receipt = _receipt(parent, stage - 1)
+        output = tmp_path / f"stage{stage}.zip"
+        metadata = json.loads(read_archive(parent)["package.json"])
+        review = {key: metadata[key] for key in ("schema_version", "prompt_version")}
+        review["assets"] = []
+        with pytest.raises(ValueError, match="receipt mismatch: zip_sha256"):
+            builder(parent, output, media, review, parent_receipt=dict(receipt, zip_sha256="0" * 64))
+        assert not output.exists()
+
+        builder(parent, output, media, review, parent_receipt=receipt)
+        members = read_archive(output)
+        package, errors = inspect_unified(members, "SUMMARY")
+        assert errors == []
+        assert (package["stage"], package["status"]) == (stage, "PARTIAL")
+        assert package["parent_package_sha256"] == receipt["zip_sha256"]
+        assert members["content.json"] == read_archive(parent)["content.json"]
+
+    with pytest.raises(ValueError, match="Expected COMPLETE Summary Stage 2"):
+        build_summary_stage3(tmp_path / "stage2.zip", tmp_path / "invalid.zip", media, review)
 
 
-def _raw_member(path: Path, name: str) -> bytes:
-    with zipfile.ZipFile(path) as archive:
-        return archive.read(name)
-
-
-def test_three_stage_summary_pipeline_preserves_lineage(tmp_path: Path) -> None:
-    stage1 = build_summary_stage1(summary_fixture(), tmp_path / "summary_stage1.zip")
-    assert audit_summary_package(stage1).status == "PASS"
-    assert _json_member(stage1, "summary_stage.json")["stage"] == 1
-    assert _json_member(stage1, "summary_manifest.json")["status"] == "COMPLETE"
-
-    landscape_root = tmp_path / "stage2_media"
-    (landscape_root / "landscape").mkdir(parents=True)
-    (landscape_root / "landscape" / "scene_0001.png").write_bytes(_png("navy"))
-    stage2 = build_summary_stage2(
-        stage1,
-        tmp_path / "summary_stage2.zip",
-        landscape_root,
-        _review("scene_0001_landscape"),
-    )
-    stage2_meta = _json_member(stage2, "summary_stage.json")
-    assert audit_summary_package(stage2).status == "PASS"
-    assert stage2_meta["stage"] == 2
-    assert (
-        stage2_meta["parent_package_sha256"]
-        == hashlib.sha256(stage1.read_bytes()).hexdigest()
-    )
-    assert _raw_member(stage2, "summary.json") == _raw_member(stage1, "summary.json")
-    assert _raw_member(stage2, "summary_visual_plan.json") == _raw_member(
-        stage1, "summary_visual_plan.json"
-    )
-
-    portrait_root = tmp_path / "stage3_media"
-    (portrait_root / "portrait").mkdir(parents=True)
-    (portrait_root / "portrait" / "scene_0001.png").write_bytes(
-        _png("maroon", portrait=True)
-    )
-    stage3 = build_summary_stage3(
-        stage2,
-        tmp_path / "summary_package.zip",
-        portrait_root,
-        _review("scene_0001_landscape", "scene_0001_portrait"),
-    )
-    stage3_meta = _json_member(stage3, "summary_stage.json")
-    assert audit_summary_package(stage3).status == "PASS"
-    assert stage3_meta["stage"] == 3
-    assert (
-        stage3_meta["parent_package_sha256"]
-        == hashlib.sha256(stage2.read_bytes()).hexdigest()
-    )
-    assert _raw_member(stage3, "summary.json") == _raw_member(stage2, "summary.json")
-    assert _raw_member(stage3, "landscape/scene_0001.png") == _raw_member(
-        stage2, "landscape/scene_0001.png"
-    )
-    with zipfile.ZipFile(stage3) as archive:
-        assert "landscape/scene_0001.png" in archive.namelist()
-        assert "portrait/scene_0001.png" in archive.namelist()
-
-
-def test_stage2_without_required_media_is_partial(tmp_path: Path) -> None:
-    stage1 = build_summary_stage1(summary_fixture(), tmp_path / "summary_stage1.zip")
-    media_root = tmp_path / "media"
-    media_root.mkdir()
-
-    stage2 = build_summary_stage2(
-        stage1, tmp_path / "stage2.zip", media_root, _review()
-    )
-
-    assert _json_member(stage2, "summary_manifest.json")["status"] == "PARTIAL"
-
-
-def test_stage1_cli_builds_complete_package(tmp_path: Path, capsys) -> None:
-    source = tmp_path / "summary.json"
-    source.write_bytes(canonical_json_bytes(summary_fixture()))
-    output = tmp_path / "summary_stage1.zip"
+def test_stage1_cli_reports_zip_metadata(tmp_path, capsys, reference_folder):
+    members = read_archive(reference_folder / "stage1.zip")
+    source = tmp_path / "source"
+    source.mkdir()
+    members.pop("manifest.json")
+    for name in ("package.json", "validation_report.json"):
+        document = json.loads(members[name])
+        document["status"] = "PARTIAL"
+        if name == "validation_report.json":
+            document["remaining_work"] = ["Independent production review"]
+        members[name] = json.dumps(document).encode()
+    for name, raw in members.items():
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+    output = tmp_path / "stage1.zip"
 
     assert stage1_main([str(source), "--output", str(output)]) == 0
-    response = json.loads(capsys.readouterr().out)
+    package, errors = inspect_unified(read_archive(output), "SUMMARY")
+    assert errors == []
+    assert json.loads(capsys.readouterr().out)["status"] == package["status"] == "PARTIAL"
 
-    assert response["status"] == "COMPLETE"
-    assert response["stage"] == 1
-    assert audit_summary_package(output).status == "PASS"
+    (source / "content.json").unlink()
+    with pytest.raises(ValueError, match=r"content\.json"):
+        build_summary_stage1(source, tmp_path / "incomplete.zip")
+    assert not (tmp_path / "incomplete.zip").exists()
+
+
+def test_stage1_cli_rejects_json_file(tmp_path, capsys):
+    source = tmp_path / "summary.json"
+    source.write_text("{}", encoding="utf-8")
+    output = tmp_path / "stage1.zip"
+    with pytest.raises(SystemExit) as exc:
+        stage1_main([str(source), "--output", str(output)])
+    assert exc.value.code == 2
+    assert "directory containing canonical Summary Stage 1 artifacts" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_stage1_requires_package_metadata(tmp_path):
+    source = tmp_path / "artifacts"
+    source.mkdir()
+    (source / "content.json").write_text("{}", encoding="utf-8")
+    output = tmp_path / "stage1.zip"
+    with pytest.raises(ValueError, match="Expected Summary Stage 1 package.json"):
+        build_summary_stage1(source, output)
+    assert not output.exists()
+
+
+def test_prompt_verifier_requires_explicit_reference(tmp_path, monkeypatch):
+    from scripts import verify_prompt_release
+
+    original_glob = Path.glob
+
+    def glob(path, pattern):
+        if path.name == "samples":
+            pytest.fail("Unexpected sample discovery")
+        return original_glob(path, pattern)
+
+    monkeypatch.setattr(Path, "glob", glob)
+    report = verify_prompt_release.verify()
+    assert report["status"] == "PASS"
+    assert report["reference_sample"]["status"] == "NOT_EXECUTED"
+
+    sample = tmp_path / "stage1.zip"
+    sample.write_bytes(b"invalid zip")
+    report = verify_prompt_release.verify(sample, "0" * 64)
+    assert report["status"] == "FAIL"
+    assert report["errors"] == ["Summary reference SHA-256 mismatch"]

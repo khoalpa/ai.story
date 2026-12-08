@@ -19,7 +19,9 @@ from studio.prompt_contract import (
     prompt_contract_for_version,
 )
 from studio.workflow_package import (
-    FILE_FIELDS,
+    CHECK_FIELDS,
+    CHECK_METHODS,
+    CHECK_STATUSES,
     V520_GATE_METHODS,
     _expected_payload,
     active_image_basenames,
@@ -32,6 +34,10 @@ from studio.workflow_package import (
 CHECKPOINT_NAMES = {1: "story_stage1.zip", 2: "story_stage2.zip", 3: "story.zip", 4: "story_video_prompts.zip"}
 MIGRATION_RERUN_WORK = "Chạy lại toàn bộ gate bắt buộc của prompt v5.2.2."
 LEGACY_MIGRATION_RERUN_WORK = "Chạy lại toàn bộ gate bắt buộc của prompt v5.2.0."
+REPORT_FIELDS = (
+    "schema_version", "prompt_version", "stage", "status", "input_sources",
+    "checks", "limitations", "remaining_work", "archive_validation",
+)
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -47,6 +53,45 @@ def _archive_bytes(members: Mapping[str, bytes]) -> bytes:
             info.external_attr = 0o100644 << 16
             archive.writestr(info, members[name])
     return buffer.getvalue()
+
+
+def _validate_report_contract(report: Mapping[str, Any], contract: PromptContract, stage: int) -> None:
+    """Reject malformed reports before a manifest can certify them."""
+    if tuple(report) != REPORT_FIELDS:
+        raise ValueError("validation_report không đúng closed schema")
+    if report.get("prompt_version") != contract.version_label or report.get("stage") != stage:
+        raise ValueError(f"validation_report không khớp prompt/stage v{contract.version_label}")
+    if report.get("schema_version") != contract.story_validation_schema_version:
+        raise ValueError("validation_report không khớp package schema")
+    if report.get("status") not in {"COMPLETE", "PARTIAL", "BLOCKED"}:
+        raise ValueError("validation_report.status không hợp lệ")
+    # v5.0/v5.1 packages are accepted only as legacy migration inputs.  Their
+    # report payload predates the closed nested schema introduced in v5.2.
+    if contract.version < (5, 2, 0):
+        return
+    for key in ("input_sources", "limitations", "remaining_work"):
+        value = report.get(key)
+        if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
+            raise ValueError(f"validation_report.{key} phải là array string")
+    archive = report.get("archive_validation")
+    if (not isinstance(archive, Mapping) or set(archive) != {"status", "details"}
+            or archive.get("status") not in CHECK_STATUSES
+            or not isinstance(archive.get("details"), str) or not archive["details"].strip()):
+        raise ValueError("validation_report.archive_validation không hợp lệ")
+    checks = report.get("checks")
+    if not isinstance(checks, list):
+        raise ValueError("validation_report.checks phải là array")
+    seen: set[str] = set()
+    for row in checks:
+        if (not isinstance(row, Mapping) or set(row) != CHECK_FIELDS
+                or not isinstance(row.get("id"), str) or not row["id"].strip()
+                or row["id"] in seen or row.get("status") not in CHECK_STATUSES
+                or row.get("method") not in CHECK_METHODS
+                or type(row.get("required")) is not bool
+                or not isinstance(row.get("target"), str) or not row["target"].strip()
+                or not isinstance(row.get("details"), str) or not row["details"].strip()):
+            raise ValueError("validation_report.checks chứa record không hợp lệ")
+        seen.add(row["id"])
 
 
 def _sync_image_prompt_dependents(files: dict[str, bytes]) -> dict[str, bytes]:
@@ -138,46 +183,20 @@ def _origin_stage(path: str, stage: int, parent_manifest: Mapping[str, Any] | No
 
 
 def build_workflow_package(stage: str | int, operation: str, files: Mapping[str, bytes], *,
-                           parent: Mapping[str, bytes] | None = None,
+                           parent: bytes | None = None,
+                           parent_receipt: Mapping[str, object] | None = None,
                            contract: PromptContract | None = None) -> tuple[bytes, dict[str, Any]]:
     number = _stage_number(stage)
     if operation not in {"CREATE", "REPAIR"}:
         raise ValueError("operation phải là CREATE hoặc REPAIR")
-    if "manifest.json" in files:
-        raise ValueError("Builder tự tạo manifest.json")
-    if not {"story.json", "validation_report.json"}.issubset(files):
-        raise ValueError("Thiếu story.json hoặc validation_report.json")
-    report = read_json(files["validation_report.json"])
-    contract = contract or prompt_contract_for_version(str(report.get("prompt_version") or ""))
-    if f"STAGE{number}" not in contract.workflow_package_stages:
-        raise ValueError(f"Prompt v{contract.version_label} không hỗ trợ Stage {number}")
-    package_schema = contract.workflow_manifest_schema_version or "4.1.3"
-    if report.get("prompt_version") != contract.version_label or report.get("stage") != number:
-        raise ValueError(f"validation_report không khớp prompt/stage v{contract.version_label}")
-    if report.get("schema_version") != contract.story_validation_schema_version:
-        raise ValueError("validation_report không khớp package schema")
-    for name, raw in files.items():
-        if not name.endswith(".json") or name == "image_prompts.json":
-            continue
-        expected_schema = contract.story_validation_schema_version if name == "validation_report.json" else "4.1.3"
-        if read_json(raw).get("schema_version") != expected_schema:
-            raise ValueError(f"{name} không dùng schema {expected_schema}")
-    parent_manifest = read_json(parent["manifest.json"]) if parent and "manifest.json" in parent else None
-    parent_sha = hashlib.sha256(_archive_bytes(parent)).hexdigest() if parent else None
-    rows = []
-    for name in sorted(files):
-        raw = files[name]
-        rows.append(dict(zip(FILE_FIELDS, (name, len(raw), hashlib.sha256(raw).hexdigest(), _origin_stage(name, number, parent_manifest, contract)))))
-    manifest = {"schema_version": package_schema, "prompt_version": contract.version_label, "stage": number,
-                "status": report.get("status"), "parent_package_sha256": parent_sha, "files": rows}
-    members = {"manifest.json": _json_bytes(manifest), **files}
-    payload = _archive_bytes(members)
-    inspection_parent = None if operation == "REPAIR" and number == 1 else parent
-    inspection = inspect_members(read_archive(payload), archive=True, parent=inspection_parent, contract=contract)
-    if (inspection["integrity_status"] != "PASS"
-            or report.get("status") == "COMPLETE" and inspection["publish_status"] != "PASS"):
-        raise ValueError("Gói tạo ra không hợp lệ: " + "; ".join(row["detail"] for row in inspection["checks"] if row["status"] == "FAIL"))
-    return payload, inspection
+    from studio.unified_package import build_unified
+
+    if read_json(files.get("package.json", b"{}")).get("stage") != number:
+        raise ValueError("package.json stage differs from requested stage")
+    if parent is not None and not isinstance(parent, bytes):
+        raise ValueError("Provide the original parent ZIP bytes")
+    payload = build_unified(files, "STORY", parent_zip=parent, parent_receipt=parent_receipt)
+    return payload, inspect_members(read_archive(payload), archive=True, parent=parent)
 
 
 def publish_package_atomic(destination: Path, payload: bytes) -> None:
@@ -942,12 +961,55 @@ def scaffold_missing_stage_gates_atomic(
     checks = report.get("checks")
     if not isinstance(checks, list):
         raise ValueError("validation_report.checks phải là array")
+    normalized_checks: list[dict[str, Any]] = []
+    normalized_legacy: list[str] = []
+    seen_ids: set[str] = set()
+    for index, row in enumerate(checks, 1):
+        identifier = str(row.get("id") or f"LEGACY_CHECK_{index}") if isinstance(row, Mapping) else f"LEGACY_CHECK_{index}"
+        duplicate = identifier in seen_ids
+        if duplicate:
+            identifier = f"LEGACY_DUPLICATE_{index}"
+        seen_ids.add(identifier)
+        valid = (
+            isinstance(row, Mapping)
+            and not duplicate
+            and set(row) == CHECK_FIELDS
+            and row.get("status") in CHECK_STATUSES
+            and row.get("method") in CHECK_METHODS
+            and type(row.get("required")) is bool
+            and isinstance(row.get("target"), str) and bool(row["target"].strip())
+            and isinstance(row.get("details"), str) and bool(row["details"].strip())
+        )
+        if valid and identifier in V520_GATE_METHODS:
+            optional_t5 = contract.version >= (5, 2, 2) and identifier == "IMAGE_PROMPT_T5_TOKENS"
+            valid = bool(
+                row["method"] in V520_GATE_METHODS[identifier]
+                and (row["required"] is True or optional_t5)
+            )
+        if valid:
+            normalized_checks.append(dict(row))
+            continue
+        normalized_legacy.append(identifier)
+        normalized_checks.append({
+            "id": identifier,
+            "status": "NOT_CHECKED",
+            "method": (
+                "MODEL_REVIEW" if identifier not in V520_GATE_METHODS
+                else "MODEL_REVIEW" if "MODEL_REVIEW" in V520_GATE_METHODS[identifier]
+                else "CODE" if "CODE" in V520_GATE_METHODS[identifier] else "TOOL"
+            ),
+            "required": identifier in V520_GATE_METHODS,
+            "target": "package payload",
+            "details": "Record legacy được chuẩn hóa về closed schema; cần kiểm định lại, không kế thừa kết quả cũ.",
+        })
+    checks = normalized_checks
+    report["checks"] = checks
     declared = {
         str(row.get("id")) for row in checks
         if isinstance(row, Mapping) and isinstance(row.get("id"), str)
     }
     missing = sorted(required_stage_gate_ids(manifest.get("stage"), contract.version_label) - declared)
-    if not missing:
+    if not missing and not normalized_legacy:
         raise ValueError("Báo cáo đã khai báo đủ gate bắt buộc của hợp đồng")
     legacy_hints = {
         "IMAGE_FILES": "PORTRAIT_FILES",
@@ -1000,7 +1062,7 @@ def scaffold_missing_stage_gates_atomic(
         publish_package_atomic(root / "validation_report.json", report_raw)
         publish_package_atomic(root / checkpoint, _archive_bytes(candidate))
         publish_package_atomic(root / "manifest.json", manifest_raw)
-        return inspection, backup, missing
+        return inspection, backup, [*missing, *normalized_legacy]
     except Exception:
         restore_integrity_backup(root, backup)
         raise
@@ -1141,7 +1203,7 @@ def repair_directory_manifest(root: Path, *, contract: PromptContract | None = N
 def _directory_files(root: Path) -> dict[str, bytes]:
     manifest = read_json((root / "manifest.json").read_bytes()) if (root / "manifest.json").is_file() else None
     if manifest:
-        names = [row["path"] for row in manifest.get("files", [])]
+        names = [row["path"] for row in manifest.get("entries", manifest.get("files", []))]
     else:
         names = [str(path.relative_to(root)).replace("\\", "/") for path in root.rglob("*") if path.is_file() and path.suffix.lower() != ".zip" and path.name != "manifest.json"]
     return {name: (root / Path(name)).read_bytes() for name in names}
@@ -1153,14 +1215,30 @@ def publish_stage1_checkpoint(root: Path, *, contract: PromptContract | None = N
     return result
 
 
-def publish_stage2_checkpoint(root: Path, *, contract: PromptContract | None = None) -> dict[str, Any]:
-    parent = read_archive(root / "story_stage1.zip")
-    payload, result = build_workflow_package(2, "CREATE", _directory_files(root), parent=parent, contract=contract)
+def publish_stage2_checkpoint(
+    root: Path, *, contract: PromptContract | None = None,
+    parent_receipt: Mapping[str, object] | None = None,
+) -> dict[str, Any]:
+    parent = (root / "story_stage1.zip").read_bytes()
+    payload, result = build_workflow_package(2, "CREATE", _directory_files(root), parent=parent,
+                                             parent_receipt=parent_receipt, contract=contract)
     publish_package_atomic(root / "story_stage2.zip", payload)
     return result
 
 
-def publish_stage4_release(root: Path, parent: Mapping[str, bytes], *, contract: PromptContract | None = None, **_: Any) -> dict[str, Any]:
+def publish_stage3_release(
+    root: Path, parent: bytes, *, contract: PromptContract | None = None,
+    parent_receipt: Mapping[str, object] | None = None,
+) -> dict[str, Any]:
+    payload, result = build_workflow_package(
+        3, "CREATE", _directory_files(root), parent=parent,
+        parent_receipt=parent_receipt, contract=contract,
+    )
+    publish_package_atomic(root / "story_partial.zip", payload)
+    return result
+
+
+def publish_stage4_release(root: Path, parent: bytes, *, contract: PromptContract | None = None, **_: Any) -> dict[str, Any]:
     payload, result = build_workflow_package(4, "CREATE", _directory_files(root), parent=parent, contract=contract)
     publish_package_atomic(root / "story_video_prompts.zip", payload)
     return result
@@ -1182,4 +1260,4 @@ def rebuild_checkpoint_chain(root: Path, **_: Any) -> dict[str, Any]:
     return result
 
 
-__all__ = ["build_workflow_package", "manifest_digest_mismatches", "plan_directory_integrity_repair", "publish_package_atomic", "publish_story_validation_report", "publish_stage1_checkpoint", "publish_stage2_checkpoint", "publish_stage4_release", "rebuild_checkpoint_chain", "repair_directory_integrity", "repair_directory_manifest", "rerun_deterministic_gates_atomic", "review_model_gate_atomic", "scaffold_missing_stage_gates_atomic", "restore_integrity_backup"]
+__all__ = ["build_workflow_package", "manifest_digest_mismatches", "plan_directory_integrity_repair", "publish_package_atomic", "publish_story_validation_report", "publish_stage1_checkpoint", "publish_stage2_checkpoint", "publish_stage3_release", "publish_stage4_release", "rebuild_checkpoint_chain", "repair_directory_integrity", "repair_directory_manifest", "rerun_deterministic_gates_atomic", "review_model_gate_atomic", "scaffold_missing_stage_gates_atomic", "restore_integrity_backup"]

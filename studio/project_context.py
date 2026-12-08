@@ -33,7 +33,9 @@ def project_path_defaults(directory: Path, *, aspect: str = "landscape") -> dict
         "video_output_dir": str(root),
         "video_audio_input": str(root / "story.wav"),
         "video_subtitle_input": str(root / "story.srt"),
-        "video_story_json_input": str(root / "story.json"),
+        "video_story_json_input": (
+            "" if (root / "package.json").is_file() else str(root / "story.json")
+        ),
         "video_story_package_input": str(root),
         "video_audio_handoff_manifest": str(root / "audio_video_handoff.json"),
         "video_input_cover_path": str(cover),
@@ -58,6 +60,14 @@ def apply_project_directory(
     previous = state.get(PROJECT_DIRECTORY_KEY)
     if previous and str(Path(str(previous)).resolve()) != str(path.resolve()):
         for key in ("last_result_summary", "audio_last_output", "audio_last_srt_output", "video_last_summary", "video_last_output", "story_evidence_range"):
+            state.pop(key, None)
+        for key in (
+            "audio_canonical_project_source", "audio_project_narration",
+            "plain_script_text", "plain_script_editor", "last_plain_script",
+            "run_plain_text", "pending_run_plain_text", "pending_plain_script",
+            "workspace_audio_output_path", "workspace_audio_srt_path",
+            "video_story_package_status", "video_visual_plan_input",
+        ):
             state.pop(key, None)
     state.update(defaults)
     state[VIDEO_PROJECT_PATH_DEFAULTS_KEY] = {

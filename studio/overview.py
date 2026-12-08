@@ -8,7 +8,9 @@ from typing import Any, Mapping
 
 from studio.audio_delivery_report import format_duration, inspect_audio_delivery
 from studio.navigation import navigate_to
+from studio.overview_package import render_package_overview
 from studio.package_quality_report import _items, _object
+from studio.package_snapshot import render_package_snapshot_dry_run
 from studio.project_context import (
     OVERVIEW_DIRECTORY_KEY,
     apply_project_directory,
@@ -38,7 +40,7 @@ from studio.workflow_builder import (
     plan_stage_completion,
     restore_integrity_backup,
 )
-from studio.workflow_views import render_manifest_repair, render_workflow_summary
+from studio.workflow_views import render_workflow_summary
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
@@ -593,7 +595,7 @@ def build_overview_model(
         "review": review,
         "workflow": workflow,
         "gate_summary": (
-            f"{passed_checks}/{total_checks} phép kiểm tra đạt hoặc không áp dụng"
+            f"Báo cáo kiểm định: {passed_checks}/{total_checks} đạt hoặc không áp dụng"
             if total_checks
             else "Chưa có validation_report.json được hỗ trợ"
         ),
@@ -916,6 +918,9 @@ def render_overview() -> None:
             icon="○",
         )
         return
+    if (output_dir / "package.json").is_file():
+        render_package_overview(st, output_dir)
+        return
     reports, statuses = load_effective_package(output_dir, st.session_state)
     model = build_overview_model(
         reports, statuses, st.session_state, output_dir=output_dir
@@ -1178,7 +1183,16 @@ def render_overview() -> None:
 
     with st.expander("Quy trình và bằng chứng kiểm định", expanded=False):
         render_workflow_summary(model["workflow"])
-        render_manifest_repair(output_dir, model["workflow"])
+        package_type = "SUMMARY" if (output_dir / "summary_manifest.json").is_file() else "STORY"
+        manifest_name = "summary_manifest.json" if package_type == "SUMMARY" else "manifest.json"
+        if (output_dir / manifest_name).is_file():
+            render_package_snapshot_dry_run(
+                st,
+                output_dir,
+                package_type,
+                st.session_state,
+                key="overview_package_snapshot",
+            )
         source_comparison = model["workflow"].get("source_comparison")
         if source_comparison:
             (st.success if source_comparison["status"] == "PASS" else st.error)(

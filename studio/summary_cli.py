@@ -75,7 +75,7 @@ def build_main(argv: Sequence[str] | None = None) -> int:
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
     with zipfile.ZipFile(output) as archive:
-        status = json.loads(archive.read("summary_manifest.json"))["status"]
+        status = json.loads(archive.read("package.json"))["status"]
     _stdout({"status": status, "package": str(output)})
     return 0
 
@@ -145,17 +145,20 @@ def stage1_main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Build Summary Stage 1 canonical package."
     )
-    parser.add_argument("summary", type=Path)
+    parser.add_argument(
+        "source_dir", type=Path,
+        help="Directory of canonical Stage 1 artifacts, including package.json",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
     try:
         output = build_summary_stage1(
-            load_summary(args.summary), args.output, overwrite=args.overwrite
+            args.source_dir, args.output, overwrite=args.overwrite
         )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    _stdout({"status": "COMPLETE", "stage": 1, "package": str(output)})
+    _report_stage_output(output, 1)
     return 0
 
 
@@ -171,6 +174,7 @@ def _media_stage_main(
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--media-root", type=Path, required=True)
     parser.add_argument("--media-review", type=Path, required=True)
+    parser.add_argument("--parent-receipt", type=Path, required=True)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -180,14 +184,19 @@ def _media_stage_main(
             args.output,
             args.media_root,
             review,
+            parent_receipt=strict_json_bytes(args.parent_receipt.read_bytes()),
             overwrite=args.overwrite,
         )
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
-    with zipfile.ZipFile(output) as archive:
-        status = json.loads(archive.read("summary_manifest.json"))["status"]
-    _stdout({"status": status, "stage": stage, "package": str(output)})
+    _report_stage_output(output, stage)
     return 0
+
+
+def _report_stage_output(output: Path, stage: int) -> None:
+    with zipfile.ZipFile(output) as archive:
+        status = json.loads(archive.read("package.json"))["status"]
+    _stdout({"status": status, "stage": stage, "package": str(output)})
 
 
 def stage2_main(argv: Sequence[str] | None = None) -> int:

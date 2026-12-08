@@ -87,7 +87,10 @@ def build_environment_segments(
     bridge_gap: float = 1.5,
 ) -> list[EnvironmentSegment]:
     """Map story environments to real SRT time and merge adjacent equal profiles."""
-    pairs = match_script_to_srt(load_timeline_script(timeline_json), parse_srt(subtitle))
+    script = load_timeline_script(timeline_json, allow_summary_without_script=True)
+    if not script:
+        return []
+    pairs = match_script_to_srt(script, parse_srt(subtitle))
     raw: list[EnvironmentSegment] = []
     for item, entry in pairs:
         environment = normalize_environment(item.get("environment"))

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping
 
@@ -49,6 +50,10 @@ def save_story_draft(state: MutableMapping[str, Any], script_id: str, prefix: st
     state["canonical_json_text"] = updated
     state["canonical_editor"] = updated
     state[DRAFT_KEY] = True
+    state["story_studio_changed_domains"] = ["script"]
+    state["story_studio_draft_updated_at"] = (
+        datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    )
     state.pop("audio_story_editor_error", None)
 
 

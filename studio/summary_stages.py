@@ -1,103 +1,82 @@
-"""Three-stage Summary production workflow with immutable package lineage."""
-
+"""Build unified Summary checkpoints from canonical artifacts."""
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any, Mapping
 
 from studio.artifact_validation import strict_json_bytes
-from studio.summary_audit import audit_summary_package, load_summary_members
-from studio.summary_media import default_render_config, load_media_root
-from studio.summary_package import build_summary_package
+from studio.unified_package import build_unified, inspect_unified
+from studio.workflow_builder import publish_package_atomic
+from studio.workflow_package import read_archive
 
 
-def build_summary_stage1(
-    summary: Mapping[str, Any],
-    output: Path,
-    *,
-    overwrite: bool = False,
+def _publish(files: Mapping[str, bytes], output: Path, overwrite: bool, parent: bytes | None = None,
+             parent_receipt: Mapping[str, object] | None = None) -> Path:
+    if output.exists() and not overwrite:
+        raise FileExistsError(output)
+    payload = build_unified(files, "SUMMARY", parent_zip=parent, parent_receipt=parent_receipt)
+    publish_package_atomic(output, payload)
+    return output
+
+
+def build_summary_stage1(source: Path, output: Path, *, overwrite: bool = False) -> Path:
+    """Package the canonical Stage 1 artifacts in a source directory."""
+    if not source.is_dir():
+        raise ValueError("Provide a directory containing canonical Summary Stage 1 artifacts")
+    files = {}
+    for path in source.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink: {path}")
+        if path.is_file():
+            files[path.relative_to(source).as_posix()] = path.read_bytes()
+    if strict_json_bytes(files.get("package.json", b"{}")).get("stage") != 1:
+        raise ValueError("Expected Summary Stage 1 package.json")
+    return _publish(files, output, overwrite)
+
+
+def _build_media_stage(
+    stage: int, source: Path, output: Path, media_root: Path,
+    media_review: Mapping[str, Any], overwrite: bool,
+    parent_receipt: Mapping[str, object] | None,
 ) -> Path:
-    """Create canonical content, projections, Scene plan, and render queue."""
-    return build_summary_package(
-        summary,
-        output,
-        overwrite=overwrite,
-        include_media_workflow=False,
-        stage=1,
-    )
+    parent_zip = source.read_bytes()
+    members = read_archive(parent_zip)
+    package, errors = inspect_unified(members, "SUMMARY")
+    if errors:
+        raise ValueError("; ".join(errors))
+    if package["stage"] != stage - 1 or package["status"] != "COMPLETE":
+        raise ValueError(f"Expected COMPLETE Summary Stage {stage - 1}")
+    orientation = "landscape" if stage == 2 else "portrait"
+    media = media_root / orientation if (media_root / orientation).is_dir() else media_root
+    files = {name: raw for name, raw in members.items() if name != "manifest.json"}
+    for path in media.glob("*.png"):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink: {path}")
+        files[f"{orientation}/{path.name}"] = path.read_bytes()
+    package = dict(package, stage=stage, status="PARTIAL", parent_package_sha256=hashlib.sha256(parent_zip).hexdigest())
+    report = {
+        "schema_version": package["schema_version"], "prompt_version": package["prompt_version"], "stage": stage,
+        "status": "PARTIAL", "checks": [], "limitations": [],
+        "remaining_work": ["Verify required production gates"],
+    }
+    for name, document in (
+        ("package.json", package), ("validation_report.json", report), ("media_review.json", media_review),
+    ):
+        files[name] = json.dumps(document, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return _publish(files, output, overwrite, parent_zip, parent_receipt)
 
 
 def build_summary_stage2(
-    stage1: Path,
-    output: Path,
-    media_root: Path,
-    media_review: Mapping[str, Any],
-    *,
-    overwrite: bool = False,
+    stage1: Path, output: Path, media_root: Path, media_review: Mapping[str, Any],
+    *, overwrite: bool = False, parent_receipt: Mapping[str, object] | None = None,
 ) -> Path:
-    """Create and validate all required landscape images from Stage 1."""
-    members, parent_hash = _load_complete_stage(stage1, expected_stage=1)
-    config = default_render_config()
-    return build_summary_package(
-        strict_json_bytes(members["summary.json"]),
-        output,
-        overwrite=overwrite,
-        summary_visual_plan=strict_json_bytes(members["summary_visual_plan.json"]),
-        media=load_media_root(media_root),
-        media_review=media_review,
-        render_config=config,
-        stage=2,
-        parent_package_sha256=parent_hash,
-    )
+    return _build_media_stage(2, stage1, output, media_root, media_review, overwrite, parent_receipt)
 
 
 def build_summary_stage3(
-    stage2: Path,
-    output: Path,
-    media_root: Path,
-    media_review: Mapping[str, Any],
-    *,
-    overwrite: bool = False,
+    stage2: Path, output: Path, media_root: Path, media_review: Mapping[str, Any],
+    *, overwrite: bool = False, parent_receipt: Mapping[str, object] | None = None,
 ) -> Path:
-    """Add required portrait images, validate parity, and create the final package."""
-    members, parent_hash = _load_complete_stage(stage2, expected_stage=2)
-    inherited_media = {
-        name: raw
-        for name, raw in members.items()
-        if name.startswith(("landscape/", "portrait/"))
-    }
-    inherited_media.update(load_media_root(media_root))
-    config = default_render_config()
-    config["required_orientations"] = ["landscape", "portrait"]
-    config["optional_orientations"] = []
-    return build_summary_package(
-        strict_json_bytes(members["summary.json"]),
-        output,
-        overwrite=overwrite,
-        summary_visual_plan=strict_json_bytes(members["summary_visual_plan.json"]),
-        media=inherited_media,
-        media_review=media_review,
-        render_config=config,
-        stage=3,
-        parent_package_sha256=parent_hash,
-    )
-
-
-def _load_complete_stage(
-    path: Path, *, expected_stage: int
-) -> tuple[dict[str, bytes], str]:
-    audit = audit_summary_package(path)
-    if audit.status != "PASS":
-        raise ValueError("Stage nguồn không đạt audit: " + "; ".join(audit.errors))
-    members = load_summary_members(path)
-    stage = strict_json_bytes(members.get("summary_stage.json", b""))
-    manifest = strict_json_bytes(members.get("summary_manifest.json", b""))
-    if stage.get("stage") != expected_stage:
-        raise ValueError(f"Yêu cầu Stage {expected_stage} làm đầu vào")
-    if stage.get("status") != "COMPLETE" or manifest.get("status") != "COMPLETE":
-        raise ValueError(f"Stage {expected_stage} chưa COMPLETE")
-    return members, hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-__all__ = ["build_summary_stage1", "build_summary_stage2", "build_summary_stage3"]
+    return _build_media_stage(3, stage2, output, media_root, media_review, overwrite, parent_receipt)

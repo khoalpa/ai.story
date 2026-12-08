@@ -98,6 +98,48 @@ def test_vieneu_batch_excludes_silence_and_keeps_progress_monotonic(monkeypatch,
     assert progress[-1] == (3, 3)
 
 
+def test_vieneu_long_segment_keeps_final_sentence_with_batch_enabled(monkeypatch, tmp_path) -> None:
+    import numpy as np
+
+    class FakeEngine:
+        sample_rate = 24_000
+
+        def get_preset_voice(self, voice_id):
+            return {"voice_id": voice_id}
+
+        def infer(self, text, **kwargs):
+            assert len(text) <= kwargs["max_chars"] == 160
+            inference_inputs.append(text)
+            return np.array([2 if text.endswith(last_sentence) else 1], dtype=np.float32)
+
+        def infer_batch(self, texts, voice=None):
+            assert texts == ["Short sentence."]
+            return [np.array([3], dtype=np.float32)]
+
+        def save(self, audio, path):
+            saved_audio[path.name] = audio
+
+    first_sentence = "A long narration sentence with enough words to fill most of the input budget. " * 3
+    last_sentence = "The last sentence has no punctuation"
+    text = first_sentence + last_sentence
+    inference_inputs = []
+    saved_audio = {}
+    monkeypatch.setattr(tts_render, "get_vieneu_engine", lambda **_kwargs: FakeEngine())
+    monkeypatch.setattr(tts_render, "resolve_vieneu_model_for_runtime", lambda value, *_args, **_kwargs: value)
+    monkeypatch.setattr(tts_render, "resolve_vieneu_model_name", lambda value, _mode: value)
+
+    asyncio.run(
+        tts_render.render_tts_segments_async(
+            [_segment(text), _segment("Short sentence.")],
+            _config(tmp_path, batch=True),
+        )
+    )
+
+    assert " ".join(inference_inputs) == text
+    assert saved_audio["seg_000.wav"][-1] == 2
+    assert saved_audio["seg_001.wav"][-1] == 3
+
+
 def test_vieneu_rejects_empty_segment_without_pause(monkeypatch, tmp_path) -> None:  # noqa: ANN001
     monkeypatch.setattr(
         tts_render,

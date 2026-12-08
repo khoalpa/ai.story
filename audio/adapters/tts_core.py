@@ -1215,16 +1215,10 @@ def resolve_vieneu_segment_voice(
     return voice_id, voice
 
 
-def _build_vieneu_infer_kwargs(*, engine: Any, seg: Segment, voice: Any, temperature: float, max_chars: int) -> dict[str, Any]:
-    del engine
-    kwargs: dict[str, Any] = {
-        "text": str(getattr(seg, "text", "") or "").strip(),
-        "voice": voice,
-        "temperature": temperature,
-        "max_chars": max_chars,
-    }
-
-    return {key: value for key, value in kwargs.items() if value is not None}
+def vieneu_render_chunk_limit(max_chars: int) -> int:
+    # Leave headroom for the model's audio generation limit, especially for
+    # slowly spoken chunks and text that expands during normalization.
+    return max(1, min(max_chars, 160))
 
 
 def synthesize_segment_with_vieneu(
@@ -1287,18 +1281,26 @@ def synthesize_segment_with_vieneu_using_engine(
         raise TtsError("VieNeu TTS core không thể render segment rỗng")
     voice_id = _resolve_voice_id(seg, voice_map_vi, voice_map_en)
     voice = _resolve_preset_voice(engine, voice_id, mode=vieneu_mode) if voice_id else None
-    max_chars = max(1, int(vieneu_max_chars_chunk if vieneu_max_chars_chunk is not None else 240))
+    max_chars = vieneu_render_chunk_limit(int(vieneu_max_chars_chunk if vieneu_max_chars_chunk is not None else 240))
     temperature = float(vieneu_temperature if vieneu_temperature is not None else 0.7)
 
     try:
-        infer_kwargs = _build_vieneu_infer_kwargs(
-            engine=engine,
-            seg=seg,
-            voice=voice,
-            temperature=temperature,
-            max_chars=max_chars,
-        )
-        audio = engine.infer(**infer_kwargs)
+        chunks = [text]
+        if len(text) > max_chars:
+            from vieneu_utils.core_utils import split_text_into_chunks
+
+            chunks = split_text_into_chunks(text, max_chars=max_chars)
+        infer_kwargs = {"temperature": temperature, "max_chars": max_chars}
+        if voice is not None:
+            infer_kwargs["voice"] = voice
+        clips = [engine.infer(text=chunk, **infer_kwargs) for chunk in chunks]
+        if not clips or any(len(clip) == 0 for clip in clips):
+            raise TtsError("VieNeu returned empty audio for a speech chunk")
+        audio = clips[0]
+        if len(clips) > 1:
+            from vieneu_utils.core_utils import join_audio_chunks
+
+            audio = join_audio_chunks(clips, engine.sample_rate, silence_p=0.15)
         engine.save(audio, out_wav)
         apply_vieneu_time_stretch(out_wav, rate=_normalize_vieneu_segment_rate(seg), ffmpeg_exe=ffmpeg_exe)
     except Exception as exc:

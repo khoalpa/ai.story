@@ -29,8 +29,15 @@ def test_preview_shows_inputs_gallery_and_endpoint_settings(preview_inputs, endp
     app = AppTest.from_string('''
 import streamlit as st
 from video.gui.media_preview import render_video_preview
-render_video_preview(st.session_state.settings, inputs=st.session_state.inputs,
-                     render_readiness=lambda _: st.info("Readiness checked"))
+from video.gui.tabs import _render_image_readiness_report
+from video.validation import inspect_video_image_readiness
+settings = st.session_state.settings
+inputs = dict(st.session_state.inputs)
+inputs["image_readiness"] = inspect_video_image_readiness(
+    mode="slideshow", aspect="16x9", cover=inputs["cover"], scenes_dir=inputs["scenes_dir"],
+    cover_first=settings["cover_first"], outro_last=settings["outro_last"],
+)
+render_video_preview(settings, inputs=inputs, render_readiness=_render_image_readiness_report)
 ''')
     app.session_state["inputs"] = preview_inputs
     app.session_state["settings"] = {
@@ -44,25 +51,34 @@ render_video_preview(st.session_state.settings, inputs=st.session_state.inputs,
     assert table.loc["Audio", "status"] == "ready"
     assert table.loc["Video output", "status"] == "pending"
     assert len(app.get("image")) >= 1
-    messages = " ".join(item.value for kind in (app.info, app.success) for item in kind)
-    assert ("Cover-first is active" if endpoints else "Cover-first is disabled") in messages
-    assert ("End screen is active" if endpoints else "End screen is disabled") in messages
+    readiness = app.dataframe[1].value
+    expected = ["cover.png", "outro.png"] if endpoints else []
+    assert readiness.loc[readiness["Hạng mục"] != "Độ phân giải", "Trạng thái"].tolist() == expected
+    assert len(app.warning) == 1
 
 
 def test_preview_reports_missing_media_without_throwing(tmp_path):
     app = AppTest.from_string('''
 import streamlit as st
 from video.gui.media_preview import render_video_preview
-render_video_preview({"mode": "slideshow"}, inputs=st.session_state.inputs,
-                     render_readiness=lambda _: None)
+from video.gui.tabs import _render_image_readiness_report
+from video.validation import inspect_video_image_readiness
+inputs = dict(st.session_state.inputs)
+inputs["image_readiness"] = inspect_video_image_readiness(
+    mode="slideshow", aspect="16x9", cover=inputs["cover"], scenes_dir=inputs["scenes_dir"],
+    cover_first=True, outro_last=True,
+)
+render_video_preview({"mode": "slideshow"}, inputs=inputs, render_readiness=_render_image_readiness_report)
 ''')
     app.session_state["inputs"] = {"scenes_dir": tmp_path, "cover": tmp_path / "absent.png",
                                     "audio": None, "image_readiness": None, "errors": ["Audio is missing"]}
     app.run()
     assert not app.exception
     assert any("No playable audio" in item.value for item in app.info)
-    assert any("cover is unavailable" in item.value for item in app.warning)
-    assert any("outro.png was not found" in item.value for item in app.warning)
+    assert any("Chưa thể render" in item.value for item in app.error)
+    assert app.dataframe[1].value["Trạng thái"].tolist() == [
+        "Thiếu ảnh bìa. Dùng cảnh đầu tiên.", "Thiếu outro.png. Giữ cảnh cuối.",
+    ]
 
 
 def test_static_preview_shows_cover(preview_inputs):

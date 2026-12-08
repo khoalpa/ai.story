@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Bundles Story prompt v1.0.3 and Summary prompt v1.0.2.
+- Adds structural validation of unified packages against embedded schemas.
+- Disables legacy package migration.
+- Ships the ST01-0101 amended release as the source distribution reference.
+
 ## 0.1.0 release candidate
 
 This release remains classified as Alpha while the release checklist below is

@@ -1,19 +1,9 @@
 from __future__ import annotations
 
-import hashlib
 import json
-from pathlib import Path
 
 from studio.image_prompt_validation import ASSET_FIELDS, image_prompt_asset_diagnostics
-from studio.prompt_contract import prompt_contract_for_version
-from studio.workflow_builder import (
-    _sync_image_prompt_dependents,
-    build_workflow_package,
-    plan_directory_integrity_repair,
-    repair_directory_integrity,
-)
-from studio.workflow_package import read_archive
-from tests.contracts.test_prompt_release_v522 import _stage1_files_v522
+from studio.workflow_builder import _sync_image_prompt_dependents
 
 
 def _asset(**updates: object) -> dict[str, object]:
@@ -48,7 +38,7 @@ def test_asset_diagnostics_identifies_exact_invalid_fields_and_references() -> N
 
 def test_asset_diagnostics_reports_schema_and_empty_required_reference() -> None:
     story = {"characters": [], "script": []}
-    broken = _asset(source_script_ids=[])
+    broken = _asset(role="GREETING", source_script_ids=[])
     del broken["brief"]
     broken["unexpected"] = True
 
@@ -59,59 +49,16 @@ def test_asset_diagnostics_reports_schema_and_empty_required_reference() -> None
     assert any(row["field"] == "source_script_ids" and row["code"] == "EMPTY_LIST" for row in diagnostics)
 
 
-def test_guided_repair_resolves_empty_asset_sources_and_keeps_extra_file_on_disk(tmp_path: Path) -> None:
-    payload, _ = build_workflow_package(
-        1, "CREATE", _stage1_files_v522(), contract=prompt_contract_for_version("5.2.2"),
-    )
-    for name, raw in read_archive(payload).items():
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(raw)
-    image_path = tmp_path / "image_prompts.json"
-    image_prompts = json.loads(image_path.read_text(encoding="utf-8"))
-    image_prompts["assets"][0]["source_script_ids"] = []
-    image_prompts["assets"][9]["source_script_ids"] = []
-    image_raw = json.dumps(image_prompts, ensure_ascii=False, separators=(",", ":")).encode()
-    image_path.write_bytes(image_raw)
-    readme_raw = b"project notes"
-    (tmp_path / "README.txt").write_bytes(readme_raw)
-    manifest_path = tmp_path / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    image_row = next(row for row in manifest["files"] if row["path"] == "image_prompts.json")
-    image_row.update(size_bytes=len(image_raw), sha256=hashlib.sha256(image_raw).hexdigest())
-    manifest["files"].append({
-        "path": "README.txt", "size_bytes": len(readme_raw),
-        "sha256": hashlib.sha256(readme_raw).hexdigest(), "origin_stage": 1,
-    })
-    manifest["files"] = sorted(manifest["files"], key=lambda row: row["path"])
-    manifest_path.write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
+def test_asset_diagnostics_allows_empty_cover_and_outro_sources() -> None:
+    story = {"characters": [{"character_id": "c001"}], "script": [{"id": "s0001"}]}
+    plan = {"assets": [
+        _asset(source_script_ids=[]),
+        _asset(asset_id="outro", basename="outro.png", role="OUTRO", source_script_ids=[]),
+    ]}
 
-    initial = plan_directory_integrity_repair(tmp_path)
-    assert initial["can_repair"] is False
-    assert {row["kind"] for row in initial["decision_requests"]} == {"EXTRA_FILE", "ASSET_SOURCE_IDS"}
+    diagnostics = image_prompt_asset_diagnostics(plan, story)
 
-    resolutions = {
-        "exclude_paths": ["README.txt"],
-        "asset_source_ids": {"0": ["s0001"], "9": ["s0008"]},
-    }
-    resolved = plan_directory_integrity_repair(tmp_path, resolutions=resolutions)
-    assert resolved["can_repair"] is True
-    result, _backup = repair_directory_integrity(tmp_path, resolutions=resolutions)
-
-    assert result["integrity_status"] == "PASS"
-    repaired = json.loads(image_path.read_text(encoding="utf-8"))
-    assert repaired["assets"][0]["source_script_ids"] == ["s0001"]
-    assert repaired["assets"][9]["source_script_ids"] == ["s0008"]
-    report = json.loads((tmp_path / "validation_report.json").read_text(encoding="utf-8"))
-    assert report["archive_validation"]["status"] == "NOT_CHECKED"
-    affected = {
-        row["id"]: row["status"] for row in report["checks"]
-        if row["id"] in {"SCHEMA_LINKS", "IMAGE_PROMPT_SCHEMA", "IMAGE_PROMPT_SOURCE_BINDING"}
-    }
-    assert affected and set(affected.values()) == {"NOT_CHECKED"}
-    assert (tmp_path / "README.txt").read_bytes() == readme_raw
-    repaired_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert "README.txt" not in {row["path"] for row in repaired_manifest["files"]}
+    assert not [row for row in diagnostics if row["field"] == "source_script_ids"]
 
 
 def test_asset_repair_synchronizes_visual_projection_and_invalidates_old_evidence() -> None:

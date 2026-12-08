@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-studio"
-version = "0.1.0"
+version = "0.2.0"
 description = "Unified Audio and Video studio tooling with CLI and Streamlit launchers."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
-license = { file = "LICENSE" }
+license = "MIT"
 authors = [
   { name = "AI Audio & Video Studio" }
 ]
@@ -24,6 +24,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
+  "jsonschema>=4.18,<5",
   "PyYAML==6.0.3",
   "edge-tts==7.2.7",
   "vieneu>=3.2.4,<4",
@@ -75,8 +76,7 @@ ai-summary-stage3 = "studio.summary_cli:stage3_main"
 include-package-data = true
 
 [tool.setuptools.data-files]
-"share/ai-story/prompts" = ["prompts/story_prompt_v4.1.6.txt", "prompts/story_prompt_v4.2.0.txt", "prompts/story_prompt_v5.2.0.txt", "prompts/story_prompt_v5.2.2.txt", "prompts/story_prompt_v5.2.2_quickstart.txt", "prompts/summary_prompt_v1.5.0.txt", "prompts/summary_prompt_v1.5.0_quickstart.txt"]
-"share/ai-story/releases/v5.2.2-r3" = ["docs/releases/v5.2.2-r3/release_policy_v5.2.2_r3.json", "docs/releases/v5.2.2-r3/Bao_cao_Prompt_v5.2.2_r3.md"]
+"share/ai-story/prompts" = ["prompts/story_prompt_v*.txt", "prompts/summary_prompt_v*.txt"]
 
 [tool.setuptools.package-data]
 studio = ["themes/*.json"]

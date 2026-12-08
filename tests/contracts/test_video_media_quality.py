@@ -28,6 +28,21 @@ def test_quality_command_timeout_is_configurable_and_actionable(monkeypatch) -> 
         raise AssertionError("Expected a quality-check timeout error")
 
 
+def test_quality_command_decodes_tool_output_as_utf8(monkeypatch) -> None:
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        captured.update(kwargs)
+        return type("Result", (), {"stdout": "", "stderr": "", "returncode": 0})()
+
+    monkeypatch.setattr(media_quality.subprocess, "run", fake_run)
+
+    media_quality._run_quality_command(["ffprobe"], step="media probe")
+
+    assert captured["encoding"] == "utf-8"
+    assert captured["errors"] == "replace"
+
+
 def test_slideshow_filter_can_be_passed_by_script_to_avoid_windows_command_limit() -> None:
     command = build_slideshow_ffmpeg_cmd(
         ffmpeg_base=["ffmpeg"],
@@ -277,3 +292,29 @@ def test_visual_ssim_reports_scene_progress(monkeypatch, tmp_path: Path) -> None
 
     assert updates[0] == (0.0, "Đang đối chiếu cảnh 1/1: scene_0004.png")
     assert updates[-1] == (1.0, "Đã đối chiếu 1/1 cảnh")
+
+
+def test_visual_ssim_clamps_requested_timestamp_to_video_duration(monkeypatch, tmp_path: Path) -> None:
+    video = tmp_path / "video.mp4"
+    reference = tmp_path / "scene_last.png"
+    video.write_bytes(b"video")
+    reference.write_bytes(b"image")
+    commands: list[list[str]] = []
+
+    def fake_run(cmd: list[str], *, step: str):
+        commands.append(cmd)
+        return type("Result", (), {"stderr": "All:0.99", "returncode": 0})()
+
+    monkeypatch.setattr(media_quality, "_run_quality_command", fake_run)
+
+    media_quality.sample_visual_ssim(
+        video,
+        [(reference, 12.0)],
+        width=1920,
+        height=1080,
+        duration=10.0,
+        ffmpeg_exe="ffmpeg",
+    )
+
+    seek_index = commands[0].index("-ss")
+    assert commands[0][seek_index + 1] == "9.950"

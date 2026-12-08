@@ -11,7 +11,11 @@ from typing import Any, Mapping
 
 from PIL import Image, UnidentifiedImageError
 
-from studio.prompt_contract import CURRENT_PROMPT_VERSION, prompt_contract_for_version
+from studio.prompt_contract import (
+    CURRENT_PROMPT_VERSION,
+    normalize_prompt_version_label,
+    prompt_contract_for_version,
+)
 from studio.workflow_builder import build_workflow_package, publish_package_atomic
 from studio.workflow_package import (
     V520_COMMON_GATES,
@@ -24,8 +28,62 @@ from studio.workflow_package import (
 )
 
 TARGET_VERSION = ".".join(map(str, CURRENT_PROMPT_VERSION))
-SUPPORTED_SOURCE_VERSIONS = ("4.1.6", "4.2.0", "5.0.0", "5.1.0", "5.2.0", TARGET_VERSION)
+SUPPORTED_SOURCE_VERSIONS: tuple[str, ...] = ()
 MIGRATION_VERSION = "1.0"
+
+
+def migration_eligibility(manifest: Mapping[str, Any]) -> dict[str, Any]:
+    """Explain direct-migration eligibility without changing the source package.
+
+    This deliberately uses the same rules as :func:`migrate_extracted_package`.
+    Keeping the explanation beside the decision prevents the UI from showing a
+    source version as supported while presenting an unexplained refusal.
+    """
+    source_version = normalize_prompt_version_label(manifest.get("prompt_version"))
+    source_stage = manifest.get("stage")
+    diagnostics: list[dict[str, str]] = []
+    if not isinstance(source_version, str) or not source_version:
+        diagnostics.append({
+            "code": "MIG-001", "status": "FAIL",
+            "message": "Manifest thiếu prompt_version hợp lệ.",
+        })
+    elif source_version not in SUPPORTED_SOURCE_VERSIONS:
+        diagnostics.append({
+            "code": "MIG-001", "status": "FAIL",
+            "message": f"Prompt v{source_version} không có tuyến nâng cấp trực tiếp.",
+        })
+
+    is_v4 = isinstance(source_version, str) and source_version.startswith("4.")
+    if is_v4 and source_stage != 4:
+        diagnostics.append({
+            "code": "MIG-002", "status": "FAIL",
+            "message": "Gói v4 phải là Stage 4 đầy đủ trước khi nâng cấp.",
+        })
+    elif not is_v4 and (type(source_stage) is not int or source_stage not in {1, 2, 3}):
+        diagnostics.append({
+            "code": "MIG-002", "status": "FAIL",
+            "message": "Stage nguồn phải là 1, 2 hoặc 3.",
+        })
+
+    target_stage = 3 if is_v4 and source_stage == 4 else source_stage
+    return {
+        "supported": not diagnostics,
+        "source_version": source_version,
+        "source_stage": source_stage,
+        "target_stage": target_stage,
+        "diagnostics": diagnostics,
+    }
+
+
+def _unrestricted_prompt_encoding() -> dict[str, object]:
+    """Return the image encoding metadata mandated after revision r3."""
+    return {
+        "standard": "UNRESTRICTED",
+        "tokenizer_id": None,
+        "max_tokens": None,
+        "count_scope": "RESOLVED_IMAGE_PROMPT",
+        "overflow_policy": "NONE",
+    }
 
 
 @dataclass(frozen=True)
@@ -77,17 +135,13 @@ def _directory_members(root: Path) -> dict[str, bytes]:
 
 def _source_identity(members: Mapping[str, bytes]) -> tuple[str, int, int]:
     manifest = read_json(members.get("manifest.json", b"{}"))
-    version, stage = manifest.get("prompt_version"), manifest.get("stage")
-    if version not in SUPPORTED_SOURCE_VERSIONS:
-        supported = ", ".join(SUPPORTED_SOURCE_VERSIONS)
-        raise ValueError(f"UNSUPPORTED_SOURCE: chỉ hỗ trợ migration trực tiếp từ {supported}")
-    if isinstance(version, str) and version.startswith("4."):
-        if stage != 4:
-            raise ValueError("UNSUPPORTED_SOURCE: gói v4 phải là Stage 4 đầy đủ để có đủ artifact v5.2")
-        return version, stage, 3
-    if type(stage) is not int or stage not in {1, 2, 3}:
-        raise ValueError("UNSUPPORTED_SOURCE: stage nguồn phải là 1, 2 hoặc 3")
-    return version, stage, stage
+    eligibility = migration_eligibility(manifest)
+    version, stage = eligibility["source_version"], eligibility["source_stage"]
+    if not eligibility["supported"]:
+        detail = "; ".join(row["message"] for row in eligibility["diagnostics"])
+        raise ValueError(f"UNSUPPORTED_SOURCE: {detail}")
+    assert isinstance(version, str) and type(stage) is int
+    return version, stage, int(eligibility["target_stage"])
 
 
 def _migration_checks(stage: int) -> list[dict[str, Any]]:
@@ -135,11 +189,7 @@ def _image_prompts_from_v4(files: Mapping[str, bytes]) -> dict[str, Any]:
         "image_prompt_version": "1.1", "prompt_version": TARGET_VERSION,
         "source_story": {"schema_version": "4.1.3", "sha256": hashlib.sha256(files["story.json"]).hexdigest()},
         "image_mode": plan.get("image_mode"),
-        "prompt_encoding": {
-            "standard": "T5-512", "tokenizer_id": "google/t5-v1_1-xxl",
-            "max_tokens": 512, "count_scope": "RESOLVED_IMAGE_PROMPT",
-            "overflow_policy": "REWRITE",
-        },
+        "prompt_encoding": _unrestricted_prompt_encoding(),
         "style_lock": style or "Giữ nguyên phong cách hình ảnh của gói nguồn.",
         "characters_prompt": "\n".join(
             str(row.get("description_lock", "")).strip() for row in locks
@@ -233,13 +283,7 @@ def _image_prompts_to_v520(raw: bytes, story_raw: bytes) -> dict[str, Any]:
             "sha256": hashlib.sha256(story_raw).hexdigest(),
         },
         "image_mode": source.get("image_mode"),
-        "prompt_encoding": {
-            "standard": "T5-512",
-            "tokenizer_id": "google/t5-v1_1-xxl",
-            "max_tokens": 512,
-            "count_scope": "RESOLVED_IMAGE_PROMPT",
-            "overflow_policy": "REWRITE",
-        },
+        "prompt_encoding": _unrestricted_prompt_encoding(),
         "style_lock": source.get("style_lock"),
         "characters_prompt": characters_prompt.strip(),
         "character_locks": locks,
@@ -417,7 +461,7 @@ def rebuild_v520_checkpoint_chain(root: Path) -> LineageRebuildResult:
     contract = prompt_contract_for_version(source_version)
     archives: dict[str, bytes] = {}
     inspections: dict[int, Mapping[str, Any]] = {}
-    parent: Mapping[str, bytes] | None = None
+    parent: bytes | None = None
     final_members: Mapping[str, bytes] = {}
     for stage in (1, 2, 3):
         required = sorted(V520_COMMON_GATES | V520_STAGE_GATES[stage])
@@ -475,7 +519,7 @@ def rebuild_v520_checkpoint_chain(root: Path) -> LineageRebuildResult:
         archive_name = {1: "story_stage1.zip", 2: "story_stage2.zip", 3: "story.zip"}[stage]
         archives[archive_name] = payload
         inspections[stage] = inspection
-        parent = current
+        parent = payload
         final_members = current
     report = {
         "lineage_rebuild_version": "1.0",
@@ -508,6 +552,6 @@ def publish_rebuilt_checkpoint_chain(result: LineageRebuildResult, destination: 
 
 __all__ = [
     "MIGRATION_VERSION", "SUPPORTED_SOURCE_VERSIONS", "TARGET_VERSION", "LineageRebuildResult",
-    "MigrationResult", "migrate_extracted_package", "publish_migrated_package",
+    "MigrationResult", "migration_eligibility", "migrate_extracted_package", "publish_migrated_package",
     "publish_rebuilt_checkpoint_chain", "rebuild_v520_checkpoint_chain",
 ]

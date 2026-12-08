@@ -2,6 +2,31 @@ from __future__ import annotations
 
 import importlib
 
+from streamlit.testing.v1 import AppTest
+
+
+def test_voice_speed_sliders_start_at_twenty_percent_and_stay_in_sync() -> None:
+    app = AppTest.from_string("""
+from audio.gui.voice_speed_controls import (
+    VOICE_SPEED_KEYS, render_voice_speed_master, render_voice_speed_slider,
+)
+
+master_speed = render_voice_speed_master()
+for key in VOICE_SPEED_KEYS:
+    render_voice_speed_slider(key=key, default_value=master_speed)
+""").run()
+
+    assert not app.exception
+    assert [slider.label for slider in app.slider] == ["Voice Speed Master", *(["Speed"] * 6)]
+    assert [slider.value for slider in app.slider] == [20] * 7
+    assert {slider.proto.format for slider in app.slider} == {"%d%%"}
+
+    app.slider[1].set_value(5).run()
+    assert [slider.value for slider in app.slider][:3] == [20, 5, 20]
+
+    app.slider[0].set_value(35).run()
+    assert [slider.value for slider in app.slider] == [35] * 7
+
 
 def test_voice_speed_master_updates_all_six_voice_speeds() -> None:
     settings = importlib.import_module("audio.gui.settings")

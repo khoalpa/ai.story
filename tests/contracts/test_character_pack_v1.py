@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import json
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -10,14 +8,8 @@ from PIL import Image
 from studio.character_pack import (
     build_character_pack,
     inspect_character_pack,
-    link_character_pack_to_stage1,
-    link_character_pack_to_stage2,
     read_character_pack,
 )
-from studio.prompt_contract import prompt_contract_for_version
-from studio.workflow_builder import build_workflow_package
-from studio.workflow_package import read_archive
-from tests.contracts.test_story_package_v520 import _stage1_files
 
 
 def _png(color: str) -> bytes:
@@ -83,61 +75,3 @@ def test_complete_pack_rejects_missing_view() -> None:
     images.pop("characters/c001/back.png")
     with pytest.raises(ValueError, match="Character Image Pack không hợp lệ"):
         build_character_pack(pack, "Phong cách nhất quán.", images, report)
-
-
-def test_link_front_creates_partial_v420_stage2_repair(sample_archives_dir: Path) -> None:
-    contract = prompt_contract_for_version("4.2.0")
-    legacy = read_archive(sample_archives_dir / "story_stage2.zip")
-    files = {name: raw for name, raw in legacy.items() if name != "manifest.json"}
-    stage_report = json.loads(files["validation_report.json"])
-    stage_report["prompt_version"] = "4.2.0"
-    files["validation_report.json"] = json.dumps(stage_report, ensure_ascii=False, separators=(",", ":")).encode()
-    stage2_payload, _ = build_workflow_package(2, "CREATE", files, contract=contract)
-
-    plan = json.loads(files["visual_plan.json"])
-    character_id = plan["characters"][0]["character_id"]
-    pack, images, pack_report = _documents()
-    pack["characters"][0]["source_character_id"] = character_id
-    cip_payload, _ = build_character_pack(pack, "Phong cách nhất quán.", images, pack_report)
-
-    repaired, result = link_character_pack_to_stage2(
-        stage2_payload, cip_payload, {character_id: character_id}, contract=contract,
-    )
-    repaired_members = read_archive(repaired)
-    repaired_report = json.loads(repaired_members["validation_report.json"])
-    repaired_plan = json.loads(repaired_members["visual_plan.json"])
-    linked = next(row for row in repaired_plan["characters"] if row["character_id"] == character_id)
-    assert result["status"] == "PASS"
-    assert result["linked_character_ids"] == [character_id]
-    assert repaired_report["status"] == "PARTIAL"
-    assert linked["reference_status"] == "READY"
-    assert repaired_members[f"characters/{character_id}.png"] == images["characters/c001/front.png"]
-
-
-def test_link_front_creates_partial_v520_stage1_repair() -> None:
-    contract = prompt_contract_for_version("5.2.0")
-    stage1_payload, _ = build_workflow_package(1, "CREATE", _stage1_files(), contract=contract)
-    pack, images, report = _documents()
-    pack["prompt_version"] = report["prompt_version"] = "5.2.0"
-    cip_payload, _ = build_character_pack(pack, "Phong cách nhất quán.", images, report)
-
-    repaired, result = link_character_pack_to_stage1(
-        stage1_payload, cip_payload, {"c001": "c001"}, contract=contract,
-    )
-
-    members = read_archive(repaired)
-    repaired_report = json.loads(members["validation_report.json"])
-    manifest = json.loads(members["manifest.json"])
-    reference_row = next(row for row in manifest["files"] if row["path"] == "characters/c001.png")
-    assert result["status"] == "PASS"
-    assert repaired_report["status"] == "PARTIAL"
-    assert reference_row["origin_stage"] == 1
-    assert members["characters/c001.png"] == images["characters/c001/front.png"]
-
-
-def test_v520_rejects_legacy_stage2_linker(sample_archives_dir: Path) -> None:
-    contract = prompt_contract_for_version("5.2.0")
-    with pytest.raises(ValueError, match="repair Stage 1"):
-        link_character_pack_to_stage2(
-            read_archive(sample_archives_dir / "story_stage2.zip"), {}, {}, contract=contract,
-        )

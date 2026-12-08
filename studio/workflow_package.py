@@ -7,24 +7,20 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import stat
 import unicodedata
 import zipfile
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
-
-from PIL import Image, UnidentifiedImageError
+from zipfile import BadZipFile
 
 from studio.artifact_validation import strict_json_bytes, validate_series_anchor_bytes
-from studio.image_prompt_validation import validate_image_prompt_bytes
 from studio.prompt_contract import (
     PromptContract,
     load_prompt_contract,
     prompt_contract_for_version,
 )
-from studio.story_schema import validate_story_document
 
 WORKFLOW_FILES = {"workflow": "manifest.json", "image_prompts": "image_prompts.json", "visual_bible": "visual_plan.json", "video_prompts": "video_prompts.json"}
 STAGES = ("STAGE1", "STAGE2", "STAGE3", "STAGE4")
@@ -215,7 +211,11 @@ def read_archive(source: Path | bytes) -> dict[str, bytes]:
         raise ValueError("ZIP vượt giới hạn 512 MiB")
     result: dict[str, bytes] = {}
     folded: set[str] = set()
-    with zipfile.ZipFile(source if isinstance(source, Path) else BytesIO(source)) as archive:
+    try:
+        archive = zipfile.ZipFile(source if isinstance(source, Path) else BytesIO(source))
+    except BadZipFile as exc:
+        raise ValueError("Invalid ZIP archive") from exc
+    with archive:
         infos = archive.infolist()
         if len(infos) > 1024 or sum(item.file_size for item in infos) > MAX_PACKAGE_BYTES:
             raise ValueError("ZIP vượt giới hạn số file/dung lượng giải nén")
@@ -379,7 +379,7 @@ def aggregate_package_status(integrity_status: str, gate_status: str, completion
     return "PASS", "PASS"
 
 
-def inspect_members(members: Mapping[str, bytes], *, archive: bool = False, parent: Mapping[str, bytes] | None = None,
+def inspect_members(members: Mapping[str, bytes], *, archive: bool = False, parent: bytes | Mapping[str, bytes] | None = None,
                     contract: PromptContract | None = None, overridden: bool = False) -> dict[str, Any]:
     checks: list[dict[str, str]] = []
     def check(name: str, ok: bool, good: str, bad: str) -> None:
@@ -398,337 +398,40 @@ def inspect_members(members: Mapping[str, bytes], *, archive: bool = False, pare
                 "stage_gate_status": "NOT_VERIFIED", "package_completion_status": "UNKNOWN",
                 "publish_status": "FAIL", "compatibility": "UNSUPPORTED", "stage": None,
                 "checks": checks, "files": [], "manifest": {}, "actual_package_digest_sha256": None}
-    if contract is None:
-        try:
-            contract = prompt_contract_for_version(str(manifest.get("prompt_version") or ""))
-        except (OSError, ValueError) as exc:
-            check("prompt_contract", False, "", str(exc))
-            return {"status": "FAIL", "overall_status": "FAIL", "integrity_status": "FAIL",
-                    "stage_gate_status": "NOT_VERIFIED", "package_completion_status": "UNKNOWN",
-                    "publish_status": "FAIL", "compatibility": "UNSUPPORTED", "stage": None,
-                    "checks": checks, "files": [], "manifest": manifest, "actual_package_digest_sha256": None}
-    stage, rows = manifest.get("stage"), manifest.get("files")
-    stage_label = _stage_label(stage, contract)
-    digest_pattern = re.compile(r"[0-9a-f]{64}")
-    parent_digest = manifest.get("parent_package_sha256")
-    manifest_schema = contract.workflow_manifest_schema_version or "4.1.3"
-    schema_ok = (set(manifest) == set(MANIFEST_FIELDS) and manifest.get("schema_version") == manifest_schema
-                 and manifest.get("prompt_version") == contract.version_label and stage_label is not None
-                 and manifest.get("status") in ("COMPLETE", "PARTIAL", "BLOCKED")
-                 and (parent_digest is None or isinstance(parent_digest, str) and digest_pattern.fullmatch(parent_digest) is not None))
-    check("manifest_schema", schema_ok, f"Manifest v{contract.version_label} / schema {manifest_schema} hợp lệ.",
-          f"Manifest không đúng schema của prompt v{contract.version_label}.")
-    row_ok, indexed = isinstance(rows, list), {}
-    if isinstance(rows, list):
-        paths = []
-        for row in rows:
-            valid = (isinstance(row, Mapping) and set(row) == set(FILE_FIELDS) and isinstance(row.get("path"), str)
-                     and safe_name(row["path"]) and type(row.get("size_bytes")) is int and row["size_bytes"] >= 0
-                     and (row.get("sha256") is None or (isinstance(row.get("sha256"), str)
-                          and digest_pattern.fullmatch(row["sha256"])))
-                     and type(row.get("origin_stage")) is int and 1 <= row["origin_stage"] <= len(contract.workflow_package_stages))
-            if not valid:
-                row_ok = False
-                break
-            paths.append(row["path"])
-            indexed[row["path"]] = row
-        row_ok = row_ok and paths == sorted(paths) and len(paths) == len(set(p.casefold() for p in paths))
-    check("manifest_files", row_ok, "Danh sách manifest hợp lệ.", "manifest.files không hợp lệ.")
-    actual_payload, listed = set(members) - {"manifest.json"}, set(indexed)
-    file_set_ok = row_ok and actual_payload == listed
-    file_set_error: str | None = None
-    if type(stage) is int and stage_label:
-        try:
-            expected_payload = _expected_payload(members, stage, contract)
-            required_payload = {"story.json", "validation_report.json"}
-            if contract.version >= (5, 0, 0):
-                required_payload.update({"image_prompts.json", "video_prompts.json"})
-            elif stage == 4:
-                required_payload.add("video_prompts.json")
-            if manifest.get("status") == "COMPLETE":
-                file_set_ok = file_set_ok and actual_payload == expected_payload
-            else:
-                file_set_ok = file_set_ok and required_payload <= actual_payload <= expected_payload
-        except (ValueError, KeyError, TypeError) as exc:
-            file_set_ok = False
-            file_set_error = str(exc)
-    file_set_bad = (
-        f"Không thể xác định file set do visual plan không hợp lệ: {file_set_error}"
-        if file_set_error else f"File set không đúng stage/schema prompt v{contract.version_label}."
-    )
-    check("file_set", file_set_ok, f"Exact file set Stage {stage} hợp lệ.", file_set_bad)
-    digest_ok = row_ok
-    digest_mismatches: list[str] = []
-    for path, row in indexed.items():
-        raw = members.get(path)
-        reasons = []
-        if raw is None:
-            reasons.append("thiếu file")
-        elif len(raw) != row["size_bytes"]:
-            reasons.append("sai kích thước")
-        if raw is not None and row.get("sha256") is not None and hashlib.sha256(raw).hexdigest() != row["sha256"]:
-            reasons.append("sai SHA-256")
-        if reasons:
-            digest_mismatches.append(f"{path} ({', '.join(reasons)})")
-            digest_ok = False
-    visible_mismatches = digest_mismatches[:5]
-    mismatch_suffix = (
-        f"; và {len(digest_mismatches) - len(visible_mismatches)} file khác"
-        if len(digest_mismatches) > len(visible_mismatches) else ""
-    )
-    digest_error = (
-        "Payload không khớp manifest: " + "; ".join(visible_mismatches) + mismatch_suffix + "."
-        if visible_mismatches else "Size/hash payload không khớp manifest."
-    )
-    check("file_digest", digest_ok, "Size/hash mọi payload khớp manifest.", digest_error)
-    inherited_ok = True
-    inherited_error = ""
-    if parent is not None:
-        try:
-            parent_manifest = read_json(parent["manifest.json"])
-            parent_stage = parent_manifest.get("stage")
-            inherited_names = {"story.json"}
-            if contract.version >= (5, 0, 0):
-                inherited_names.update({"image_prompts.json", "video_prompts.json"})
-            if contract.version >= (5, 2, 0) and "image_prompts.json" in parent:
-                image_prompts = read_json(parent["image_prompts.json"])
-                inherited_names.update(
-                    row["planned_reference_path"]
-                    for row in image_prompts.get("character_locks", [])
-                    if isinstance(row, Mapping) and isinstance(row.get("planned_reference_path"), str)
-                )
-            if "series_anchor.json" in parent:
-                inherited_names.add("series_anchor.json")
-            inherited_ok = bool(parent_manifest.get("prompt_version") == contract.version_label
-                                and type(parent_stage) is int and type(stage) is int
-                                and (stage == parent_stage or stage == parent_stage + 1)
-                                and all(name in members and members[name] == parent[name] for name in inherited_names))
-            if not inherited_ok:
-                inherited_error = "Parent stage/version hoặc exact bytes payload kế thừa không khớp."
-        except (KeyError, TypeError, ValueError) as exc:
-            inherited_ok = False
-            inherited_error = str(exc)
-    check("inherited_bytes", inherited_ok, "Payload canonical kế thừa giữ exact bytes.",
-          inherited_error or "Payload kế thừa không khớp parent.")
-    json_ok = True
-    for path, raw in members.items():
-        if path.endswith(".json"):
-            try:
-                document = read_json(raw)
-                expected_schema = (
-                    manifest_schema if path in {"manifest.json", "validation_report.json"}
-                    else None if path == "image_prompts.json" else "4.1.3"
-                )
-                json_ok = json_ok and (expected_schema is None or document.get("schema_version") == expected_schema)
-            except ValueError:
-                json_ok = False
-    check("strict_json", json_ok, "Mọi JSON parse strict và dùng schema artifact tương ứng.", "JSON lỗi hoặc schema_version không đúng artifact.")
-    try:
-        story_errors = (
-            validate_story_document(read_json(members["story.json"]))
-            if contract.version >= (5, 2, 0) else []
-        )
-    except (KeyError, ValueError) as exc:
-        story_errors = [str(exc)]
-    check("story_schema", not story_errors, "story.json đạt closed schema và liên kết nội bộ.",
-          "; ".join(story_errors[:5]) or "story.json không hợp lệ.")
-    report_ok = False
-    try:
-        report = read_json(members["validation_report.json"])
-        report_ok = (
-            set(report) == {"schema_version", "prompt_version", "stage", "status", "input_sources",
-                            "checks", "limitations", "remaining_work", "archive_validation"}
-            and report.get("schema_version") == contract.story_validation_schema_version
-            and report.get("prompt_version") == contract.version_label
-            and report.get("stage") == stage
-            and report.get("status") == manifest.get("status")
-            and isinstance(report.get("checks"), list)
-            and (contract.version < (5, 2, 0) or (
-                isinstance(report.get("input_sources"), list)
-                and all(isinstance(item, str) and item.strip() for item in report.get("input_sources", []))
-                and isinstance(report.get("limitations"), list)
-                and all(isinstance(item, str) and item.strip() for item in report.get("limitations", []))
-                and isinstance(report.get("remaining_work"), list)
-                and all(isinstance(item, str) and item.strip() for item in report.get("remaining_work", []))
-                and isinstance(report.get("archive_validation"), Mapping)
-                and set(report.get("archive_validation", {})) == {"status", "details"}
-                and report["archive_validation"].get("status") in CHECK_STATUSES
-                and (not archive or report["archive_validation"].get("status") == "NOT_CHECKED")
-                and isinstance(report["archive_validation"].get("details"), str)
-                and bool(report["archive_validation"]["details"].strip())
-            ))
-        )
-    except (KeyError, ValueError):
-        report_ok = False
-    check("validation_report", report_ok, "Report khớp schema, prompt, stage và trạng thái manifest.",
-          f"validation_report.json không khớp manifest hoặc closed schema v{contract.version_label}.")
+    from studio.unified_package import inspect_unified, lineage_errors
 
-    if contract.image_prompt_version:
-        image_prompt_errors = validate_image_prompt_bytes(
-            members.get("image_prompts.json", b""), members.get("story.json", b""),
-            expected_prompt_version=contract.version_label,
-        )
-        check("image_prompts", not image_prompt_errors, "image_prompts.json khớp story và closed schema.",
-              "; ".join(image_prompt_errors[:4]) or "Thiếu image_prompts.json.")
-        try:
-            from studio.video_prompt_v4 import validate_v4_plan, validate_v5_plan
-
-            video_plan = read_json(members["video_prompts.json"])
-            video_result = (
-                validate_v5_plan(video_plan, members=members)
-                if contract.version >= (5, 2, 0)
-                else validate_v4_plan(video_plan, root=None, members=members)
-            )
-            video_errors = list(video_result.get("errors") or [])
-            if contract.version < (5, 2, 0):
-                if video_plan.get("source_mode") != "STORY_ONLY" or any(
-                    not isinstance(clip, Mapping) or clip.get("reference_paths") != []
-                    for clip in video_plan.get("clips", [])
-                ):
-                    video_errors.append("V5 yêu cầu STORY_ONLY và reference_paths rỗng")
-        except (KeyError, TypeError, ValueError) as exc:
-            video_errors = [str(exc)]
-        check("video_prompts", not video_errors, "video_prompts.json STORY_ONLY khớp story/spans.",
-              "; ".join(video_errors[:4]) or "Thiếu video_prompts.json.")
-        if type(stage) is int and stage >= 2 and "visual_plan.json" in members:
-            try:
-                image_plan = read_json(members["image_prompts.json"])
-                visual_plan = read_json(members["visual_plan.json"])
-                visual_errors = validate_visual_plan(visual_plan) if contract.version >= (5, 2, 0) else []
-                if visual_errors:
-                    raise ValueError("; ".join(visual_errors[:4]))
-                image_assets = image_plan.get("assets")
-                visual_assets = visual_plan.get("assets")
-                if not isinstance(image_assets, list) or not isinstance(visual_assets, list):
-                    raise ValueError("assets phải là array")
-                prompt_rows = [
-                    (row.get("basename"), row.get("role"), row.get("source_script_ids"),
-                     row.get("character_ids"), row.get("brief"), row.get("landscape_prompt"),
-                     row.get("portrait_prompt"))
-                    for row in image_assets if isinstance(row, Mapping)
-                ]
-                visual_rows = [
-                    (row.get("basename"), row.get("role"), row.get("source_script_ids"),
-                     row.get("character_ids"), row.get("brief"), row.get("landscape_prompt"),
-                     row.get("portrait_prompt"))
-                    for row in visual_assets if isinstance(row, Mapping)
-                ]
-                plan_binding_ok = len(prompt_rows) == len(image_assets) == len(visual_rows) and prompt_rows == visual_rows
-                if contract.version >= (5, 2, 0):
-                    prompt_locks = {
-                        row.get("character_id"): row.get("planned_reference_path")
-                        for row in image_plan.get("character_locks", []) if isinstance(row, Mapping)
-                    }
-                    visual_locks = {
-                        row.get("character_id"): row.get("reference_path")
-                        for row in visual_plan.get("characters", []) if isinstance(row, Mapping)
-                    }
-                    prompt_visible = {
-                        character_id for row in image_assets if isinstance(row, Mapping)
-                        for character_id in row.get("character_ids", []) if isinstance(character_id, str)
-                    }
-                    visual_visible = {
-                        character_id for row in visual_assets if isinstance(row, Mapping)
-                        for character_id in row.get("character_ids", []) if isinstance(character_id, str)
-                    }
-                    plan_binding_ok = (
-                        plan_binding_ok
-                        and prompt_visible == visual_visible == set(visual_locks)
-                        and prompt_visible <= set(prompt_locks)
-                        and all(visual_locks.get(character_id) == prompt_locks.get(character_id)
-                                for character_id in prompt_visible)
-                    )
-            except (KeyError, TypeError, ValueError) as exc:
-                plan_binding_ok = False
-                plan_binding_error = str(exc)
-            else:
-                plan_binding_error = ""
-            check("image_prompt_visual_binding", plan_binding_ok,
-                  "visual_plan ánh xạ một-một image_prompts assets.",
-                  plan_binding_error or "visual_plan không ánh xạ exact image_prompts assets.")
-
-    image_ok = True
-    image_error: str | None = None
-    if type(stage) is int and stage_label and (
-        stage >= 2 and "visual_plan.json" in members
-        or stage == 1 and contract.version >= (5, 2, 0) and "image_prompts.json" in members
-    ):
-        try:
-            if stage == 1:
-                image_prompts = read_json(members["image_prompts.json"])
-                targets: Mapping[str, Any] = {}
-                image_paths = [
-                    row["planned_reference_path"] for row in image_prompts.get("character_locks", [])
-                    if isinstance(row, Mapping) and isinstance(row.get("planned_reference_path"), str)
-                ]
-            else:
-                plan = read_json(members["visual_plan.json"])
-                targets = plan["targets"]
-                aspects = ("landscape",) if stage == 2 else ("landscape", "portrait")
-                image_names = active_image_basenames(plan)
-                reference_names = [
-                    row["reference_path"] for row in plan.get("characters", [])
-                    if isinstance(row, Mapping) and isinstance(row.get("reference_path"), str)
-                ]
-                image_paths = [*(f"{aspect}/{name}" for aspect in aspects for name in image_names), *reference_names]
-            for path in image_paths:
-                raw = members.get(path)
-                if raw is None:
-                    image_ok = image_ok and manifest.get("status") != "COMPLETE"
-                    continue
-                with Image.open(BytesIO(raw)) as image:
-                    image.verify()
-                with Image.open(BytesIO(raw)) as image:
-                    width, height = image.size
-                    image_ok = image_ok and image.format == "PNG" and image.mode in {"RGB", "RGBA"} and not getattr(image, "is_animated", False)
-                    if path.startswith("landscape/"):
-                        image_ok = image_ok and width > height
-                    elif path.startswith("portrait/"):
-                        image_ok = image_ok and height > width
-                    if path.startswith(("landscape/", "portrait/")):
-                        aspect = path.split("/", 1)[0]
-                        if not isinstance(targets, Mapping):
-                            raise ValueError("visual_plan.targets phải là object")
-                        target = targets.get(aspect, {})
-                        if not isinstance(target, Mapping):
-                            raise ValueError("visual_plan.targets phải chứa object theo tỷ lệ")
-                        if target.get("size_policy") == "EXACT":
-                            image_ok = image_ok and (width, height) == (target.get("width"), target.get("height"))
-        except (KeyError, TypeError, ValueError, UnidentifiedImageError, OSError) as exc:
-            image_ok = False
-            image_error = str(exc)
-    image_bad = (
-        f"Không thể kiểm tra ảnh do visual plan hoặc tệp ảnh không hợp lệ: {image_error}"
-        if image_error else "Ảnh không phải PNG hợp lệ hoặc sai orientation/size policy."
-    )
-    check("image_files", image_ok, "PNG giải mã được và đạt orientation/size policy.",
-          image_bad)
-    success = all(row["status"] == "PASS" for row in checks)
-    payload_rows = [dict(indexed[path]) for path in sorted(indexed)] if row_ok else []
-    integrity_status = "PASS" if success else "FAIL"
-    completion_status = str(manifest.get("status") or "UNKNOWN")
-    stage_gate_status, gate_detail = _stage_gate_assessment(members, contract)
-    checks.append({"check": "stage_gates", "status": stage_gate_status,
-                   "detector_class": "DETERMINISTIC", "detail": gate_detail})
-    overall_status, publish_status = aggregate_package_status(
-        integrity_status, stage_gate_status, completion_status
-    )
-    return {"status": integrity_status, "overall_status": overall_status,
-            "integrity_status": integrity_status, "stage_gate_status": stage_gate_status,
-            "package_completion_status": completion_status, "publish_status": publish_status,
-            "compatibility": "NATIVE_CURRENT" if schema_ok else "UNSUPPORTED", "stage": stage_label,
-            "package_stage": stage_label, "checks": checks, "manifest": manifest, "files": payload_rows,
-            "actual_package_digest_sha256": package_digest(payload_rows) if row_ok else None,
-            "overridden": overridden, "archive": archive}
+    package, errors = inspect_unified(members, "STORY")
+    if not errors and parent is not None:
+        if isinstance(parent, bytes) and package.get("stage") in (2, 3):
+            errors.extend(lineage_errors(members, "STORY", parent))
+        else:
+            errors.append("Lineage verification requires a Stage 2/3 child and original parent ZIP bytes")
+    for error in errors:
+        check("canonical_package", False, "", error)
+    if not errors:
+        check("canonical_package", True, "Canonical structure and hashes verified", "")
+    integrity = "FAIL" if errors else "PASS"
+    stage = package.get("stage")
+    return {
+        "status": "FAIL" if errors else "NOT_VERIFIED",
+        "overall_status": "FAIL" if errors else "NOT_VERIFIED",
+        "integrity_status": integrity, "stage_gate_status": "NOT_VERIFIED",
+        "package_completion_status": package.get("status", "UNKNOWN"),
+        "publish_status": "FAIL" if errors else "NOT_VERIFIED",
+        "compatibility": "UNSUPPORTED" if errors else "NATIVE_CURRENT",
+        "stage": f"STAGE{stage}" if stage else None,
+        "checks": checks, "manifest": manifest, "files": manifest.get("entries", []),
+        "actual_package_digest_sha256": None,
+    }
 
 
-def inspect_directory(root: Path, *, overridden: bool = False, parent: Mapping[str, bytes] | None = None,
+def inspect_directory(root: Path, *, overridden: bool = False, parent: bytes | Mapping[str, bytes] | None = None,
                       contract: PromptContract | None = None) -> dict[str, Any]:
     try:
         manifest = read_json((root / "manifest.json").read_bytes())
-        rows = manifest.get("files")
+        rows = manifest.get("entries")
         if not isinstance(rows, list):
-            raise ValueError("manifest.files phải là array")
+            raise ValueError("manifest.entries phải là array")
         names = {"manifest.json", *(row["path"] for row in rows if isinstance(row, Mapping) and isinstance(row.get("path"), str))}
         resolved_root = root.resolve()
         if any(not safe_name(name) or not (root / name).resolve().is_relative_to(resolved_root) for name in names):

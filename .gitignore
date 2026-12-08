@@ -47,3 +47,7 @@ archived_story_assets/
 # Locally extracted sample and rendered media; canonical ZIPs stay tracked.
 /samples/Tiệm Sửa Những Lời Hứa/
 /samples/[[]*/
+
+!/samples/[[]ST01-0101]*/
+/samples/[[]ST01-0101]*/*
+!/samples/[[]ST01-0101]*/package_v1.0.3.zip

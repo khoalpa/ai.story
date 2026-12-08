@@ -39,6 +39,8 @@ def _run_quality_command(cmd: list[str], *, step: str) -> subprocess.CompletedPr
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
@@ -297,6 +299,12 @@ def sample_visual_ssim(
         if progress_callback is not None:
             progress_callback(index / len(refs), f"Đang đối chiếu cảnh {index + 1}/{len(refs)}: {reference.name}")
         timestamp = requested_timestamp if requested_timestamp is not None else duration * (index + 0.5) / len(refs)
+        # The last slideshow segment can extend beyond the audio/video duration.
+        # Its midpoint can then be past EOF even though the segment starts in
+        # the video. Clamp the seek so FFmpeg does not wait on the looped still
+        # image until the quality-command timeout.
+        if duration > 0:
+            timestamp = max(0.0, min(float(timestamp), max(0.0, duration - 0.05)))
         filter_complex = (
             f"[0:v]format=yuv420p,setpts=PTS-STARTPTS[video];"
             f"[1:v]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,"

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
-from video.scene_timeline import build_scene_segments, resolve_slideshow_timeline_mode
+from video.scene_timeline import build_scene_segments, build_story_scene_timeline, resolve_slideshow_timeline_mode
 from video.validation import collect_scene_images
 
 
@@ -86,3 +87,118 @@ def test_auto_timeline_uses_scene_plan_and_otherwise_preserves_fixed_mode(tmp_pa
 
     assert resolve_slideshow_timeline_mode("auto", plan) == "scene"
     assert resolve_slideshow_timeline_mode("auto", None) == "fixed"
+
+
+def test_numbered_images_follow_srt_and_outro_uses_audio_tail(tmp_path: Path) -> None:
+    _, _, subtitle, scenes = _write_fixture(tmp_path)
+    for number in (1, 2):
+        (scenes / f"scene_{number:04d}.png").rename(scenes / f"s{number:02d}.png")
+    subtitle.write_text(
+        "1\n00:00:09,000 --> 00:00:28,960\nFirst scene.\n\n"
+        "2\n00:00:29,690 --> 00:00:49,650\nSecond scene.\n",
+        encoding="utf-8",
+    )
+
+    def build(audio_duration: float):
+        return build_story_scene_timeline(
+            timeline_json=None, visual_plan_json=None, subtitle=subtitle,
+            scenes_dir=scenes, cover=scenes / "cover.png", cover_duration=9,
+            outro=scenes / "outro.png", outro_duration=9, audio_duration=audio_duration,
+        )
+
+    assert [(item.image.name, item.start, item.end) for item in build(53)] == [
+        ("cover.png", 0, 9),
+        ("s01.png", 9, 29.69),
+        ("s02.png", 29.69, 49.65),
+        ("outro.png", 49.65, 58.65),
+    ]
+    assert build(65)[-1].start == 56
+    (scenes / "s02.png").rename(scenes / "s03.png")
+    with pytest.raises(ValueError, match="contiguous scene numbers"):
+        build(53)
+
+
+def test_visual_plan_can_reference_existing_scene_names(tmp_path: Path) -> None:
+    story, plan, subtitle, scenes = _write_fixture(tmp_path)
+    (scenes / "scene_0001.png").rename(scenes / "s01.png")
+    plan.write_text(plan.read_text(encoding="utf-8").replace("scene_0001.png", "s01.png"), encoding="utf-8")
+    segments = build_scene_segments(
+        timeline_json=story, visual_plan_json=plan, subtitle=subtitle, scenes_dir=scenes,
+    )
+    assert segments[0].image.name == "s01.png"
+
+
+def test_scene_preview_reports_missing_srt_instead_of_using_fixed_timing(tmp_path: Path) -> None:
+    from video.gui.media_preview import _build_test_slideshow_segments
+
+    _, _, _, scenes = _write_fixture(tmp_path)
+    segments, error = _build_test_slideshow_segments(
+        {"scenes_dir": scenes}, {"slideshow_timeline_mode": "scene"},
+    )
+    assert segments == []
+    assert error and "subtitle .srt" in error
+
+
+def test_scene_preview_uses_numbered_images_when_detected_plan_has_no_story(tmp_path: Path) -> None:
+    from video.gui.media_preview import _build_test_slideshow_segments
+
+    story, plan, subtitle, scenes = _write_fixture(tmp_path)
+    story.unlink()
+    for number in (1, 2):
+        (scenes / f"scene_{number:04d}.png").rename(scenes / f"s{number:02d}.png")
+    segments, error = _build_test_slideshow_segments(
+        {"scenes_dir": scenes, "story_json": story, "visual_plan_json": plan, "subtitle": subtitle},
+        {"slideshow_timeline_mode": "scene"},
+    )
+    assert error is None
+    assert [(segment.image.name, segment.start) for segment in segments] == [
+        ("s01.png", 0.0), ("s02.png", 2.0),
+    ]
+
+
+def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path) -> None:
+    from video.environment_overlays import build_environment_segments
+    from video.gui.tabs import _autodetect_story_json
+
+    (tmp_path / "package.json").write_text("{}", encoding="utf-8")
+    content = tmp_path / "content.json"
+    content.write_text('{"package_type":"SUMMARY","sections":[]}', encoding="utf-8")
+    narration = "Kim Thiền. Xuống trần.\nĐường Tăng."
+    raw = narration.encode("utf-8")
+    (tmp_path / "narration.txt").write_bytes(raw)
+    boundary = narration.index("Đường")
+    plan = tmp_path / "visual_plan.json"
+    plan.write_text(json.dumps({
+        "prompt_version": "1.1.1",
+        "narration_sha256": sha256(raw).hexdigest(),
+        "scenes": [
+            {"scene_id": "s01", "narration_start": 0, "narration_end": boundary},
+            {"scene_id": "s02", "narration_start": boundary, "narration_end": len(narration)},
+        ],
+    }), encoding="utf-8")
+    for name in ("s01.png", "s02.png"):
+        (tmp_path / name).touch()
+    subtitle = tmp_path / "story.srt"
+    srt = (
+        "1\n00:00:00,250 --> 00:00:00,900\nKim Thiền\n\n"
+        "2\n00:00:01,000 --> 00:00:01,500\nXuống trần.\n\n"
+        "3\n00:00:02,125 --> 00:00:03,000\nĐường Tăng.\n"
+    )
+    subtitle.write_text(srt, encoding="utf-8")
+
+    assert _autodetect_story_json({"input_root": tmp_path}, None) == content
+    assert resolve_slideshow_timeline_mode("auto", plan) == "scene"
+    assert build_environment_segments(timeline_json=content, subtitle=subtitle) == []
+
+    def build():
+        return build_scene_segments(
+            timeline_json=content, visual_plan_json=plan, subtitle=subtitle,
+            scenes_dir=tmp_path, start_at_zero=False,
+        )
+
+    assert [(item.image.name, item.start, item.end) for item in build()] == [
+        ("s01.png", 0.25, 2.125), ("s02.png", 2.125, 3.0),
+    ]
+    subtitle.write_text(srt.replace("Đường Tăng.", "Wrong cue."), encoding="utf-8")
+    with pytest.raises(ValueError, match="scene s02 to SRT cue 3"):
+        build()

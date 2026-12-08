@@ -6,7 +6,9 @@ from typing import Any, Mapping
 
 from studio.package_quality_report import _items, _object
 from studio.project_assets import inspect_project_assets, inspect_report_bindings
+from studio.prompt_contract import is_v5_prompt_version
 from studio.report_semantics import gate_issues, gate_summary, series_required
+from studio.studio_core import normalize_studio_status
 from studio.video_prompt_validation import validate_video_prompt_plan
 from studio.workflow_package import (
     STAGES,
@@ -229,6 +231,50 @@ def required_report_keys(reports: Mapping[str, Any]) -> set[str]:
     return required
 
 
+def story_production_status(
+    reports: Mapping[str, Any], review: Mapping[str, Any]
+) -> dict[str, str]:
+    """Project Story review data onto the shared five-part Studio dashboard."""
+    issues = review.get("issues")
+    content_issues = [
+        row for row in (issues if isinstance(issues, list) else [])
+        if isinstance(row, Mapping) and row.get("section") in {"Nội dung", "Kiểm định"}
+    ]
+    content = (
+        "PASS"
+        if review.get("story_ready") is True
+        else "FAIL"
+        if content_issues
+        else "NOT_VERIFIED"
+    )
+    has_image_plan = isinstance(reports.get("image_prompts"), Mapping)
+    has_video_plan = isinstance(reports.get("video_prompts"), Mapping)
+    projection = "PASS" if has_image_plan and has_video_plan else "PARTIAL"
+    assets = review.get("assets") if isinstance(review.get("assets"), list) else []
+    media = (
+        "FAIL"
+        if review.get("asset_issues")
+        else "PASS"
+        if assets
+        else "NOT_VERIFIED"
+    )
+    workflow_value = review.get("workflow")
+    workflow = workflow_value if isinstance(workflow_value, Mapping) else {}
+    package = normalize_studio_status(workflow.get("overall_status"))
+    publish = (
+        "PASS"
+        if review.get("package_ready") is True
+        else normalize_studio_status(workflow.get("publish_status"))
+    )
+    return {
+        "content": content,
+        "projection": projection,
+        "media": media,
+        "package": package,
+        "publish": publish,
+    }
+
+
 def review_package(root: Path, reports: Mapping[str, Any], statuses: Mapping[str, str], state: Mapping[str, Any]) -> dict[str, Any]:
     validation = _object(reports.get("validation"))
     overrides = state.get("story_overrides", {}) if state.get("story_override_root") == str(root.resolve()) else {}
@@ -239,7 +285,7 @@ def review_package(root: Path, reports: Mapping[str, Any], statuses: Mapping[str
     video_plan_result: dict[str, Any] | None = None
     video_plan_issue: str | None = None
     workflow_prompt = _object(workflow.get("manifest")).get("prompt_version")
-    if workflow.get("stage") == "STAGE4" or workflow_prompt in {"5.0.0", "5.1.0", "5.2.0", "5.2.2"}:
+    if workflow.get("stage") == "STAGE4" or is_v5_prompt_version(workflow_prompt):
         video_plan_result = validate_video_prompt_plan(_object(reports.get("video_prompts")), root=root)
         errors = list(video_plan_result.get("errors") or [])
         clips = _items(_object(reports.get("video_prompts")).get("clips"))
@@ -271,7 +317,7 @@ def review_package(root: Path, reports: Mapping[str, Any], statuses: Mapping[str
         # greeting, farewell, outro); they are not package requirements unless
         # the Summary manifest actually declares them.
         assets = [row for row in assets if str(row.get("name")) in declared_files]
-    issues = ([] if validation.get("prompt_version") in {"4.1.6", "4.2.0", "5.0.0", "5.1.0", "5.2.0", "5.2.2"} else
+    issues = ([] if str(validation.get("prompt_version")) in {"4.1.6", "4.2.0"} or is_v5_prompt_version(validation.get("prompt_version")) else
               [{"section": "Kiểm định", "text": text} for text in gate_issues(validation)])
     if video_plan_issue:
         issues.append({"section": "Kế hoạch video", "text": video_plan_issue})
@@ -288,7 +334,7 @@ def review_package(root: Path, reports: Mapping[str, Any], statuses: Mapping[str
     if validation.get("active_profile") == "SERIAL_DETECTIVE" and not reports.get("anchor"):
         issues.append({"section": "Series", "text": "Hồ sơ SERIAL_DETECTIVE cần series_anchor.json."})
     defects = int(_object(validation.get("summary")).get("material_defect_remaining_count") or 0)
-    validation_ready = (validation.get("status") == "COMPLETE" if validation.get("prompt_version") in {"4.1.6", "4.2.0", "5.0.0", "5.1.0", "5.2.0", "5.2.2"}
+    validation_ready = (validation.get("status") == "COMPLETE" if str(validation.get("prompt_version")) in {"4.1.6", "4.2.0"} or is_v5_prompt_version(validation.get("prompt_version"))
                         else gate_summary(validation)["ready"] and defects == 0)
     story_ready = bool(reports.get("story")) and validation_ready and not any(i["section"] in {"Kiểm định", "Nội dung"} for i in issues)
     asset_issues = [row for row in assets if row["issues"]]

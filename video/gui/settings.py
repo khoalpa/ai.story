@@ -433,7 +433,7 @@ def _render_slideshow_behavior_settings() -> dict[str, Any]:
                 "zone": "By story zone",
                 "fixed": "Fixed duration",
             }[value],
-            help="SCENE uses visual_plan.json and SRT spans; ZONE groups the story by zone.",
+            help="By story scene uses SRT timing with a visual plan or one numbered image per cue.",
         )
         cover_first = st.checkbox(
             "Use cover as first screen",

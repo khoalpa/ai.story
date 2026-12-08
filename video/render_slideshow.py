@@ -18,7 +18,7 @@ from video.ffmpeg_runner import (
 )
 from video.logging_utils import get_logger
 from video.runtime_tools import is_available_tool
-from video.scene_timeline import build_scene_segments, resolve_slideshow_timeline_mode
+from video.scene_timeline import build_story_scene_timeline, resolve_slideshow_timeline_mode
 from video.slideshow_concat import (
     append_outro_segment,
     build_slideshow_segments,
@@ -153,35 +153,40 @@ def make_slideshow_video(
                 width=config.get_output_resolution(aspect)[0],
                 height=config.get_output_resolution(aspect)[1],
             )
-        return build_vf_filter(
+        filters = build_vf_filter(
             aspect,
             subtitle,
             pre_subtitle_fps=config.DEFAULT_FPS,
             pre_subtitle_filters=atmosphere_filters,
         )
+        if resolved_timeline_mode == "scene" and subtitle is None:
+            filters = f"{filters},fps={config.DEFAULT_FPS}"
+        return filters
     if resolved_timeline_mode in {"zone", "scene"}:
-        if story_json is None:
-            raise ValueError("Zone-aware slideshow requires a story.json file.")
-        if source_subtitle is None:
-            raise ValueError("Zone-aware slideshow requires a subtitle .srt file with real timestamps.")
         assert scenes_dir is not None
-        if resolved_timeline_mode == "scene":
-            if visual_plan_json is None:
-                raise ValueError("Scene-aware slideshow requires visual_plan.json.")
-            segments = build_scene_segments(
+        scene_timing = resolved_timeline_mode == "scene"
+        if scene_timing:
+            segments = build_story_scene_timeline(
                 timeline_json=story_json,
                 visual_plan_json=visual_plan_json,
                 subtitle=source_subtitle,
                 scenes_dir=scenes_dir,
+                cover=slideshow_cover,
+                cover_duration=cover_duration,
+                outro=slideshow_outro,
+                outro_duration=outro_duration,
+                audio_duration=get_media_duration_seconds(audio),
             )
         else:
+            if story_json is None or source_subtitle is None:
+                raise ValueError("Zone-aware slideshow requires story.json and a subtitle .srt file.")
             segments = build_zone_segments(
                 timeline_json=story_json,
                 subtitle=source_subtitle,
                 scenes_dir=scenes_dir,
             )
-        segments = prepend_cover_segment(segments, slideshow_cover, cover_duration)
-        segments = append_outro_segment(segments, slideshow_outro, outro_duration)
+            segments = prepend_cover_segment(segments, slideshow_cover, cover_duration)
+            segments = append_outro_segment(segments, slideshow_outro, outro_duration)
         expected_out = estimate_zone_duration(segments)
         vf_filter = video_filter(expected_out)
         tmp_list_path: Optional[Path] = None
@@ -194,7 +199,9 @@ def make_slideshow_video(
             ) as tmp_filter:
                 tmp_filter.write(vf_filter)
                 tmp_filter_path = Path(tmp_filter.name)
-            write_timeline_concat_list(segments, tmp_list_path)
+            write_timeline_concat_list(
+                segments, tmp_list_path, timeline_fps=config.DEFAULT_FPS if scene_timing else None
+            )
             force_key_frames = ",".join(f"{segment.start:.3f}" for segment in segments)
             cmd = build_slideshow_ffmpeg_cmd(
                 ffmpeg_base=ffmpeg_base_args(),
@@ -218,6 +225,7 @@ def make_slideshow_video(
                 color_range=config.DEFAULT_COLOR_RANGE,
                 gop_seconds=config.DEFAULT_GOP_SECONDS,
                 force_key_frames=force_key_frames,
+                scene_duration=expected_out if scene_timing else None,
             )
             run_ffmpeg(cmd, expected_duration_s=expected_out, progress_callback=progress_callback)
         finally:

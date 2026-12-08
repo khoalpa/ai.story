@@ -12,10 +12,9 @@ from video.gui.panel_utils import render_json_summary_expander
 from video.gui.slideshow_gallery import (
     _build_slideshow_gallery_items,
     _format_timeline_timestamp,
-    _render_slideshow_endpoint,
 )
 from video.gui.user_messages import show_missing_input
-from video.scene_timeline import build_scene_segments, resolve_slideshow_timeline_mode
+from video.scene_timeline import build_story_scene_timeline, has_scene_plan_inputs, resolve_slideshow_timeline_mode
 from video.slideshow_concat import (
     append_outro_segment,
     build_slideshow_segments,
@@ -53,26 +52,28 @@ def _build_test_slideshow_segments(
             "zone" if settings.get("zone_aware_slideshow") and settings.get("slideshow_timeline_mode", "auto") == "auto" else str(settings.get("slideshow_timeline_mode", "auto")),
             inputs.get("visual_plan_json"),
         )
-        if timeline_mode in {"zone", "scene"}:
+        if timeline_mode == "scene":
+            audio = inputs.get("audio")
+            return build_story_scene_timeline(
+                timeline_json=inputs.get("story_json"),
+                visual_plan_json=inputs.get("visual_plan_json"),
+                subtitle=inputs.get("subtitle"),
+                scenes_dir=Path(scenes_dir),
+                cover=cover if cover and cover.is_file() else None,
+                cover_duration=float(settings.get("cover_duration", 3.0)),
+                outro=outro,
+                outro_duration=float(settings.get("outro_duration", 5.0)),
+                audio_duration=get_media_duration_seconds(audio) if audio and audio.is_file() else None,
+            ), None
+        if timeline_mode == "zone":
             story_json = inputs.get("story_json")
             subtitle = inputs.get("subtitle")
             if story_json and subtitle and Path(story_json).is_file() and Path(subtitle).is_file():
-                if timeline_mode == "scene":
-                    visual_plan = inputs.get("visual_plan_json")
-                    if visual_plan is None:
-                        return [], "Scene-aware slideshow requires visual_plan.json."
-                    segments = build_scene_segments(
-                        timeline_json=Path(story_json),
-                        visual_plan_json=Path(visual_plan),
-                        subtitle=Path(subtitle),
-                        scenes_dir=Path(scenes_dir),
-                    )
-                else:
-                    segments = build_zone_segments(
-                        timeline_json=Path(story_json),
-                        subtitle=Path(subtitle),
-                        scenes_dir=Path(scenes_dir),
-                    )
+                segments = build_zone_segments(
+                    timeline_json=Path(story_json),
+                    subtitle=Path(subtitle),
+                    scenes_dir=Path(scenes_dir),
+                )
                 segments = prepend_cover_segment(
                     segments,
                     cover if cover and Path(cover).is_file() else None,
@@ -83,6 +84,7 @@ def _build_test_slideshow_segments(
                     outro,
                     float(settings.get("outro_duration", 5.0)),
                 ), None
+            return [], "By story zone requires existing story.json and subtitle .srt files."
 
         images = build_zone_slideshow_images(collect_scene_images(Path(scenes_dir)))
         if cover is not None and Path(cover).is_file():
@@ -132,6 +134,13 @@ def _render_slideshow_order_gallery(
     st.subheader("Slideshow image order")
     if error:
         st.warning(f"Could not build the exact slideshow timeline: {error}")
+    elif segments and resolve_slideshow_timeline_mode(
+        str(settings.get("slideshow_timeline_mode", "auto")), inputs.get("visual_plan_json")
+    ) == "scene":
+        if has_scene_plan_inputs(inputs.get("story_json"), inputs.get("visual_plan_json")):
+            st.caption("Nguồn mốc chuyển cảnh từ visual_plan.json và phụ đề SRT.")
+        else:
+            st.caption("Nguồn mốc chuyển cảnh từ phụ đề SRT ghép với ảnh theo số thứ tự.")
     gallery_items = _build_slideshow_gallery_items(inputs, settings, segments)
     if not gallery_items:
         st.info("No slideshow images are available yet.")
@@ -150,10 +159,12 @@ def _render_slideshow_order_gallery(
             columns[offset].image(str(image_path), width=160)
             if image_segments:
                 timing = ", ".join(
-                    f"{segment.zone} · {_format_timeline_timestamp(segment.start)}"
-                    f"–{_format_timeline_timestamp(segment.end)}"
+                    f"{segment.zone} · {_format_timeline_timestamp(segment.start, milliseconds=True)}"
+                    f"-{_format_timeline_timestamp(segment.end, milliseconds=True)}"
                     for segment in image_segments
                 )
+            elif error:
+                timing = "timing unavailable"
             else:
                 timing = "not visible with current timing"
             columns[offset].caption(f"#{index:02d} {image_path.name}\n{timing}")
@@ -172,7 +183,7 @@ def _render_test_media_inputs(inputs: dict[str, Any], summary: dict[str, Any]) -
     for label, key, source_key in (
         ("Audio", "audio", None),
         ("Subtitle", "subtitle", None),
-        ("Timeline JSON", "story_json", None),
+        ("Tệp kịch bản", "story_json", None),
         ("Video output", "output", None),
         ("Cover", "cover", "cover_source"),
         ("Scenes", "scenes_dir", "scenes_source"),
@@ -199,8 +210,13 @@ def render_video_preview(
     summary = dict(inputs.get("summary") or {})
 
     if inputs.get("errors"):
-        for err in inputs["errors"]:
-            show_missing_input("video input", hint=err, actions=["Check the selected source again in the Inputs tab."])
+        readiness = inputs.get("image_readiness")
+        image_errors = readiness.errors if readiness is not None else ()
+        for err in (error for error in inputs["errors"] if error not in image_errors):
+            if err == inputs.get("package_error"):
+                st.error(f"**Gói dự án không hợp lệ**\n\n{err}")
+            else:
+                show_missing_input("video input", hint=err, actions=["Check the selected source again in the Inputs tab."])
     else:
         st.success("Current video inputs resolve successfully.")
 
@@ -213,79 +229,6 @@ def render_video_preview(
     scenes_dir = inputs.get("scenes_dir")
     if is_slideshow and scenes_dir and Path(scenes_dir).is_dir():
         _render_slideshow_order_gallery(inputs, settings)
-
-    if is_slideshow:
-        cover_first = bool(settings.get("cover_first", True))
-        cover_duration = float(settings.get("cover_duration", 3.0))
-        cover_path = Path(inputs["cover"]) if inputs.get("cover") else None
-        cover_available = bool(cover_path and cover_path.is_file())
-        if not cover_first:
-            opening_status = "info"
-            opening_message = "Cover-first is disabled. The video will start with the first scene image."
-        elif cover_available and cover_path is not None:
-            opening_status = "success"
-            opening_message = (
-                f"Cover-first is active: {cover_path.name} will be shown for "
-                f"{cover_duration:g} seconds without extending the MP4 duration."
-            )
-        else:
-            opening_status = "warning"
-            opening_message = (
-                "Cover-first is enabled, but the selected cover is unavailable. "
-                "The video will start with the first scene image."
-            )
-        _render_slideshow_endpoint(
-            title="Slideshow opening",
-            status=opening_status,
-            message=opening_message,
-            image_path=cover_path if cover_first and cover_available else None,
-            image_caption=f"Opening cover: {cover_path.name}" if cover_path else "Opening cover",
-            details={
-                "cover_first": cover_first,
-                "cover_duration_seconds": cover_duration,
-                "cover_path": str(cover_path or ""),
-                "effective_first_image": (
-                    str(cover_path)
-                    if cover_first and cover_available
-                    else str(inputs.get("scenes_dir") or "")
-                ),
-            },
-        )
-
-        outro_last = bool(settings.get("outro_last", True))
-        outro_duration = float(settings.get("outro_duration", 5.0))
-        outro_path = resolve_slideshow_outro(
-            inputs.get("scenes_dir"),
-            outro_last=outro_last,
-        )
-        if not outro_last:
-            ending_status = "info"
-            ending_message = "End screen is disabled. The video will keep its final scene."
-        elif outro_path is not None:
-            ending_status = "success"
-            ending_message = (
-                f"End screen is active: {outro_path.name} will be shown for "
-                f"the final {outro_duration:g} seconds without extending the MP4 duration."
-            )
-        else:
-            ending_status = "warning"
-            ending_message = (
-                "End screen is enabled, but outro.png was not found. "
-                "The video will keep its final scene."
-            )
-        _render_slideshow_endpoint(
-            title="Slideshow ending",
-            status=ending_status,
-            message=ending_message,
-            image_path=outro_path,
-            image_caption=f"End screen: {outro_path.name}" if outro_path else "End screen",
-            details={
-                "outro_last": outro_last,
-                "outro_duration_seconds": outro_duration,
-                "outro_path": str(outro_path or ""),
-                "effective_last_image": str(outro_path or ""),
-            },
-        )
 
     cover_path = inputs.get("cover")
     if not is_slideshow and cover_path and Path(cover_path).is_file():

@@ -1,91 +1,110 @@
-"""Verify reproducible specification-level release evidence for prompt v5.2.2 r3."""
+"""Verify the current prompt contracts and an explicitly selected Summary Stage 1 ZIP."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import platform
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROMPTS = ROOT / "prompts"
-RELEASE = ROOT / "docs" / "releases" / "v5.2.2-r3"
-EXPECTED_PROMPT_SHA256 = "b5df7d75cd9c1de60a5513bb9cbc9f639b3d0cf1cdb2cd72e6135c1cf4f9ab0c"
-EXPECTED_QUICKSTART_SHA256 = "363d1cd4897e35cf059e4ecf2eea3990c22624b2ec92a8e202e1bcd0cbc94f6e"
+sys.path.insert(0, str(ROOT))
+
+from studio.prompt_contract import (  # noqa: E402
+    discover_canonical_prompts,
+    load_prompt_contract,
+)
+from studio.summary_prompt_contract import (  # noqa: E402
+    current_summary_prompt_path,
+    discover_summary_prompts,
+)
+from studio.unified_package import (  # noqa: E402
+    inspect_unified,
+    schema_registry,
+    verify_story_capsule,
+)
+from studio.workflow_package import read_archive  # noqa: E402
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def verify(sample: Path | None = None, expected_sha256: str | None = None) -> dict:
+    directory = ROOT / "prompts"
+    candidates = (discover_canonical_prompts(directory), discover_summary_prompts(directory))
+    shipped = {path for path in directory.rglob("*.txt")}
+    active = {path for family in candidates for path in family}
+    if any(len(family) != 1 for family in candidates) or shipped != active:
+        return {"status": "FAIL", "errors": ["Ship one Story prompt and one Summary prompt only"]}
+    story = load_prompt_contract(candidates[0][0]).path
+    summary = current_summary_prompt_path(directory)
+    versions = {}
+    for path in (story, summary):
+        raw = path.read_bytes()
+        schemas = schema_registry(raw)
+        versions[path.name] = {
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "payload_prompt_version": schemas["package.json"]["properties"]["prompt_version"]["const"],
+        }
 
-
-def verify() -> dict[str, Any]:
-    prompt = PROMPTS / "story_prompt_v5.2.2.txt"
-    quickstart = PROMPTS / "story_prompt_v5.2.2_quickstart.txt"
-    policy_path = RELEASE / "release_policy_v5.2.2_r3.json"
-    report_path = RELEASE / "Bao_cao_Prompt_v5.2.2_r3.md"
-    policy = json.loads(policy_path.read_text(encoding="utf-8"))
-    prompt_text = prompt.read_text(encoding="utf-8")
-    quickstart_text = quickstart.read_text(encoding="utf-8")
-    checks = {
-        "canonical_hash_matches_release": _sha256(prompt) == EXPECTED_PROMPT_SHA256,
-        "quickstart_hash_matches_release": _sha256(quickstart) == EXPECTED_QUICKSTART_SHA256,
-        "prompt_revision_r3": "REVISION r3" in prompt_text,
-        "quickstart_revision_r3": "Revision: r3" in quickstart_text,
-        "schema_versions_preserved": all(value in prompt_text for value in (
-            'schema_version="4.1.3"', 'schema_version="5.0.0"',
-            'image_prompt_version="1.1"', 'character_pack_version="1.0"',
-        )),
-        "runtime_tokenizer_gate_removed": (
-            "IMAGE_PROMPT_T5_TOKENS" in prompt_text
-            and "T5-512 gate removed by prompt revision r3" in prompt_text
-        ),
-        "policy_targets_v522_r3": (
-            policy.get("target_prompt_version") == "5.2.2"
-            and policy.get("prompt_revision") == "r3"
-        ),
-        "pipeline_remains_unverified": (
-            policy.get("reporting", {}).get("pipeline_deployment") == "UNVERIFIED"
-        ),
-        "release_report_present": report_path.is_file(),
+    reference: dict[str, Any] = {
+        "status": "NOT_EXECUTED", "reason": "No Summary reference ZIP selected",
     }
+    errors = []
+    if sample is not None:
+        reference = {"status": "FAIL", "archive": str(sample)}
+        try:
+            archive = sample.read_bytes()
+            digest = hashlib.sha256(archive).hexdigest()
+            reference["sha256"] = digest
+            if expected_sha256 is not None and digest != expected_sha256.lower():
+                raise ValueError("Summary reference SHA-256 mismatch")
+            members = read_archive(archive)
+            package, errors = inspect_unified(members, "SUMMARY")
+            if package.get("stage") != 1:
+                errors.append("Expected a Summary Stage 1 reference ZIP")
+            reference.update(
+                status="FAIL" if errors else "PASS",
+                members=len(members),
+                prompt_version=package.get("prompt_version"),
+                declared_status=package.get("status"),
+                strict_gate_status="NOT_VERIFIED",
+            )
+        except (OSError, ValueError, BadZipFile) as exc:
+            errors.append(str(exc))
     return {
-        "evidence_version": "1.0",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "python": sys.version.split()[0],
-        "platform": platform.platform(),
-        "prompt_version": "5.2.2",
-        "prompt_revision": "r3",
-        "release_label": "PRODUCTION_READY_SPEC",
-        "pipeline_deployment": "UNVERIFIED",
-        "status": "PASS" if all(checks.values()) else "FAIL",
-        "checks": checks,
-        "artifacts": {
-            path.name: _sha256(path)
-            for path in (prompt, quickstart, policy_path, report_path)
-        },
-        "not_run": [
-            "native_tokenizer_production_test", "production_audio_test",
-            "production_image_test", "real_end_to_end_pipeline",
-            "79_formal_acceptance_execution",
-        ],
+        "status": "FAIL" if errors else "PASS",
+        "prompts": versions,
+        "reference_sample": reference,
+        "errors": errors,
     }
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-    evidence = verify()
-    rendered = json.dumps(evidence, ensure_ascii=False, indent=2) + "\n"
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered, encoding="utf-8")
-    print(rendered, end="")
-    return 0 if evidence["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--stage1", type=Path, help="Original Story Stage 1 ZIP")
+    parser.add_argument("--capsule", type=Path, help="Story asset capsule ZIP")
+    parser.add_argument("--summary-reference", type=Path, help="Summary Stage 1 ZIP to inspect")
+    parser.add_argument("--summary-reference-sha256", help="Expected SHA-256 of the selected ZIP")
+    args = parser.parse_args()
+    if args.summary_reference_sha256 and not args.summary_reference:
+        parser.error("--summary-reference-sha256 requires --summary-reference")
+    if args.capsule and args.summary_reference:
+        parser.error("Summary reference verification is separate from Story capsule verification")
+    if bool(args.stage1) != bool(args.capsule):
+        parser.error("--stage1 and --capsule must be supplied together")
+    if args.capsule:
+        try:
+            asset_id = verify_story_capsule(args.stage1.read_bytes(), args.capsule.read_bytes())
+        except (OSError, ValueError, BadZipFile) as exc:
+            evidence = {"status": "BLOCKED_PRE_SEND", "errors": [str(exc)]}
+        else:
+            evidence = {"status": "PASS", "asset_id": asset_id, "evidence_level": "LOCAL_STATIC_PASS_ONLY"}
+        evidence["native_input_binding"] = "NOT_VERIFIED"
+    else:
+        evidence = verify(args.summary_reference, args.summary_reference_sha256)
+    rendered = json.dumps(evidence, indent=2) + "\n"
+    if args.output:
+        args.output.write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
+    sys.exit(evidence["status"] != "PASS")

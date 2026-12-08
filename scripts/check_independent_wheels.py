@@ -27,23 +27,23 @@ from streamlit.testing.v1 import AppTest
 import audio.app_api
 import video.app_api
 import studio.video_prompt_projection
-from studio.prompt_contract import load_prompt_contract, prompt_contract_for_version
+from studio.prompt_contract import load_prompt_contract
+from studio.summary_prompt_contract import (
+    current_summary_prompt_path,
+    load_summary_prompt_contract,
+)
 from studio.themes.python_theme import config, values
 
 prefix = Path(sys.prefix).resolve()
 for package in ("audio", "video", "studio"):
     module = importlib.import_module(package)
     assert Path(module.__file__).resolve().is_relative_to(prefix), module.__file__
-contract = load_prompt_contract()
-assert contract.version_label == "5.2.2"
-assert contract.path.resolve().is_relative_to(prefix), contract.path
-for version in ("4.1.6", "4.2.0", "5.2.0"):
-    legacy_contract = prompt_contract_for_version(version)
-    assert legacy_contract.version_label == version
-    assert legacy_contract.path.resolve().is_relative_to(prefix), legacy_contract.path
-release_root = prefix / "share" / "ai-story" / "releases" / "v5.2.2-r3"
-assert (release_root / "release_policy_v5.2.2_r3.json").is_file()
-assert (release_root / "Bao_cao_Prompt_v5.2.2_r3.md").is_file()
+prompts_dir = prefix / "share" / "ai-story" / "prompts"
+story = load_prompt_contract()
+summary = load_summary_prompt_contract(current_summary_prompt_path())
+assert {path.resolve() for path in prompts_dir.rglob("*.txt")} == {
+    story.path.resolve(), summary.path.resolve(),
+}
 assert values(config())
 for launcher in ("audio.gui_entry", "video.gui_entry", "studio.gui_entry"):
     app = AppTest.from_string(f"from {launcher} import main\nmain()\n", default_timeout=60)

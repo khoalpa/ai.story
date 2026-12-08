@@ -6,6 +6,7 @@ from typing import Any
 
 import streamlit as st
 
+from video.scene_timeline import resolve_slideshow_timeline_mode
 from video.validation import (
     build_zone_slideshow_images,
     collect_scene_images,
@@ -15,15 +16,18 @@ from video.validation import (
 from video.zone_timeline import ZoneSegment
 
 
-def _format_timeline_timestamp(seconds: float | int) -> str:
-    """Format a slideshow timeline position as a fixed-width HH:MM:SS value."""
+def _format_timeline_timestamp(seconds: float | int, *, milliseconds: bool = False) -> str:
+    """Format a slideshow timeline position with optional milliseconds."""
+    scale = 1000 if milliseconds else 1
     try:
-        total_seconds = max(0, int(round(float(seconds))))
+        units = max(0, round(float(seconds) * scale))
     except (TypeError, ValueError, OverflowError):
-        total_seconds = 0
+        units = 0
+    total_seconds, fraction = divmod(units, scale)
     hours, remainder = divmod(total_seconds, 3600)
     minutes, secs = divmod(remainder, 60)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    timestamp = f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{timestamp},{fraction:03d}" if milliseconds else timestamp
 
 
 def _build_slideshow_gallery_items(
@@ -67,6 +71,13 @@ def _build_slideshow_gallery_items(
     for segment in segments:
         key = segment.image.resolve(strict=False)
         segments_by_image.setdefault(key, []).append(segment)
+    if segments and resolve_slideshow_timeline_mode(
+        str(settings.get("slideshow_timeline_mode", "auto")), inputs.get("visual_plan_json")
+    ) == "scene":
+        effective_images = list(dict.fromkeys(segment.image for segment in segments))
+        ordered_images = effective_images + [
+            image for image in ordered_images if image.resolve(strict=False) not in segments_by_image
+        ]
     return [
         (image, segments_by_image.get(image.resolve(strict=False), []))
         for image in ordered_images
