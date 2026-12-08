@@ -75,6 +75,9 @@ jobs:
       - name: Run Ruff
         run: ruff check .
 
+      - name: Verify active prompt contracts
+        run: python scripts/verify_prompt_release.py
+
       - name: Run mypy
         run: mypy
 

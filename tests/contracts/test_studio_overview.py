@@ -26,7 +26,7 @@ def test_workflow_status_drives_overview_banner_and_stage_caption(
     status, message, kind
 ):
     assert workflow_verdict(status) == (message, kind)
-    caption = workflow_stage_caption("STAGE4", "STAGE4", status)
+    caption = workflow_stage_caption("STAGE3", "STAGE3", status)
     if status == "PASS":
         assert "đạt các phép kiểm tra đã chạy" in caption
         assert "chưa xác minh" not in caption
@@ -47,7 +47,7 @@ def test_workflow_stage_caption_distinguishes_completed_current_and_future_stage
         workflow_stage_caption("STAGE3", "STAGE3", "PASS")
         == "Stage hiện tại · đạt các phép kiểm tra đã chạy"
     )
-    assert workflow_stage_caption("STAGE4", "STAGE3", "PASS") == "Chưa thực hiện"
+    assert workflow_stage_caption("STAGE3", "STAGE2", "PASS") == "Chưa thực hiện"
 
 
 def test_overview_model_combines_story_reports_and_pipeline_outputs(
@@ -119,17 +119,17 @@ def test_overview_model_uses_dashes_when_project_has_no_data(tmp_path: Path) -> 
 
 def test_overview_exposes_selected_package_versions(tmp_path: Path) -> None:
     reports = {
-        "workflow": {"prompt_version": "5.2.0", "schema_version": "5.0.0"},
-        "story": {"schema_version": "4.1.3"},
-        "validation": {"prompt_version": "4.2.0"},
+        "workflow": {"prompt_version": "1.1.1", "schema_version": "1.0.0"},
+        "story": {"schema_version": "1.0.0"},
+        "validation": {"prompt_version": "1.0.0"},
         "image_prompts": {"image_prompt_version": "1.1"},
     }
 
     model = build_overview_model(reports, {}, {}, output_dir=tmp_path)
 
     assert model["package_versions"] == [
-        ("prompt_version", "5.2.0"),
-        ("schema_version", "5.0.0"),
+        ("prompt_version", "1.1.1"),
+        ("schema_version", "1.0.0"),
         ("image_prompt_version", "1.1"),
     ]
 
@@ -294,13 +294,14 @@ def test_story_manifest_repair_is_noop_for_summary_package(tmp_path: Path) -> No
     )
 
 
-def test_workflow_workspace_routes_summary_before_story_manifest_tools() -> None:
+def test_workflow_workspace_routes_summary_and_disables_in_place_manifest_repair() -> None:
     source = Path("studio/workflow_views.py").read_text(encoding="utf-8")
     start = source.index("def render_workflow_workspace")
     summary_route = source.index('if (root / "summary.json").is_file()', start)
-    story_repair = source.index("render_manifest_repair(root, result)", start)
+    immutable_notice = source.index("Repair manifest tại chỗ đã được thay", start)
 
-    assert summary_route < story_repair
+    assert summary_route < immutable_notice
+    assert "render_manifest_repair(root, result)" not in source[start:]
 
 
 def test_overview_treats_directory_without_files_as_empty(tmp_path: Path) -> None:
@@ -626,3 +627,21 @@ def test_overview_does_not_infer_success_from_status_text_suffix() -> None:
         'progress_icons = {"success": "✓", "warning": "!", "error": "✕", "neutral": "○"}'
         in source
     )
+
+
+def test_overview_amended_sample_keeps_release_and_original_report_distinct():
+    from studio.overview_package import load_package_overview
+
+    directory = next((Path(__file__).resolve().parents[2] / "samples").glob("*0101*"))
+    model = load_package_overview(directory)
+
+    assert model["issues"] == []
+    assert model["amended"]
+    assert model["package"]["stage"] == 3
+    assert model["package"]["prompt_version"] == "1.0.0"
+    assert model["package"]["release_policy"] == "1.0.3"
+    assert model["validation"]["status"] == "PARTIAL"
+    assert model["scene_count"] == 9
+    assert model["scene_counts"] == [("landscape", 9, 9), ("portrait", 9, 9)]
+    assert set(model["approved_fronts"]) == {"characters/an_front.png", "characters/minh_front.png"}
+    assert model["identity"] == "NOT_INDEPENDENTLY_VERIFIED"

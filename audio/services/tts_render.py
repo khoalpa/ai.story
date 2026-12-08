@@ -20,6 +20,8 @@ from audio.adapters.tts_core import (
     resolve_vieneu_runtime_backend,
     resolve_vieneu_runtime_device,
     resolve_vieneu_segment_voice,
+    synthesize_segment_with_vieneu_using_engine,
+    vieneu_render_chunk_limit,
 )
 from audio.adapters.vieneu_tts import synthesize_segment_with_vieneu_async
 from audio.exceptions import TtsError, UnsupportedTtsProviderError
@@ -125,6 +127,7 @@ def _cache_settings(config: TtsRenderConfig, provider: str) -> dict[str, object]
                 "backend": config.vieneu_backend,
                 "temperature": float(config.vieneu_render_temperature),
                 "max_chars": int(config.vieneu_render_max_chars_chunk),
+                "chunking_version": 2,
             }
         )
     return common
@@ -257,7 +260,7 @@ async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRe
             if not callable(infer_batch):
                 raise AttributeError("VieNeu engine does not expose infer_batch")
 
-            max_chars = max(1, int(config.vieneu_render_max_chars_chunk))
+            max_chars = vieneu_render_chunk_limit(int(config.vieneu_render_max_chars_chunk))
             temperature = float(config.vieneu_render_temperature)
             try:
                 signature = inspect.signature(infer_batch)
@@ -331,6 +334,29 @@ async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRe
             raise RuntimeError("VieNeu infer_batch did not return any audio")
 
         def _render_batch(batch_items: list[tuple[int, Segment, str, object | None]]) -> None:
+            max_chars = vieneu_render_chunk_limit(int(config.vieneu_render_max_chars_chunk))
+            short_items = []
+            for item in batch_items:
+                idx, seg, _voice_id, _voice = item
+                if len(seg.text.strip()) <= max_chars:
+                    short_items.append(item)
+                    continue
+                # SDK batch inference consumes each text as one generation.
+                synthesize_segment_with_vieneu_using_engine(
+                    engine,
+                    seg,
+                    config.wav_dir / f"seg_{idx:03d}.wav",
+                    config.voice_map_vi,
+                    config.voice_map_en,
+                    vieneu_mode=effective_mode,
+                    vieneu_model_name=runtime_model_name,
+                    vieneu_temperature=config.vieneu_render_temperature,
+                    vieneu_max_chars_chunk=max_chars,
+                    ffmpeg_exe=config.ffmpeg_exe,
+                )
+            batch_items = short_items
+            if not batch_items:
+                return
             batch_texts = [str(seg.text or "").strip() for _idx, seg, _voice_id, _voice in batch_items]
             batch_voice_ids = [voice_id for _idx, _seg, voice_id, _voice in batch_items]
             batch_voices = [voice for _idx, _seg, _voice_id, voice in batch_items]

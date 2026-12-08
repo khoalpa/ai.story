@@ -95,10 +95,7 @@ def test_concat_request_rejects_output_as_input(tmp_path: Path) -> None:
 
 
 def test_concat_tab_exposes_native_clip_directory_picker() -> None:
-    source = Path("video/gui/tabs.py").read_text(encoding="utf-8")
-    concat_tab = source[
-        source.index("def render_concat_tab"):source.index("\n\ndef render_test_tab")
-    ]
+    concat_tab = Path("video/gui/clip_concat_tab.py").read_text(encoding="utf-8")
 
     assert '"Chọn thư mục"' in concat_tab
     assert 'key="concat_select_clips_directory"' in concat_tab

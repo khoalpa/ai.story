@@ -23,7 +23,8 @@ from studio.workflow_package import read_archive
 
 PACK_VERSION = "1.0"
 PROMPT_VERSION = "4.2.0"
-PROMPT_VERSIONS = {"4.2.0", "5.0.0", "5.1.0", "5.2.0", "5.2.2"}
+# Character Image Pack 1.0 has its own wire format and prompt versions.
+PROMPT_VERSIONS = {PROMPT_VERSION, "5.0.0", "5.1.0", "5.2.0", "5.2.2"}
 SCOPE = "CHARACTER_IMAGE_PACK"
 VIEWS = ("FRONT", "SIDE", "BACK", "EXPRESSIONS")
 VIEW_FILES = {view: view.casefold() + ".png" for view in VIEWS}
@@ -258,14 +259,22 @@ def link_character_pack_to_stage1(stage1: bytes | Mapping[str, bytes], character
             check["status"] = "NOT_CHECKED"
             check["details"] = "Đã reset do liên kết Character Image Pack vào Stage 1."
     files["validation_report.json"] = _json_bytes(report)
-    payload, inspection = build_workflow_package(1, "REPAIR", files, parent=stage_members, contract=contract)
+    payload, inspection = build_workflow_package(1, "REPAIR", files, contract=contract)
     return payload, {**inspection, "linked_character_ids": sorted(linked), "requires_visual_review": True}
 
 
-def link_character_pack_to_stage2(stage2: bytes | Mapping[str, bytes], character_pack: bytes | Mapping[str, bytes], mappings: Mapping[str, str], *, contract: PromptContract | None = None) -> tuple[bytes, dict[str, Any]]:
+def link_character_pack_to_stage2(
+    stage2: bytes | Mapping[str, bytes],
+    character_pack: bytes | Mapping[str, bytes],
+    mappings: Mapping[str, str],
+    *,
+    parent_zip: bytes | None = None,
+    contract: PromptContract | None = None,
+) -> tuple[bytes, dict[str, Any]]:
     """Create a PARTIAL Stage 2 repair snapshot using reviewed CIP FRONT bytes.
 
     ``mappings`` maps Stage 2 ``character_id`` to CIP ``source_character_id``.
+    ``parent_zip`` contains the original Stage 1 ZIP for lineage validation.
     Existing snapshots are never mutated and downstream visual gates are reset.
     """
     contract = contract or load_prompt_contract()
@@ -320,7 +329,7 @@ def link_character_pack_to_stage2(stage2: bytes | Mapping[str, bytes], character
             check["status"] = "NOT_VERIFIED"
             check["details"] = "Đã reset do liên kết Character Image Pack."
     files["validation_report.json"] = _json_bytes(report)
-    payload, inspection = build_workflow_package(2, "REPAIR", files, parent=stage_members, contract=contract)
+    payload, inspection = build_workflow_package(2, "REPAIR", files, parent=parent_zip, contract=contract)
     return payload, {**inspection, "linked_character_ids": sorted(linked), "requires_visual_review": True}
 
 

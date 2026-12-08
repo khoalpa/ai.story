@@ -31,6 +31,15 @@ def test_story_report_contract_lists_missing_sections() -> None:
         _validate_story_report(report)
 
 
+def test_story_report_contract_error_does_not_mislabel_v5_as_v4() -> None:
+    report = {
+        "schema_version": "5.0.0", "prompt_version": "5.2.2", "stage": 3,
+        "status": "COMPLETE", "checks": [],
+    }
+    with pytest.raises(ValueError, match="closed schema validation_report.json;"):
+        _validate_story_report(report)
+
+
 def test_all_gates_pass_requires_non_empty_gate_list() -> None:
     report = {"gates": [{"status": "PASS"}]}
     assert _all_gates_pass(report)

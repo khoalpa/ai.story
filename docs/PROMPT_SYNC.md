@@ -1,35 +1,36 @@
-# Prompt–runtime synchronization
+# Prompt-runtime synchronization
 
-Versioned `story_prompt_vX.Y.Z.txt` files in `prompts/` are the normative authoring contract.
-An optional numeric prefix such as `01-` is supported; version selection ignores that prefix. The
-repository automatically selects the highest semantic version. Older prompts may
-remain beside it for comparison.
+Keep one `story_prompt_vX.Y.Z.txt` and one `summary_prompt_vX.Y.Z.txt` in
+`prompts/`. Studio selects the newest numeric version of each family and
+reports an error if its canonical schema block is incompatible.
 
-The runtime intentionally projects only deterministic rules it can verify:
+The prompt filename identifies the authoring document. The embedded schemas
+define the versions in ZIP metadata. Story v1.1.1 uses payload prompt version
+1.0.0, while Summary v1.1.1 uses 1.1.1. Both use schema and contract version 1.0.0.
 
-- canonical image basenames and dimensions;
-- environment names;
-- current story-validation, package-quality, series-anchor, and story-quality
-  commitment schema versions;
-- strict JSON, hashes, archive membership, CRC, and image format.
-- resolved immutable public-schema/enum/config registries;
-- workflow package stages, operations, ownership, parent binding, and video prompt controls.
-
-OCR, safety adapters, generator provenance, and semantic or visual judgement are
-outside this deterministic projection. The audit reports these as `NOT_VERIFIED`
-rather than manufacturing a `PASS`.
+Stage 2 and Stage 3 builders require the original COMPLETE parent ZIP and a
+separate POSTZIP receipt with the parent SHA-256, stage, payload prompt version
+and POSTZIP PASS status. The receipt check binds these values to the parent
+archive. Semantic and rights review require their own evidence.
 
 ## Upgrade procedure
 
-1. Add the new `story_prompt_vX.Y.Z.txt` to `prompts/`; do not overwrite an older
-   version when its history is still useful.
-2. Run `pytest -q tests/contracts/test_prompt_library.py tests/contracts/test_story_package_v416.py`. A changed projected
-   literal intentionally fails until the corresponding runtime consumer and test
-   expectation are reviewed.
-3. Run `pytest -q tests/contracts` and `ruff check studio tests/contracts`.
-4. Audit a representative output with `ai-story-audit output`.
-5. Review every `FAIL` and `NOT_VERIFIED`. Do not weaken deterministic validation
-   to make old artifacts pass; add an explicit, bounded compatibility path instead.
+1. Replace the active prompt file for each changed family.
+2. Run `python scripts/verify_prompt_release.py`.
+3. Run `pytest -q tests/contracts/test_prompt_library.py tests/contracts/test_summary_prompt.py tests/contracts/test_unified_release.py`.
+4. Build the distributions and confirm that each includes only the two active prompts.
 
-Set `AI_STUDIO_PROMPTS_DIR` when prompts live outside the checkout. The CLI also
-accepts `--prompt` to audit against one exact prompt version.
+The default verifier checks the shipped prompt contracts and reports the reference
+check as `NOT_EXECUTED`. To validate a specific Summary Stage 1 ZIP, including a
+historical payload supported by the runtime, use:
+
+```sh
+python scripts/verify_prompt_release.py --summary-reference path/to/stage1.zip --summary-reference-sha256 EXPECTED_SHA256
+```
+
+Use the published checksum for the selected artifact in a reference-enabled job.
+The default CI checkout runs prompt checks without external sample ZIPs. Reference
+PASS verifies the local package contract and leaves production gates unverified.
+
+Set `AI_STUDIO_PROMPTS_DIR` to load prompts from a different directory. The
+Story prompt can also be selected explicitly with `AI_STUDIO_PROMPT_FILE`.

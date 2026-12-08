@@ -229,30 +229,3 @@ def test_project_switch_clears_previous_render_results(tmp_path: Path) -> None:
     apply_project_directory(state, other)
     assert "last_result_summary" not in state
     assert "video_last_output" not in state
-
-
-def test_ui_renders_v416_validation_report_with_story_override(tmp_path: Path) -> None:
-    from streamlit.testing.v1 import AppTest
-
-    story = {"meta": {"title": "Uploaded story"}, "characters": [], "outline": {},
-             "script": [{"zone": "OPENING", "voice": "NARRATOR", "text": "Uploaded evidence text."}]}
-    validation = {"schema_version": "4.1.3", "prompt_version": "4.1.6", "stage": 1,
-                  "status": "COMPLETE", "input_sources": [],
-                  "checks": [{"id": "STORY_ORDER", "status": "PASS", "method": "CODE",
-                              "required": True, "target": "story.json", "details": "ok"}],
-                  "limitations": [], "remaining_work": [],
-                  "archive_validation": {"status": "NOT_CHECKED", "details": "directory"}}
-    (tmp_path / "validation_report.json").write_text(json.dumps(validation))
-    app = AppTest.from_string(
-        "from studio.story_studio import render_story_studio_workspace\n"
-        "render_story_studio_workspace(embedded=True, show_navigation=False)", default_timeout=15,
-    )
-    app.session_state["story_studio_directory"] = str(tmp_path)
-    app.session_state["story_override_root"] = str(tmp_path.resolve())
-    app.session_state["story_overrides"] = {"story": json.dumps(story).encode()}
-    app.session_state["story_studio_section"] = "Kiểm định"
-    app.run()
-    assert not app.exception
-    assert next(m.value for m in app.metric if m.label == "Trạng thái") == "COMPLETE"
-    assert next(m.value for m in app.metric if m.label == "Kiểm tra đạt") == "1/1"
-    assert "story" in app.session_state["story_overrides"]

@@ -45,7 +45,7 @@ from video.render_static import make_static_video
 from video.result_manifest import write_result_manifest
 from video.run_history import append_run_history, write_run_log
 from video.runtime_tools import format_runtime_diagnostics
-from video.scene_timeline import build_scene_segments, resolve_slideshow_timeline_mode
+from video.scene_timeline import build_story_scene_timeline, has_scene_plan_inputs, resolve_slideshow_timeline_mode
 from video.slideshow_concat import (
     append_outro_segment,
     build_slideshow_segments,
@@ -278,12 +278,10 @@ def validate_render_request(request: RenderVideoRequest) -> None:
         request.visual_plan_json,
     )
     if request.mode == "slideshow" and timeline_mode in {"zone", "scene"}:
-        if request.story_json is None:
+        if timeline_mode == "zone" and request.story_json is None:
             raise ValueError(f"{timeline_mode.title()}-aware slideshow needs a story.json file.")
         if request.subtitle is None:
             raise ValueError(f"{timeline_mode.title()}-aware slideshow needs a subtitle .srt file.")
-        if timeline_mode == "scene" and request.visual_plan_json is None:
-            raise ValueError("Scene-aware slideshow needs a visual_plan.json file.")
     if request.environment_overlay_intensity not in {"subtle", "normal", "cinematic"}:
         raise ValueError("environment_overlay_intensity must be subtle, normal, or cinematic.")
     if request.environment_overlay_fade < 0:
@@ -396,7 +394,9 @@ def _execute_render_request_unlocked(
                     scenes_dir=request.scenes_dir,
                     cover_first=request.cover_first,
                     outro_last=request.outro_last,
-                    visual_plan_json=request.visual_plan_json,
+                    visual_plan_json=request.visual_plan_json if has_scene_plan_inputs(
+                        request.story_json, request.visual_plan_json
+                    ) else None,
                 )
                 if image_readiness.errors:
                     raise ValueError(
@@ -478,21 +478,28 @@ def _execute_render_request_unlocked(
                             environment_global_film_grain=request.environment_global_film_grain,
                             progress_callback=report_render_progress,
                         )
-                        if timeline_mode in {"zone", "scene"} and request.story_json and request.subtitle and request.scenes_dir:
-                            if timeline_mode == "scene":
-                                assert request.visual_plan_json is not None
-                                zone_segments = build_scene_segments(
-                                    timeline_json=request.story_json,
-                                    visual_plan_json=request.visual_plan_json,
-                                    subtitle=request.subtitle,
-                                    scenes_dir=request.scenes_dir,
-                                )
-                            else:
-                                zone_segments = build_zone_segments(
-                                    timeline_json=request.story_json,
-                                    subtitle=request.subtitle,
-                                    scenes_dir=request.scenes_dir,
-                                )
+                        if timeline_mode == "scene" and request.scenes_dir:
+                            scene_segments = build_story_scene_timeline(
+                                timeline_json=request.story_json,
+                                visual_plan_json=request.visual_plan_json,
+                                subtitle=request.subtitle,
+                                scenes_dir=request.scenes_dir,
+                                cover=effective_cover if effective_cover and effective_cover.is_file() else None,
+                                cover_duration=request.cover_duration,
+                                outro=effective_outro,
+                                outro_duration=request.outro_duration,
+                                audio_duration=get_media_duration_seconds(prepared_audio),
+                            )
+                            reference_images = [
+                                (segment.image, (segment.start + segment.end) / 2.0)
+                                for segment in scene_segments
+                            ]
+                        elif timeline_mode == "zone" and request.story_json and request.subtitle and request.scenes_dir:
+                            zone_segments = build_zone_segments(
+                                timeline_json=request.story_json,
+                                subtitle=request.subtitle,
+                                scenes_dir=request.scenes_dir,
+                            )
                             if request.cover_first and effective_cover is not None and effective_cover.is_file():
                                 zone_segments = prepend_cover_segment(
                                     zone_segments,

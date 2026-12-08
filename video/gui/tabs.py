@@ -7,17 +7,22 @@ from typing import Any, Optional
 
 import streamlit as st
 
-from video.app_api import ConcatClipsRequest, RenderVideoRequest, VideoQualityGateError
-from video.clip_concat import discover_clips
+from video.app_api import RenderVideoRequest, VideoQualityGateError
 from video.error_handling import (
     USER_FACING_EXCEPTIONS,
     format_unexpected_error,
     format_user_facing_error,
 )
 from video.ffmpeg_runner import get_media_duration_seconds
+from video.gui.clip_concat_tab import _choose_local_path
+from video.gui.clip_concat_tab import render_concat_tab as render_concat_tab
 from video.gui.diagnostics_blocks import render_runtime_diagnostics_block
 from video.gui.history_utils import append_capped_history_entry
-from video.gui.media_preview import render_video_preview
+from video.gui.image_readiness_panel import (
+    _image_readiness_summary,
+    _render_image_readiness_report,
+)
+from video.gui.media_preview import _build_test_slideshow_segments, render_video_preview
 from video.gui.panel_utils import (
     normalize_optional_path,
     render_download_button_from_path,
@@ -30,7 +35,7 @@ from video.gui.progress_details import (
     initial_video_progress,
 )
 from video.gui.runtime_usage import render_runtime_usage_compact
-from video.gui.service import run_concat_job, run_video_job
+from video.gui.service import run_video_job
 from video.gui.shared_state import (
     append_global_run_event,
     get_workspace_target_field,
@@ -49,10 +54,9 @@ from video.gui.workspace_handoff import workspace_handoff_state
 from video.gui.workspace_source_outputs import workspace_source_outputs
 from video.handoff import read_audio_handoff
 from video.runtime_tools import collect_runtime_diagnostics
-from video.scene_timeline import resolve_slideshow_timeline_mode
+from video.scene_timeline import has_scene_plan_inputs, resolve_slideshow_timeline_mode
 from video.story_package_v416 import load_project_directory
 from video.validation import (
-    ImageReadinessReport,
     autodetect_subtitle_from_audio,
     inspect_video_image_readiness,
     resolve_slideshow_cover,
@@ -71,46 +75,21 @@ VIDEO_RUN_PREVIEW_STYLE = """
 """
 
 
-def _existing_picker_directory(path_value: str) -> str:
-    candidate = Path(str(path_value or "").strip()).expanduser()
-    if candidate.is_file():
-        return str(candidate.parent)
-    if candidate.is_dir():
-        return str(candidate)
-    for parent in candidate.parents:
-        if parent.is_dir():
-            return str(parent)
-    return str(Path.cwd())
-
-
-def _choose_local_path(*, state_key: str, directory: bool) -> None:
-    root = None
-    try:
-        from tkinter import Tk, filedialog
-
-        root = Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        initial_dir = _existing_picker_directory(str(st.session_state.get(state_key) or ""))
-        if directory:
-            selected = filedialog.askdirectory(parent=root, initialdir=initial_dir, mustexist=True)
-        else:
-            selected = filedialog.askopenfilename(
-                parent=root,
-                initialdir=initial_dir,
-                filetypes=[
-                    ("Image files", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff"),
-                    ("All files", "*.*"),
-                ],
-            )
-        if selected:
-            st.session_state[state_key] = selected
-        st.session_state.pop("video_path_picker_error", None)
-    except Exception as exc:
-        st.session_state["video_path_picker_error"] = f"Could not open the path picker: {exc}"
-    finally:
-        if root is not None:
-            root.destroy()
+def _render_output_video(path: str, *, key: str) -> None:
+    st.html(f"""
+    <style>
+    .st-key-{key} video {{
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+        background: #000;
+    }}
+    </style>
+    """)
+    with st.container(key=key):
+        st.video(path)
 
 
 def validate_runtime_settings(*, ffmpeg_exe: str, ffprobe_exe: str) -> list[str]:
@@ -145,7 +124,7 @@ def validate_inputs(
         errors.append(f"Subtitle file not found: {subtitle}")
 
     if story_json is not None and not story_json.is_file():
-        errors.append(f"story.json not found: {story_json}")
+        errors.append(f"Script file not found: {story_json}")
 
     if mode == "static":
         if cover is None:
@@ -165,12 +144,10 @@ def validate_inputs(
             visual_plan_json,
         )
         if timeline_mode in {"zone", "scene"}:
-            if story_json is None:
-                errors.append("Zone-aware slideshow requires a story.json file.")
+            if timeline_mode == "zone" and story_json is None:
+                errors.append(f"{timeline_mode.title()}-aware slideshow requires a story.json file.")
             if subtitle is None:
-                errors.append("Zone-aware slideshow requires a subtitle .srt file with timestamps.")
-            if timeline_mode == "scene" and (visual_plan_json is None or not visual_plan_json.is_file()):
-                errors.append("Scene-aware slideshow requires a visual_plan.json file.")
+                errors.append(f"{timeline_mode.title()}-aware slideshow requires a subtitle .srt file with timestamps.")
 
     if output is None:
         errors.append("Enter an output MP4 path.")
@@ -185,64 +162,10 @@ def validate_inputs(
     return errors
 
 
-def _image_readiness_rows(report: ImageReadinessReport) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for asset in report.assets:
-        rows.append(
-            {
-                "role": asset.role,
-                "status": asset.level,
-                "file": asset.path.name,
-                "zone": asset.zone or "",
-                "size": f"{asset.width}x{asset.height}" if asset.width and asset.height else "",
-                "detail": asset.message,
-            }
-        )
-    return rows
-
-
-def _image_readiness_summary(report: ImageReadinessReport) -> dict[str, Any]:
-    return {
-        "ready": report.ready,
-        "expected_resolution": f"{report.expected_width}x{report.expected_height}",
-        "scene_count": report.scene_count,
-        "mapped_zones": list(report.mapped_zones),
-        "missing_zones": list(report.missing_zones),
-        "unmatched_files": [path.name for path in report.unmatched_files],
-        "errors": report.errors,
-        "warnings": report.warnings,
-    }
-
-
 def _extend_unique(items: list[str], additions: list[str]) -> None:
     for addition in additions:
         if addition not in items:
             items.append(addition)
-
-
-def _render_image_readiness_report(report: ImageReadinessReport) -> None:
-    if report.ready and not report.warnings:
-        st.success("Images are ready for video render.")
-    elif report.ready:
-        st.warning("Images can be rendered, but there are warnings to review.")
-    else:
-        st.error("Images are not ready for video render.")
-
-    if report.errors:
-        for error in report.errors:
-            st.error(error)
-    if report.warnings:
-        for warning in report.warnings:
-            st.warning(warning)
-
-    rows = _image_readiness_rows(report)
-    if rows:
-        st.dataframe(rows, width="stretch", height=min(360, 80 + len(rows) * 36))
-    render_json_summary_expander(
-        "Image readiness summary",
-        _image_readiness_summary(report),
-        expanded=False,
-    )
 
 
 def _guess_mp4_output_from_audio(audio_path: str, output_dir: str) -> str:
@@ -402,11 +325,65 @@ def _prepare_video_inputs(settings: dict[str, Any]) -> None:
     _ensure_video_input_defaults(settings)
 
 
-def _load_v416_package_directory(settings: dict[str, Any]) -> None:
+def _inspect_video_package(root: Path, aspect: str) -> tuple[Path, dict[str, Any]]:
+    from studio.overview_package import load_package_overview
+
+    model = load_package_overview(root, include_documents=True)
+    orientation = "portrait" if aspect.lower() in {"portrait", "9x16", "9:16"} else "landscape"
+    found, planned = next((found, planned) for name, found, planned in model["scene_counts"] if name == orientation)
+    paths = set(model["image_paths"])
+    queue = model["documents"].get("render_plan.json", {}).get("assets")
+    if not isinstance(queue, list) or not all(
+        isinstance(row, dict) and isinstance(row.get("output_path"), str)
+        and isinstance(row.get("orientation"), str) for row in queue
+    ):
+        raise ValueError("render_plan.json cần có danh sách ảnh hợp lệ.")
+    if not model["documents"].get("visual_plan.json"):
+        raise ValueError("Cần có visual_plan.json hợp lệ để dựng video.")
+    planned_paths = {
+        row["output_path"] for row in queue if row["orientation"] == orientation
+    }
+    scenes = root / orientation
+    if not scenes.is_dir():
+        raise ValueError(f"Thiếu thư mục ảnh {orientation}.")
+    actual_paths = {
+        f"{orientation}/{path.name}" for path in scenes.iterdir()
+        if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+    }
+    slideshow_assets = {f"{orientation}/cover.png", f"{orientation}/outro.png"}
+    differences = []
+    for label, filenames in (
+        ("Ảnh thiếu", planned_paths - actual_paths),
+        ("Ảnh thừa", actual_paths - planned_paths - slideshow_assets),
+        ("Ảnh có trên đĩa nhưng gói không nhận diện", (planned_paths & actual_paths) - paths),
+    ):
+        if filenames:
+            differences.append(f"{label}: {', '.join(sorted(filenames))}")
+    if differences:
+        raise ValueError(f"{orientation}: " + "; ".join(differences))
+    if not planned or found != planned:
+        raise ValueError(f"{orientation}: {found}/{planned} ảnh cảnh theo kế hoạch")
+    return scenes, {**model["package"], "root": str(root), "orientation": orientation,
+                    "scene_count": found, "package_warnings": model["issues"]}
+
+
+def _load_story_package_directory(settings: dict[str, Any]) -> None:
     """Verify a package before copying its canonical paths into the UI."""
     raw = str(st.session_state.get("video_story_package_input") or "").strip()
     if not raw:
-        raise ValueError("Hãy chọn thư mục gói truyện đã giải nén.")
+        raise ValueError("Hãy chọn thư mục gói dự án đã giải nén.")
+    root = Path(raw).expanduser().resolve()
+    if (root / "package.json").is_file():
+        scenes, metadata = _inspect_video_package(root, str(settings.get("aspect") or "16x9"))
+        st.session_state.update({
+            "video_input_root": str(root),
+            "video_story_json_input": str(root / "content.json"),
+            "video_visual_plan_input": str(root / "visual_plan.json"),
+            "video_input_scenes_dir": str(scenes),
+            "video_input_cover_path": "",
+            "video_story_package_status": metadata,
+        })
+        return
     package, inspection = load_project_directory(Path(raw))
     scenes = package.scenes_dir(str(settings.get("aspect") or "16x9"))
     st.session_state["video_input_root"] = str(package.root)
@@ -424,6 +401,10 @@ def _load_v416_package_directory(settings: dict[str, Any]) -> None:
 
 
 def _autodetect_story_json(settings: dict[str, Any], audio_path: Optional[Path]) -> Optional[Path]:
+    input_root = Path(str(settings.get("input_root") or "output"))
+    if (input_root / "package.json").is_file():
+        content = input_root / "content.json"
+        return content if content.is_file() else None
     candidates: list[Path] = []
     if audio_path is not None:
         candidates.extend(
@@ -433,13 +414,25 @@ def _autodetect_story_json(settings: dict[str, Any], audio_path: Optional[Path])
                 audio_path.parent / "story" / "story.json",
             ]
         )
-    input_root = Path(str(settings.get("input_root") or ""))
-    if str(input_root):
-        candidates.extend([input_root / "story.json", input_root / "story" / "story.json"])
+    candidates.extend([input_root / "story.json", input_root / "story" / "story.json"])
     for candidate in candidates:
         if candidate.is_file():
             return candidate
     return None
+
+
+def _resolve_story_json(settings: dict[str, Any], audio_path: Optional[Path]) -> Optional[Path]:
+    path = normalize_optional_path(st.session_state.get("video_story_json_input") or "")
+    root = Path(str(settings.get("input_root") or "output"))
+    # Existing sessions may still carry the former project default.
+    if (
+        path is not None
+        and (root / "package.json").is_file()
+        and path.resolve() == (root / "story.json").resolve()
+        and not path.is_file()
+    ):
+        return _autodetect_story_json(settings, audio_path)
+    return path if path is not None else _autodetect_story_json(settings, audio_path)
 
 
 def _collect_inputs(settings: dict[str, Any]) -> dict[str, Any]:
@@ -454,9 +447,7 @@ def _collect_inputs(settings: dict[str, Any]) -> dict[str, Any]:
     subtitle_path = normalize_optional_path(st.session_state.get("video_subtitle_input") or "")
     if subtitle_path is None and audio_path is not None:
         subtitle_path = autodetect_subtitle_from_audio(audio_path)
-    story_json_path = normalize_optional_path(st.session_state.get("video_story_json_input") or "")
-    if story_json_path is None:
-        story_json_path = _autodetect_story_json(settings, audio_path)
+    story_json_path = _resolve_story_json(settings, audio_path)
     visual_plan_path = normalize_optional_path(st.session_state.get("video_visual_plan_input") or "")
     if visual_plan_path is None:
         candidate = Path(str(settings.get("input_root") or "output")) / "visual_plan.json"
@@ -476,7 +467,7 @@ def _collect_inputs(settings: dict[str, Any]) -> dict[str, Any]:
         scenes_dir=scenes_dir,
         cover_first=bool(settings.get("cover_first", True)),
         outro_last=bool(settings.get("outro_last", True)),
-        visual_plan_json=visual_plan_path,
+        visual_plan_json=visual_plan_path if has_scene_plan_inputs(story_json_path, visual_plan_path) else None,
     )
 
     errors = validate_inputs(
@@ -499,6 +490,27 @@ def _collect_inputs(settings: dict[str, Any]) -> dict[str, Any]:
         )
     )
     _extend_unique(errors, image_readiness.errors)
+    if not errors and str(settings["mode"]) == "slideshow" and resolve_slideshow_timeline_mode(
+        str(settings.get("slideshow_timeline_mode", "auto")), visual_plan_path
+    ) == "scene":
+        _, timeline_error = _build_test_slideshow_segments({
+            "scenes_dir": scenes_dir, "cover": cover_path, "subtitle": subtitle_path,
+            "story_json": story_json_path, "visual_plan_json": visual_plan_path,
+        }, settings)
+        if timeline_error:
+            errors.append(timeline_error)
+    package_status = st.session_state.get("video_story_package_status") or {}
+    package_root = Path(str(package_status.get("root") or settings.get("input_root") or "output"))
+    package_error = None
+    if package_status.get("orientation") or (package_root / "package.json").is_file():
+        try:
+            expected_scenes, _ = _inspect_video_package(package_root, str(settings["aspect"]))
+            if scenes_dir is None or scenes_dir.resolve() != expected_scenes.resolve():
+                package_error = "Thư mục ảnh cảnh chưa khớp tỷ lệ đã chọn. Hãy kiểm tra và nạp lại gói."
+        except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+            package_error = f"Gói dự án: {exc}"
+    if package_error:
+        errors.append(package_error)
     summary = build_video_run_summary(
         audio=audio_path,
         output=output_path,
@@ -521,6 +533,8 @@ def _collect_inputs(settings: dict[str, Any]) -> dict[str, Any]:
         "story_json": story_json_path,
         "visual_plan_json": visual_plan_path,
         "image_readiness": image_readiness,
+        "package_image_mismatch": bool(package_error),
+        "package_error": package_error,
         "errors": errors,
         "summary": summary,
     }
@@ -562,96 +576,6 @@ def _preview_image_for_progress(images: list[Path], percent: float) -> tuple[int
     return index, images[index]
 
 
-def render_concat_tab(settings: dict[str, Any]) -> None:
-    st.subheader("Ghép nhiều clip")
-    st.caption(
-        "Tự tìm clip_0001.mp4, clip_0002.mp4, ...; ghép nhanh khi tương thích "
-        "hoặc tự chuẩn hóa khi thông số khác nhau."
-    )
-    clips_dir_cols = st.columns([4.0, 1.35], vertical_alignment="bottom")
-    clips_dir_value = clips_dir_cols[0].text_input(
-        "Thư mục clip", key="concat_clips_dir", placeholder="output/clips"
-    )
-    clips_dir_cols[1].button(
-        "Chọn thư mục",
-        key="concat_select_clips_directory",
-        width="stretch",
-        on_click=_choose_local_path,
-        kwargs={"state_key": "concat_clips_dir", "directory": True},
-    )
-    if picker_error := st.session_state.get("video_path_picker_error"):
-        st.error(str(picker_error))
-    pattern = st.text_input("Mẫu tên file", value="clip_*", key="concat_pattern")
-    output_value = st.text_input(
-        "File MP4 đầu ra", key="concat_output", placeholder="output/final.mp4"
-    )
-    col_strategy, col_audio, col_aspect = st.columns(3)
-    with col_strategy:
-        strategy = st.selectbox(
-            "Cách ghép", ["auto", "copy", "normalize"], key="concat_strategy"
-        )
-    with col_audio:
-        audio_mode = st.selectbox(
-            "Âm thanh", ["keep", "mute"], key="concat_audio_mode"
-        )
-    with col_aspect:
-        aspect = st.selectbox(
-            "Tỷ lệ khi chuẩn hóa", ["16x9", "9x16"], key="concat_aspect"
-        )
-
-    clips: list[Path] = []
-    input_error = ""
-    if clips_dir_value.strip():
-        try:
-            clips = discover_clips(Path(clips_dir_value.strip()), pattern.strip() or "clip_*")
-        except ValueError as exc:
-            input_error = str(exc)
-    if input_error:
-        st.error(input_error)
-    elif clips_dir_value.strip():
-        st.write(f"Đã tìm thấy **{len(clips)}** clip.")
-        if clips:
-            st.dataframe(
-                [{"Thứ tự": index, "Tên clip": path.name} for index, path in enumerate(clips, 1)],
-                width="stretch",
-                hide_index=True,
-            )
-        else:
-            st.warning("Không tìm thấy clip phù hợp với mẫu tên file.")
-
-    disabled = bool(input_error or not clips or not output_value.strip())
-    if st.button("Ghép clip", type="primary", width="stretch", disabled=disabled):
-        progress = st.progress(0, text="Đang kiểm tra clip...")
-
-        def update_progress(percent: float, message: str) -> None:
-            progress.progress(max(0, min(100, int(percent))), text=message)
-
-        request = ConcatClipsRequest(
-            clips_dir=Path(clips_dir_value.strip()),
-            pattern=pattern.strip() or "clip_*",
-            output=Path(output_value.strip()),
-            strategy=str(strategy),
-            audio_mode=str(audio_mode),
-            aspect=str(aspect),
-            ffmpeg_exe=str(settings.get("ffmpeg_exe") or "") or None,
-            ffprobe_exe=str(settings.get("ffprobe_exe") or "") or None,
-        )
-        try:
-            result = run_concat_job(request, progress_callback=update_progress)
-        except USER_FACING_EXCEPTIONS as exc:
-            progress.empty()
-            st.error(format_user_facing_error(exc))
-        else:
-            progress.progress(100, text="Ghép clip hoàn tất")
-            st.success(
-                f"Đã tạo {result.output} bằng chế độ {result.strategy_used}; "
-                f"thời lượng dự kiến {format_duration(result.duration_seconds)}."
-            )
-            render_download_button_from_path(
-                "Tải video đã ghép", result.output, mime="video/mp4"
-            )
-
-
 def render_doctor_tab(settings: dict[str, Any]) -> None:
     ensure_session_defaults()
     st.subheader("Kiểm tra hệ thống")
@@ -665,9 +589,7 @@ def render_doctor_tab(settings: dict[str, Any]) -> None:
     scenes_dir = _resolve_scenes_dir(settings)
     audio_path = normalize_optional_path(str(st.session_state.get("video_audio_input") or ""))
     subtitle_path = normalize_optional_path(str(st.session_state.get("video_subtitle_input") or ""))
-    story_json_path = normalize_optional_path(str(st.session_state.get("video_story_json_input") or ""))
-    if story_json_path is None:
-        story_json_path = _autodetect_story_json(settings, audio_path)
+    story_json_path = _resolve_story_json(settings, audio_path)
     visual_plan_path = normalize_optional_path(str(st.session_state.get("video_visual_plan_input") or ""))
     if visual_plan_path is None:
         candidate = Path(str(settings.get("input_root") or "output")) / "visual_plan.json"
@@ -681,7 +603,7 @@ def render_doctor_tab(settings: dict[str, Any]) -> None:
     rows = [
         {"check": "Audio input", "status": "OK" if audio_path and audio_path.is_file() else "missing", "detail": str(audio_path or "Audio input not set")},
         {"check": "Subtitle", "status": "OK" if subtitle_path and subtitle_path.is_file() else ("not set" if subtitle_path is None else "missing"), "detail": str(subtitle_path or "Leave empty for autodetect or optional subtitle")},
-        {"check": "Timeline JSON", "status": "OK" if story_json_path and story_json_path.is_file() else ("not set" if story_json_path is None else "missing"), "detail": str(story_json_path or "Leave empty for autodetect or zone-aware slideshow")},
+        {"check": "Tệp kịch bản", "status": "OK" if story_json_path and story_json_path.is_file() else ("not set" if story_json_path is None else "missing"), "detail": str(story_json_path or "Leave empty for autodetect or zone-aware slideshow")},
         {"check": "Cover", "status": "OK" if cover_path and cover_path.is_file() else "missing", "detail": str(cover_path or "Cover not set")},
         {"check": "Scenes dir", "status": "OK" if scenes_dir and scenes_dir.is_dir() else "missing", "detail": str(scenes_dir or "Scenes directory not set")},
     ]
@@ -751,12 +673,12 @@ def render_inputs_tab(settings: dict[str, Any]) -> None:
     )
     col_left, col_right = st.columns([1.15, 1.0])
     with col_left:
-        st.markdown("#### Gói truyện prompt v5/v4 legacy")
+        st.markdown("#### Gói dự án Story / Summary")
         package_cols = st.columns([4.0, 1.35], vertical_alignment="bottom")
         package_cols[0].text_input(
             "Thư mục gói đã giải nén",
             key="video_story_package_input",
-            help="Video nạp gói v5 hoặc v4 legacy sau kiểm manifest/file set.",
+            help="Kiểm manifest và kế hoạch ảnh trước khi nạp thư mục cảnh.",
         )
         package_cols[1].button(
             "Chọn thư mục",
@@ -767,35 +689,41 @@ def render_inputs_tab(settings: dict[str, Any]) -> None:
         )
         if st.button("Kiểm tra và nạp gói", key="video_load_story_package", width="stretch"):
             try:
-                _load_v416_package_directory(settings)
-                st.success("Đã xác thực và nạp gói truyện v5/v4 legacy.")
-            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                _load_story_package_directory(settings)
+                st.success("Đã kiểm tra và nạp gói dự án.")
+            except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
                 st.session_state["video_story_package_status"] = None
                 st.error(f"Không thể nạp gói: {exc}")
         if package_status := st.session_state.get("video_story_package_status"):
+            for warning in package_status.get("package_warnings", []):
+                st.warning(warning)
+            if package_status.get("package_type") in {"STORY", "SUMMARY"}:
+                st.info("Gói dùng mốc ký tự trong lời kể. Chọn Slideshow và timeline Auto hoặc Fixed để dựng theo thứ tự ảnh.")
+                st.caption(f"{package_status['package_type']} · {package_status['orientation']} · {package_status['scene_count']} ảnh cảnh")
             st.caption(
                 f"{package_status['stage']} · schema {package_status['schema_version']} · "
-                f"prompt {package_status['prompt_version']} · manifest {package_status['status']}"
+                f"payload {package_status['prompt_version']} · trạng thái gói {package_status['status']}"
             )
         st.markdown("#### 1. Nguồn âm thanh")
         st.text_input("Manifest bàn giao Audio", key="video_audio_handoff_manifest")
         if st.button("Nạp bản bàn giao Audio", key="video_load_audio_handoff", width="stretch"):
             try:
                 audio_manifest = str(st.session_state.get("video_audio_handoff_manifest") or "").strip()
-                if audio_manifest:
-                    incoming_audio = read_audio_handoff(Path(audio_manifest))
-                    st.session_state["video_audio_input"] = str(incoming_audio.audio)
-                    st.session_state["video_subtitle_input"] = str(incoming_audio.subtitle or "")
-                st.success("Loaded audio handoff. Direct asset inputs remain authoritative.")
+                if not audio_manifest:
+                    raise ValueError("Hãy nhập đường dẫn manifest bàn giao Audio.")
+                incoming_audio = read_audio_handoff(Path(audio_manifest))
+                st.session_state["video_audio_input"] = str(incoming_audio.audio)
+                st.session_state["video_subtitle_input"] = str(incoming_audio.subtitle or "")
+                st.success("Đã nạp bản bàn giao Audio.")
             except (OSError, ValueError, json.JSONDecodeError) as exc:
-                st.error(f"Could not load handoff manifest: {exc}")
+                st.error(f"Không thể nạp bản bàn giao Audio: {exc}")
         st.text_input("Tệp audio", key="video_audio_input")
         st.text_input(
             "Tệp phụ đề (để trống để tự dò theo audio)",
             key="video_subtitle_input",
         )
         st.text_input(
-            "Timeline JSON (để trống để tự dò)",
+            "Tệp kịch bản (để trống để tự tìm)",
             key="video_story_json_input",
         )
         st.text_input(
@@ -842,7 +770,10 @@ def render_run_tab(settings: dict[str, Any]) -> None:
         {"Thành phần": "Audio", "Trạng thái": "Sẵn sàng" if inputs.get("audio") else "Thiếu"},
         {"Thành phần": "Phụ đề", "Trạng thái": "Sẵn sàng" if inputs.get("subtitle") else "Tùy chọn / tự dò"},
         {"Thành phần": "Ảnh bìa", "Trạng thái": "Sẵn sàng" if inputs.get("cover") else "Theo chế độ render"},
-        {"Thành phần": "Thư mục ảnh", "Trạng thái": "Sẵn sàng" if inputs.get("scenes_dir") else "Theo chế độ render"},
+        {"Thành phần": "Thư mục ảnh", "Trạng thái": (
+            "Không khớp kế hoạch" if inputs.get("package_image_mismatch") else
+            "Sẵn sàng" if inputs.get("scenes_dir") else "Theo chế độ render"
+        )},
         {"Thành phần": "MP4 đầu ra", "Trạng thái": "Sẵn sàng" if inputs.get("output") else "Thiếu"},
     ]
     st.markdown("#### Checklist trước khi render")
@@ -1120,7 +1051,7 @@ def render_run_tab(settings: dict[str, Any]) -> None:
             st.json(st.session_state.get("video_last_summary"))
         out = workspace_source_outputs(st.session_state).video_output
         if out and Path(out).is_file():
-            st.video(out)
+            _render_output_video(out, key="video_run_output")
             out_path = Path(out)
             render_download_button_from_path("Tải MP4", out_path, mime="video/mp4", file_name=out_path.name)
         quality_path = Path(str(st.session_state.get("video_last_quality_report") or ""))
@@ -1145,7 +1076,7 @@ def render_preview_logs_tab(settings: dict[str, Any]) -> None:
     st.caption("Xem video đầu ra gần nhất; chỉ mở nhật ký khi cần chẩn đoán.")
     out = workspace_source_outputs(st.session_state).video_output
     if out and Path(out).is_file():
-        st.video(out)
+        _render_output_video(out, key="video_results_output")
     has_logs = any(
         st.session_state.get(key)
         for key in ("video_last_stdout", "video_last_stderr", "video_last_error")

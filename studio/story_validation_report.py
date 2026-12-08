@@ -11,6 +11,7 @@ from studio.package_migration import (
     rebuild_v520_checkpoint_chain,
 )
 from studio.package_quality_report import _items, _object, _read_report, _short_digest
+from studio.prompt_contract import is_v5_prompt_version, uses_image_prompt_v11
 from studio.report_semantics import display_score, gate_is_not_applicable, gate_summary
 from studio.workflow_builder import (
     rerun_deterministic_gates_atomic,
@@ -51,7 +52,8 @@ SEVERITY_LABELS = {
 def _validate_story_report(report: Mapping[str, Any]) -> None:
     required = {"schema_version", "prompt_version", "stage", "status", "input_sources",
                 "checks", "limitations", "remaining_work", "archive_validation"}
-    expected = {"4.1.6": "4.1.3", "4.2.0": "4.1.3", "5.0.0": "5.0.0", "5.1.0": "5.0.0", "5.2.0": "5.0.0", "5.2.2": "5.0.0"}.get(str(report.get("prompt_version")))
+    prompt_version = report.get("prompt_version")
+    expected = "5.0.0" if is_v5_prompt_version(prompt_version) else {"4.1.6": "4.1.3", "4.2.0": "4.1.3"}.get(str(prompt_version))
     if expected is None or report.get("schema_version") != expected:
         raise ValueError("Chỉ hỗ trợ validation_report.json của prompt v5 hoặc v4 legacy.")
     missing = sorted(required.difference(report))
@@ -62,7 +64,7 @@ def _validate_story_report(report: Mapping[str, Any]) -> None:
             details.append("thiếu: " + ", ".join(missing))
         if extra:
             details.append("field ngoài schema: " + ", ".join(extra))
-        raise ValueError("Tệp không đúng closed schema validation_report.json v4; " + "; ".join(details))
+        raise ValueError("Tệp không đúng closed schema validation_report.json; " + "; ".join(details))
 
 
 def _all_gates_pass(report: Mapping[str, Any]) -> bool:
@@ -393,7 +395,7 @@ def _render_deterministic_gate_rerun(report: Mapping[str, Any], root: Path) -> N
 def _render_gate_contract_repair(report: Mapping[str, Any], root: Path) -> None:
     import streamlit as st
 
-    if str(report.get("prompt_version")) not in {"5.2.0", "5.2.2"}:
+    if not uses_image_prompt_v11(report.get("prompt_version")):
         return
     diagnostics = stage_gate_contract_diagnostics(report)
     missing = diagnostics["missing"]
@@ -519,7 +521,7 @@ def render_story_validation_report(
     import streamlit as st
 
     _validate_story_report(report)
-    if report.get("prompt_version") in {"4.1.6", "4.2.0", "5.0.0", "5.1.0", "5.2.0", "5.2.2"}:
+    if str(report.get("prompt_version")) in {"4.1.6", "4.2.0"} or is_v5_prompt_version(report.get("prompt_version")):
         checks = _items(report.get("checks"))
         passed = sum(row.get("status") in {"PASS", "NOT_APPLICABLE"} for row in checks)
         failed = sum(row.get("status") == "FAIL" for row in checks)
@@ -528,7 +530,7 @@ def render_story_validation_report(
         effective_status = effective_validation_status(report, package_inspection)
         contract_diagnostics = (
             stage_gate_contract_diagnostics(report)
-            if str(report.get("prompt_version")) in {"5.2.0", "5.2.2"}
+            if uses_image_prompt_v11(report.get("prompt_version"))
             else None
         )
         columns = st.columns(7 if contract_diagnostics else 6)

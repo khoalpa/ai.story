@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Optional
 
@@ -190,6 +191,8 @@ def write_concat_list(
 def write_timeline_concat_list(
     segments: list[ZoneSegment],
     out_list_file: Path,
+    *,
+    timeline_fps: int | None = None,
 ) -> None:
     if not segments:
         raise ValueError("At least 1 timeline segment is required to create an ffconcat list")
@@ -198,13 +201,24 @@ def write_timeline_concat_list(
     for segment in segments:
         if segment.duration <= 0:
             continue
+        duration = segment.duration
+        if timeline_fps is not None:
+            start_frame = math.ceil(round(segment.start * timeline_fps, 9))
+            end_frame = math.ceil(round(segment.end * timeline_fps, 9))
+            duration = (end_frame - start_frame) / timeline_fps
+            if duration == 0:
+                continue
         img_esc = escape_ffconcat_path(segment.image)
         lines.append(f"file '{img_esc}'")
-        lines.append(f"duration {segment.duration:.6f}")
+        if timeline_fps is not None:
+            lines.append(f"option framerate {timeline_fps}")
+        lines.append(f"duration {duration:.6f}")
 
     if len(lines) <= 1:
         raise ValueError("Timeline segments did not contain any positive durations")
 
     last_esc = escape_ffconcat_path(segments[-1].image)
     lines.append(f"file '{last_esc}'")
+    if timeline_fps is not None:
+        lines.append(f"option framerate {timeline_fps}")
     out_list_file.write_text("\n".join(lines) + "\n", encoding="utf-8")

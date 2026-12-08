@@ -5,15 +5,15 @@ from pathlib import Path
 AAC_TRUE_PEAK_HEADROOM_DB = 0.5
 
 
-def _audio_encode_args(audio_codec: str, audio_bitrate: str) -> list[str]:
+def _audio_encode_args(audio_codec: str, audio_bitrate: str, *, pad: bool = False) -> list[str]:
     """Build audio output args with headroom for lossy AAC inter-sample peaks."""
-    headroom = (
-        ["-af", f"volume=-{AAC_TRUE_PEAK_HEADROOM_DB:g}dB"]
-        if audio_codec.casefold() == "aac"
-        else []
-    )
+    filters = []
+    if audio_codec.casefold() == "aac":
+        filters.append(f"volume=-{AAC_TRUE_PEAK_HEADROOM_DB:g}dB")
+    if pad:
+        filters.append("apad")
     return [
-        *headroom,
+        *(["-af", ",".join(filters)] if filters else []),
         "-c:a", audio_codec, "-b:a", audio_bitrate,
         "-ar", "48000", "-ac", "2",
     ]
@@ -186,6 +186,7 @@ def build_slideshow_ffmpeg_cmd(
     color_range: str = "tv",
     gop_seconds: float = 2.0,
     force_key_frames: str | None = None,
+    scene_duration: float | None = None,
 ) -> list[str]:
     gop = max(1, int(round(fps * gop_seconds)))
     command = [
@@ -236,15 +237,17 @@ def build_slideshow_ffmpeg_cmd(
         color_space,
         "-color_range",
         color_range,
-        *_audio_encode_args(audio_codec, audio_bitrate),
+        *_audio_encode_args(audio_codec, audio_bitrate, pad=scene_duration is not None),
         "-avoid_negative_ts",
-        "make_zero",
+        "disabled" if scene_duration is not None else "make_zero",
         "-max_muxing_queue_size",
         "1024",
         "-movflags",
         movflags,
         "-shortest",
     ]
+    if scene_duration is not None:
+        command.extend(["-t", f"{scene_duration:.6f}"])
     if force_key_frames:
         command.extend(["-force_key_frames", force_key_frames])
     command.append(str(output))

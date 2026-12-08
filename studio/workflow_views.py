@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any, Mapping, MutableMapping
 
 from studio.package_migration import (
-    SUPPORTED_SOURCE_VERSIONS,
     TARGET_VERSION,
     migrate_extracted_package,
+    migration_eligibility,
     publish_migrated_package,
 )
 from studio.package_quality_report import _items, _object
@@ -25,6 +25,7 @@ from studio.project_review import (
     VERIFICATION_UPLOAD_BYTES_KEY,
     inspect_selected_workflow,
 )
+from studio.prompt_contract import is_v5_prompt_version
 from studio.story_images import image_metadata
 from studio.workflow_builder import (
     complete_stage_atomic,
@@ -104,8 +105,8 @@ def render_image_prompt_schema_repair(
     with st.expander("Xem trước thay đổi", expanded=True):
         st.dataframe(changes, hide_index=True, width="stretch")
         st.caption(
-            "Phiên bản đích: image_prompt_version 1.1 · prompt_version 5.2.2 · "
-            "prompt_encoding T5-512 · source_story SHA-256 được đồng bộ."
+            "Phiên bản đích: image_prompt_version 1.1 · prompt_version hiện hành · "
+            "prompt_encoding UNRESTRICTED · source_story SHA-256 được đồng bộ."
         )
         st.warning(
             "Snapshot sau sửa có trạng thái PARTIAL; các gate v5.2.2 chuyển thành "
@@ -159,27 +160,24 @@ def render_package_migration(root: Path, state: MutableMapping[str, Any]) -> Non
 
     st.subheader(f"Nâng cấp gói lên v{TARGET_VERSION}")
     st.caption("Gói gốc sẽ không bị thay đổi. Bản nâng cấp được tạo thành một gói mới.")
-    supported = source_version in SUPPORTED_SOURCE_VERSIONS
-    stage_supported = (
-        source_stage == 4 if isinstance(source_version, str) and source_version.startswith("4.")
-        else type(source_stage) is int and source_stage in {1, 2, 3}
-    )
-    target_stage = 3 if isinstance(source_version, str) and source_version.startswith("4.") else source_stage
+    eligibility = migration_eligibility(manifest)
+    supported = bool(eligibility["supported"])
+    target_stage = eligibility["target_stage"]
     summary_columns = st.columns(4)
     summary_columns[0].metric("Phiên bản nguồn", f"v{source_version}" if source_version else "Không rõ")
     summary_columns[1].metric("Phiên bản đích", f"v{TARGET_VERSION}")
     summary_columns[2].metric("Stage", f"{source_stage} → {target_stage}" if source_stage else "Không rõ")
     summary_columns[3].metric(
-        "Khả năng nâng cấp", "Sẵn sàng" if supported and stage_supported else "Không hỗ trợ",
+        "Khả năng nâng cấp", "Sẵn sàng" if supported else "Cần xử lý",
     )
     st.markdown("**1. Kiểm tra nguồn  →  2. Xem thay đổi  →  3. Xuất gói**")
 
-    if not supported or not stage_supported:
-        versions = ", ".join(f"v{version}" for version in SUPPORTED_SOURCE_VERSIONS if version != TARGET_VERSION)
-        st.error(
-            f"Gói này chưa thể nâng cấp trực tiếp. Phiên bản được hỗ trợ: {versions}; "
-            "gói v4 phải là Stage 4 đầy đủ."
-        )
+    if not supported:
+        st.error("Gói này chưa thể nâng cấp trực tiếp.")
+        st.dataframe([
+            {"Mã lỗi": row["code"], "Trạng thái": row["status"], "Cần xử lý": row["message"]}
+            for row in eligibility["diagnostics"]
+        ], hide_index=True, width="stretch")
         return
 
     result_key = f"{key_prefix}_result"
@@ -323,7 +321,7 @@ def render_workflow_summary(result: Mapping[str, Any]) -> None:
         1 for row in result.get("files", [])
         if isinstance(row, Mapping) and str(row.get("path", "")).startswith("landscape/")
     )
-    is_v5 = manifest.get("prompt_version") in {"5.0.0", "5.1.0", "5.2.0", "5.2.2"}
+    is_v5 = is_v5_prompt_version(manifest.get("prompt_version"))
     active_stages = STAGES[:3] if is_summary or is_v5 else STAGES
     labels = (
         ["Nội dung canonical", "Ảnh landscape", "Ảnh portrait & gói cuối"]
@@ -822,7 +820,7 @@ def render_workflow_workspace(root: Path, reports: Mapping[str, Any], state: Mut
         render_workflow_summary(result)
         st.info(
             "Đây là Summary package. Story Studio hiển thị projection ở chế độ chỉ đọc; "
-            "hãy dùng Tóm tắt để hoàn tất Stage hoặc sửa Summary manifest."
+            "hãy dùng Summary Studio để tạo repair snapshot mới."
         )
         st.dataframe(result.get("checks", []), hide_index=True, width="stretch")
         st.dataframe(result.get("files", []), hide_index=True, width="stretch")
@@ -879,7 +877,10 @@ def render_workflow_workspace(root: Path, reports: Mapping[str, Any], state: Mut
     st.dataframe(result["checks"], hide_index=True, width="stretch")
     if source == DIRECTORY_SOURCE:
         render_image_prompt_schema_repair(root, result, state)
-        render_manifest_repair(root, result)
+        st.caption(
+            "Repair manifest tại chỗ đã được thay bằng Migration & repair snapshot "
+            "để package nguồn luôn chỉ đọc."
+        )
     st.caption("Phạm vi kiểm tra: schema manifest, allowlist, hash/size, ownership, CRC và parent trực tiếp khi được cung cấp. Không chứng nhận an toàn/nội dung/mỹ thuật chỉ từ metadata.")
     compatibility = result.get("compatibility")
     if compatibility is not None and compatibility != "NATIVE_CURRENT":

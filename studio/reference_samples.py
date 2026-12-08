@@ -496,7 +496,11 @@ def load_dataset_package(dataset: ReferenceDataset, stage: str) -> tuple[dict[st
     except (zipfile.BadZipFile, RuntimeError) as exc:
         raise ValueError(f"ZIP mẫu không đọc được: {path}: {exc}") from exc
     result = inspect_members(members, archive=True)
-    if result.get("status") != "PASS" or result.get("stage") != normalized_stage:
+    if (
+        result.get("integrity_status") != "PASS"
+        or result.get("compatibility") != "NATIVE_CURRENT"
+        or result.get("stage") != normalized_stage
+    ):
         raise ValueError(f"ZIP mẫu {path} không đạt hợp đồng {normalized_stage}.")
     return members, result
 

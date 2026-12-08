@@ -8,6 +8,13 @@
     "fade_out_ms": 800,
     "loop": false
   },
+  "outro_clip": {
+    "file": "intro_clip.mp3",
+    "gain_db": 12,
+    "fade_in_ms": 800,
+    "fade_out_ms": 800,
+    "loop": false
+  },  
   "zone_bgm": {
     "greeting": {
       "file": "zone_greeting.mp3",

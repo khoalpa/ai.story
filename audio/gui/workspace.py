@@ -61,6 +61,43 @@ def load_project_canonical_default(
     return story_path
 
 
+def load_project_narration(state: MutableMapping[str, Any], root: Path) -> dict:
+    from studio.overview_package import load_package_overview
+
+    source = str((root / "narration.txt").resolve())
+    cached = state.get("audio_project_narration")
+    if state.get(CANONICAL_PROJECT_SOURCE_KEY) == source and cached:
+        return cached
+    model = load_package_overview(root, include_documents=True)
+    if not model["narration"].strip():
+        raise ValueError("narration.txt cần có nội dung văn bản UTF-8.")
+    title = model["content"].get("title") or model["content"].get("source_title") or root.name
+    metadata = {
+        **model["package"],
+        "title": title,
+        "package_warnings": model["issues"],
+        "plain_script": convert_raw_to_plain_text(
+            model["narration"], title, "NARRATOR", "VI", True
+        ),
+    }
+    state[PENDING_PLAIN_SCRIPT_KEY] = metadata["plain_script"]
+    state[CANONICAL_PROJECT_SOURCE_KEY] = source
+    state["audio_project_narration"] = metadata
+    state["canonical_json_text"] = ""
+    state["canonical_editor"] = ""
+    state[DRAFT_KEY] = False
+    return metadata
+
+
+def render_project_narration_caption(metadata: dict) -> None:
+    for warning in metadata.get("package_warnings", []):
+        st.warning(warning)
+    st.caption(
+        f"{metadata['title']} · {metadata['package_type']} · Stage {metadata['stage']} "
+        f"· {metadata['status']} · Payload {metadata['prompt_version']} · narration.txt"
+    )
+
+
 def _sync_editor_state(state_key: str, editor_key: str) -> None:
     if editor_key not in st.session_state:
         st.session_state[editor_key] = st.session_state.get(state_key, "")
@@ -110,6 +147,15 @@ def _issue_rows(issues: list[LineIssue]) -> list[dict[str, object]]:
 
 
 def render_workspace_tab() -> None:
+    root = Path(str(st.session_state.get(PROJECT_DIRECTORY_KEY) or "output")).expanduser()
+    unified = (root / "package.json").is_file()
+    if unified:
+        try:
+            metadata = load_project_narration(st.session_state, root)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            st.error(f"Không thể nạp lời kể từ gói: {exc}")
+            return
+        render_project_narration_caption(metadata)
     _apply_pending_plain_script()
 
     tab_plain, tab_canonical, tab_raw = st.tabs(["Plain Script", "Canonical JSON", "Raw Text"])
@@ -169,7 +215,7 @@ def render_workspace_tab() -> None:
     with tab_canonical:
         project_story: Path | None = None
         try:
-            project_story = load_project_canonical_default(st.session_state)
+            project_story = None if unified else load_project_canonical_default(st.session_state)
         except (OSError, UnicodeError, ValueError) as exc:
             st.warning(f"Không thể đọc story.json từ Thư mục dữ liệu dự án: {exc}")
         if st.session_state.get(PENDING_PLAIN_SCRIPT_KEY) is not None:

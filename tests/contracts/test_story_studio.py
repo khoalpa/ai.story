@@ -80,6 +80,16 @@ def test_story_studio_uses_empty_state_for_empty_project_directory() -> None:
     assert "not _has_active_overrides(st.session_state, directory)" in source
 
 
+def test_empty_story_project_keeps_content_ingestion_available() -> None:
+    source = Path("studio/story_studio.py").read_text(encoding="utf-8")
+
+    assert 'if section != "Nội dung":' in source
+    assert 'elif section == "Nội dung":' in source
+    assert source.count("_render_story_ingestion_panel(st, directory)") == 2
+    assert source.count("_render_story_structured_editor(st)") == 2
+    assert '"Chưa có story.json"' in source
+
+
 def test_scene_visual_plan_supplies_active_images_and_zone_reader_aliases(tmp_path: Path) -> None:
     plan = {
         "image_mode": "SCENE",

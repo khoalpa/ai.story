@@ -14,7 +14,7 @@ Anything under those subpackages should be treated as internal unless explicitly
 re-exported here or documented as public.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from audio.app_api import (
     RenderAudioAppRequest,

@@ -55,3 +55,4 @@ def test_timeline_timestamp_uses_fixed_hours_minutes_seconds() -> None:
     assert _format_timeline_timestamp(9.0) == "00:00:09"
     assert _format_timeline_timestamp(180.0) == "00:03:00"
     assert _format_timeline_timestamp(3661.0) == "01:01:01"
+    assert _format_timeline_timestamp(29.69, milliseconds=True) == "00:00:29,690"

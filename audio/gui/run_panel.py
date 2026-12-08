@@ -19,6 +19,7 @@ from audio.render_job_repository import JobRepository
 from audio.services.render_runtime import build_voice_maps, resolve_runtime_context
 from audio.tts_provider import get_tts_provider_choices, get_tts_provider_descriptor
 from audio.voice_catalog import get_voice_choices, resolve_voice_selection
+from studio.project_context import PROJECT_DIRECTORY_KEY
 
 from .helpers import (
     ProgressCollector,
@@ -42,7 +43,11 @@ from .service import (
     validate_provider_runtime_settings,
 )
 from .view_models import build_audio_run_summary
-from .workspace import render_workspace_tab
+from .workspace import (
+    load_project_narration,
+    render_project_narration_caption,
+    render_workspace_tab,
+)
 
 
 def _apply_pending_run_plain_text() -> None:
@@ -75,8 +80,9 @@ def run_single_job(plain_text: str, settings: dict, repository: JobRepository) -
 
     status_slot = st.empty()
     progress_slot = st.empty()
-    event_slot = st.empty()
-    log_slot = st.empty()
+    with st.expander("Latest event", expanded=False):
+        event_slot = st.empty()
+        log_slot = st.empty()
 
     collector = ProgressCollector(status_slot, progress_slot, event_slot, log_slot)
 
@@ -523,6 +529,17 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
     _apply_pending_run_plain_text()
 
     _render_audio_focus_hint()
+
+    root = Path(str(st.session_state.get(PROJECT_DIRECTORY_KEY) or "output")).expanduser()
+    if (root / "package.json").is_file():
+        if st.button("Nạp lời kể từ gói dự án", key="audio_run_load_project_narration"):
+            try:
+                metadata = load_project_narration(st.session_state, root)
+            except (OSError, ValueError, TypeError, AttributeError) as exc:
+                st.error(f"Không thể nạp lời kể từ gói: {exc}")
+            else:
+                st.session_state["run_plain_text"] = metadata["plain_script"]
+                render_project_narration_caption(metadata)
 
     if not st.session_state.get("run_plain_text"):
         st.session_state["run_plain_text"] = (st.session_state.get("last_plain_script") or st.session_state.get("plain_script_text") or "")

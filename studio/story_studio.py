@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
+from audio.gui.story_editor import DRAFT_KEY, render_story_editor
 from studio.audio_delivery_report import (
     PRODUCTION_FILES,
     load_audio_delivery,
@@ -19,6 +22,7 @@ from studio.package_quality_report import (
     _object,
     _read_report,
 )
+from studio.package_snapshot import render_package_snapshot_dry_run
 from studio.project_assets import inspect_report_bindings, render_project_assets
 from studio.project_context import (
     STORY_DIRECTORY_KEY,
@@ -31,20 +35,41 @@ from studio.project_review import (
     inspect_selected_workflow,
     required_report_keys,
     review_package,
+    story_production_status,
     verification_source_label,
 )
 from studio.project_tools import render_project_tools_workspace
+from studio.prompt_contract import is_v5_prompt_version
 from studio.series_anchor_report import (
     _validate_series_anchor,
     render_series_anchor_report,
 )
 from studio.story_catalog_views import render_story_catalog_workspace
+from studio.story_editing import replace_story_rows, update_story_meta
 from studio.story_images import render_aspect_cover_gallery
+from studio.story_ingestion import build_story_draft_from_source
+from studio.story_mapping import (
+    story_affected_artifacts,
+    story_mapping_issues,
+    story_projection_mapping,
+)
+from studio.story_projection_views import render_story_draft_projection
 from studio.story_repetition import analyze_story_repetition
 from studio.story_report import _validate_story, render_story_report
+from studio.story_sources import (
+    CITATION_STYLES,
+    build_story_source_record,
+    export_story_citation,
+    replace_story_source_rows,
+    story_grounding_audit,
+    story_source_bytes,
+    update_story_source,
+)
 from studio.story_validation_report import (
     render_story_validation_report,
 )
+from studio.studio_core import render_dependency_notice, render_status_dashboard
+from studio.summary_ingestion import extract_source
 from studio.ui_components import render_empty_state
 from studio.video_delivery_report import (
     apply_video_report_override,
@@ -53,7 +78,9 @@ from studio.video_delivery_report import (
     render_video_deliveries,
     video_report_identity,
 )
+from studio.workflow_lineage import build_story_lineage, render_workflow_lineage
 from studio.workflow_package import WORKFLOW_FILES, read_json
+from studio.workflow_presets import apply_workflow_preset, render_workflow_preset
 from studio.workflow_views import (
     render_video_plan,
     render_visual_bible,
@@ -222,7 +249,7 @@ def load_story_package(directory: Path) -> tuple[dict[str, Any], dict[str, str]]
         if type(manifest_stage) is int and manifest_stage in range(1, 5)
         else None
     )
-    is_v5 = manifest.get("prompt_version") in {"5.0.0", "5.1.0", "5.2.0", "5.2.2"}
+    is_v5 = is_v5_prompt_version(manifest.get("prompt_version"))
     for key, applicable in (
         ("quality", stage in {"STAGE3", "STAGE4"}),
         ("image_prompts", is_v5),
@@ -377,6 +404,8 @@ def _load_source_from_session() -> tuple[dict[str, Any], dict[str, str]]:
     prepare_story_directory_widget(st.session_state, default_directory)
     directory_text = str(st.session_state.get(STORY_DIRECTORY_KEY) or default_directory)
     directory = Path(directory_text.strip()).expanduser()
+    if (directory / "package.json").is_file():
+        return {}, {}
     _prepare_overrides(st.session_state, directory)
     return load_effective_package(directory, st.session_state)
 
@@ -412,6 +441,8 @@ def _render_source_selector() -> tuple[dict[str, Any], dict[str, str]]:
             "Mặc định đồng bộ theo Thư mục dữ liệu dự án; lựa chọn riêng chỉ áp dụng cho Story Studio."
         )
     directory = Path(directory_text.strip()).expanduser()
+    if (directory / "package.json").is_file():
+        return {}, {}
     overrides = _prepare_overrides(st.session_state, directory)
     reports, statuses = load_effective_package(directory, st.session_state)
 
@@ -516,7 +547,8 @@ def _render_source_selector() -> tuple[dict[str, Any], dict[str, str]]:
             if status.startswith("Có dữ liệu")
             else ("—" if status == "Thiếu" else "!")
         )
-        column.metric(label, f"{icon} {status}")
+        short_status, separator, detail = status.partition(": ")
+        column.metric(label, f"{icon} {short_status}", help=detail if separator else None)
     stage_number = _object(reports.get("workflow")).get("stage")
     stage = (
         f"STAGE{stage_number}"
@@ -540,7 +572,8 @@ def _render_source_selector() -> tuple[dict[str, Any], dict[str, str]]:
             if status.startswith("Có dữ liệu")
             else ("—" if status == "Thiếu" else "!")
         )
-        column.metric(label, f"{icon} {status}")
+        short_status, separator, detail = status.partition(": ")
+        column.metric(label, f"{icon} {short_status}", help=detail if separator else None)
     video_variants = reports.get("video_deliveries", {})
     st.caption("ĐẦU RA VIDEO")
     if isinstance(video_variants, Mapping) and video_variants:
@@ -599,6 +632,18 @@ def _render_overview(
         str(st.session_state.get(STORY_DIRECTORY_KEY) or Path.cwd() / "output")
     ).expanduser()
     review = review_package(image_root, reports, statuses, st.session_state)
+    production_status = story_production_status(reports, review)
+    render_status_dashboard(
+        st,
+        (
+            ("Nội dung", production_status["content"]),
+            ("Projection", production_status["projection"]),
+            ("Media", production_status["media"]),
+            ("Package", production_status["package"]),
+            ("Xuất bản", production_status["publish"]),
+        ),
+        caption="Trạng thái chuẩn hóa dùng chung với Summary Studio.",
+    )
     publish_ready = review["package_ready"]
     production_ready = review["story_ready"]
     missing = [
@@ -818,11 +863,322 @@ def render_story_studio_workspace(
         _render_story_studio_section(section)
 
 
+def _render_story_ingestion_panel(st: Any, directory: Path) -> str:
+    source_identity = str(directory.resolve())
+    if st.session_state.get("story_studio_editor_source") not in {None, source_identity}:
+        st.session_state.pop("story_studio_editor_open", None)
+    with st.expander("Nhập manuscript hoặc transcript", expanded=False):
+        manuscript = st.file_uploader(
+            "Nguồn TXT, Markdown, DOCX, PDF, SRT/VTT hoặc transcript JSON",
+            type=["txt", "md", "docx", "pdf", "srt", "vtt", "json"],
+            key="story_studio_manuscript_upload",
+        )
+        draft_title = st.text_input(
+            "Tiêu đề bản nháp",
+            value="Manuscript nhập vào",
+            key="story_studio_manuscript_title",
+        )
+        if st.button(
+            "Tạo story draft",
+            disabled=manuscript is None,
+            key="story_studio_create_manuscript_draft",
+        ):
+            try:
+                extracted = extract_source(
+                    manuscript.name,
+                    manuscript.getvalue(),
+                    getattr(manuscript, "type", None),
+                )
+                draft = apply_workflow_preset(
+                    build_story_draft_from_source(extracted, title=draft_title),
+                    str(st.session_state.get("story_workflow_preset") or "FICTION"),
+                    studio="STORY",
+                )
+            except (OSError, UnicodeError, ValueError) as exc:
+                st.error(f"Không thể tạo story draft: {exc}")
+            else:
+                serialized = json.dumps(
+                    draft, ensure_ascii=False, indent=2, allow_nan=False
+                ) + "\n"
+                st.session_state["canonical_editor"] = serialized
+                st.session_state["canonical_json_text"] = serialized
+                st.session_state["story_studio_editor_source"] = source_identity
+                st.session_state["story_studio_editor_open"] = True
+                st.session_state["story_studio_imported_draft"] = True
+                st.session_state["story_studio_changed_domains"] = [
+                    "meta", "character", "outline", "script"
+                ]
+                st.session_state["story_studio_import_provenance"] = {
+                    "name": extracted.name,
+                    "sha256": extracted.sha256,
+                    "size_bytes": extracted.size_bytes,
+                    "extraction_method": extracted.extraction_method,
+                    "block_count": len(extracted.blocks),
+                    "warnings": list(extracted.warnings),
+                }
+                st.session_state["story_studio_source_record"] = (
+                    build_story_source_record(extracted, draft)
+                )
+                st.session_state["story_studio_draft_updated_at"] = (
+                    datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                )
+                st.session_state[DRAFT_KEY] = True
+                st.rerun()
+        st.caption(
+            "Draft chỉ ánh xạ extractive tám vùng truyện, chưa tạo nhân vật, continuity, "
+            "visual plan, validation hoặc package được chứng nhận. PDF scan không có text "
+            "chỉ dùng OCR khi runtime có đủ pdftoppm và Tesseract."
+        )
+    return source_identity
+
+
+def _render_story_structured_editor(st: Any) -> None:
+    try:
+        draft_document = json.loads(str(st.session_state.get("canonical_editor") or ""))
+    except json.JSONDecodeError:
+        return
+    if not isinstance(draft_document, dict):
+        return
+    with st.expander("Metadata, nhân vật và dàn ý", expanded=False):
+        meta = _object(draft_document.get("meta"))
+        with st.form("story_studio_meta_editor"):
+            title = st.text_input("Tiêu đề", value=str(meta.get("title") or ""))
+            author = st.text_input("Tác giả", value=str(meta.get("author") or ""))
+            genre = st.text_input("Thể loại", value=str(meta.get("genre") or ""))
+            tone = st.text_input("Sắc thái", value=str(meta.get("tone") or ""))
+            target_minutes = st.number_input(
+                "Thời lượng mục tiêu (phút)",
+                min_value=0.1,
+                value=float(meta.get("target_minutes") or 1.0),
+                step=0.5,
+            )
+            tags = st.text_input(
+                "Tags, phân cách bằng dấu phẩy",
+                value=", ".join(meta.get("tags", [])),
+            )
+            apply_meta = st.form_submit_button("Áp dụng metadata")
+        if apply_meta:
+            try:
+                updated = update_story_meta(
+                    draft_document,
+                    {
+                        "title": title,
+                        "author": author,
+                        "genre": genre,
+                        "tone": tone,
+                        "target_minutes": target_minutes,
+                        "tags": [
+                            item.strip() for item in tags.split(",") if item.strip()
+                        ],
+                    },
+                )
+            except ValueError as exc:
+                st.error(f"Metadata chưa hợp lệ: {exc}")
+            else:
+                serialized = json.dumps(
+                    updated, ensure_ascii=False, indent=2, allow_nan=False
+                ) + "\n"
+                st.session_state["canonical_editor"] = serialized
+                st.session_state["canonical_json_text"] = serialized
+                st.session_state[DRAFT_KEY] = True
+                st.session_state["story_studio_changed_domains"] = ["meta"]
+                st.session_state["story_studio_draft_updated_at"] = (
+                    datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                )
+                st.rerun()
+        table = st.selectbox(
+            "Bảng cấu trúc",
+            ("characters", "outline"),
+            key="story_studio_structured_table",
+        )
+        edited_rows = st.data_editor(
+            draft_document.get(table, []),
+            num_rows="dynamic",
+            hide_index=True,
+            width="stretch",
+            key=f"story_studio_{table}_editor",
+        )
+        if st.button("Áp dụng bảng", key=f"story_studio_apply_{table}"):
+            rows = (
+                edited_rows.to_dict("records")
+                if hasattr(edited_rows, "to_dict")
+                else edited_rows
+            )
+            try:
+                updated = replace_story_rows(draft_document, table, rows)
+            except (TypeError, ValueError) as exc:
+                st.error(f"Bảng chưa hợp lệ: {exc}")
+            else:
+                serialized = json.dumps(
+                    updated, ensure_ascii=False, indent=2, allow_nan=False
+                ) + "\n"
+                st.session_state["canonical_editor"] = serialized
+                st.session_state["canonical_json_text"] = serialized
+                st.session_state[DRAFT_KEY] = True
+                st.session_state["story_studio_changed_domains"] = [
+                    "character" if table == "characters" else "outline"
+                ]
+                st.session_state["story_studio_draft_updated_at"] = (
+                    datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                )
+                st.rerun()
+
+
+def _render_story_source_sidecar(st: Any) -> None:
+    record = st.session_state.get("story_studio_source_record")
+    if not isinstance(record, Mapping):
+        return
+    try:
+        story = json.loads(str(st.session_state.get("canonical_editor") or ""))
+    except json.JSONDecodeError:
+        story = None
+    with st.expander("Nguồn, locator và grounding", expanded=False):
+        source = _object(record.get("source"))
+        with st.form("story_source_metadata_form"):
+            title = st.text_input("Tên tài liệu", value=str(source.get("title") or ""))
+            authors = st.text_input(
+                "Tác giả, phân cách bằng dấu phẩy",
+                value=", ".join(source.get("authors", [])),
+            )
+            published_at = st.text_input(
+                "Năm/ngày xuất bản", value=str(source.get("published_at") or "")
+            )
+            publisher = st.text_input(
+                "Nhà xuất bản", value=str(source.get("publisher") or "")
+            )
+            url = st.text_input("URL", value=str(source.get("url") or ""))
+            apply_source = st.form_submit_button("Áp dụng nguồn")
+        if apply_source:
+            try:
+                updated = update_story_source(
+                    record,
+                    {
+                        "title": title,
+                        "authors": [item.strip() for item in authors.split(",") if item.strip()],
+                        "published_at": published_at.strip() or None,
+                        "publisher": publisher.strip() or None,
+                        "url": url.strip() or None,
+                    },
+                    story if isinstance(story, Mapping) else None,
+                )
+            except ValueError as exc:
+                st.error(f"Nguồn chưa hợp lệ: {exc}")
+            else:
+                st.session_state["story_studio_source_record"] = updated
+                st.rerun()
+
+        table = st.selectbox(
+            "Bảng grounding",
+            ("locators", "excerpts"),
+            key="story_source_table",
+        )
+        table_rows = [dict(row) for row in record.get(table, [])]
+        if table == "excerpts":
+            for row in table_rows:
+                row["script_ids"] = ", ".join(row.get("script_ids", []))
+        edited = st.data_editor(
+            table_rows,
+            num_rows="dynamic",
+            hide_index=True,
+            width="stretch",
+            key=f"story_source_{table}_editor",
+        )
+        if st.button("Áp dụng bảng grounding", key=f"story_source_apply_{table}"):
+            rows = edited.to_dict("records") if hasattr(edited, "to_dict") else edited
+            rows = [dict(row) for row in rows]
+            if table == "excerpts":
+                for row in rows:
+                    row["script_ids"] = [
+                        item.strip() for item in str(row.get("script_ids") or "").split(",")
+                        if item.strip()
+                    ]
+            try:
+                updated = replace_story_source_rows(
+                    record,
+                    table,
+                    rows,
+                    story if isinstance(story, Mapping) else None,
+                )
+            except (TypeError, ValueError) as exc:
+                st.error(f"Grounding chưa hợp lệ: {exc}")
+            else:
+                st.session_state["story_studio_source_record"] = updated
+                st.rerun()
+
+        if isinstance(story, Mapping):
+            try:
+                audit = story_grounding_audit(story, record)
+            except ValueError as exc:
+                st.error(f"Không thể audit grounding: {exc}")
+            else:
+                unsupported = sum(
+                    row["status"] in {"UNSUPPORTED", "SOURCE_TEXT_MISMATCH"}
+                    for row in audit
+                )
+                disclosed = sum(
+                    row["status"] in {"INFERENCE_DISCLOSED", "FICTIONALIZED"}
+                    for row in audit
+                )
+                if unsupported:
+                    st.error(
+                        f"{unsupported} câu script chưa có nguồn hỗ trợ hoặc không còn khớp excerpt."
+                    )
+                else:
+                    st.success("Mọi câu script đều có liên kết grounding được khai báo.")
+                if disclosed:
+                    st.info(f"{disclosed} câu được công bố là inference hoặc fictionalization.")
+                st.dataframe(audit, hide_index=True, width="stretch")
+
+        citation_style = st.selectbox(
+            "Citation style",
+            CITATION_STYLES,
+            key="story_source_citation_style",
+        )
+        citation = export_story_citation(record, citation_style)
+        st.code(citation, language=None)
+        download_json, download_citation = st.columns(2)
+        download_json.download_button(
+            "Tải story_sources.json",
+            story_source_bytes(record),
+            file_name="story_sources.json",
+            mime="application/json",
+            key="story_studio_source_sidecar_download",
+            width="stretch",
+        )
+        download_citation.download_button(
+            "Tải citation",
+            citation.encode("utf-8"),
+            file_name="story_source.bib" if citation_style == "BIBTEX" else "story_source.md",
+            mime="text/plain",
+            key="story_studio_source_citation_download",
+            width="stretch",
+        )
+        st.caption(
+            f"{len(record.get('locators', []))} locator · SHA-256 {source.get('sha256')} · "
+            "FACT không đồng nghĩa fact-check độc lập."
+        )
+
+
+def _render_story_draft_projection(st: Any) -> None:
+    """Compatibility wrapper for the extracted draft projection renderer."""
+    render_story_draft_projection(st)
+
 def _render_story_studio_section(section: str) -> None:
     """Render one Story Studio section as a replaceable UI subtree."""
     import streamlit as st
 
+    prepare_story_directory_widget(st.session_state, str((Path.cwd() / "output").resolve()))
+    directory = Path(
+        str(st.session_state.get(STORY_DIRECTORY_KEY) or Path.cwd() / "output")
+    ).expanduser()
+    unified = (directory / "package.json").is_file()
     heading, caption = STORY_STUDIO_SECTION_INTROS[section]
+    if unified and section == "Visual Bible":
+        heading = "Visual Bible"
+        caption = "Tra cứu nội dung và các ràng buộc hình ảnh theo cảnh."
+    elif unified and section == "Bộ ảnh nhân vật":
+        heading = "Bộ ảnh nhân vật"
+        caption = "Xem ảnh tham chiếu trong gói và trạng thái phê duyệt."
     if section != "Nội dung":
         st.header(heading, anchor=STORY_STUDIO_SECTION_ANCHORS[section])
         st.caption(caption)
@@ -831,11 +1187,22 @@ def _render_story_studio_section(section: str) -> None:
             f'<span id="{STORY_STUDIO_SECTION_ANCHORS[section]}"></span>',
             unsafe_allow_html=True,
         )
+    from studio.story_package_view import render_story_package
+
+    if (
+        unified
+        and section not in {"Danh mục truyện", "Âm thanh & phụ đề", "Video đầu ra", "Trạng thái gói"}
+    ):
+        render_story_package(st, directory, section)
+        return
     if section == "Trạng thái gói":
         reports, statuses = _render_source_selector()
         directory = Path(
             str(st.session_state.get(STORY_DIRECTORY_KEY) or Path.cwd() / "output")
         ).expanduser()
+        if (directory / "package.json").is_file():
+            render_story_package(st, directory, section)
+            return
         if (
             directory.is_dir()
             and not project_directory_has_files(directory)
@@ -857,6 +1224,14 @@ def _render_story_studio_section(section: str) -> None:
         return
 
     reports, statuses = _load_source_from_session()
+    render_workflow_preset(
+        st,
+        st.session_state,
+        studio="STORY",
+        document=_object(reports.get("story")),
+        source_record=_object(st.session_state.get("story_studio_source_record")),
+        key="story_workflow_preset",
+    )
     directory = Path(
         str(st.session_state.get(STORY_DIRECTORY_KEY) or Path.cwd() / "output")
     ).expanduser()
@@ -865,16 +1240,41 @@ def _render_story_studio_section(section: str) -> None:
         and not project_directory_has_files(directory)
         and not _has_active_overrides(st.session_state, directory)
     ):
-        render_empty_state(
-            "Thư mục dữ liệu dự án đang trống",
-            "Chưa có dữ liệu để hiển thị hoặc kiểm định. Hãy mở Trạng thái gói để chọn thư mục đã chứa gói nội dung hoặc thêm dữ liệu dự án để bắt đầu.",
-            icon="○",
-        )
-        return
+        if section not in {"Nội dung", "Gói & quy trình"}:
+            render_empty_state(
+                "Thư mục dữ liệu dự án đang trống",
+                "Chưa có dữ liệu để hiển thị hoặc kiểm định. Hãy mở Nội dung để nhập manuscript, hoặc mở Trạng thái gói để chọn thư mục đã có dữ liệu.",
+                icon="○",
+            )
+            return
     render_source_provenance(
         directory, reports, statuses, compact=section == "Nội dung"
     )
     if section == "Gói & quy trình":
+        lineage_nodes, lineage_edges = build_story_lineage(
+            directory, st.session_state
+        )
+
+        def open_lineage_target(target: str) -> None:
+            st.session_state["story_studio_section"] = target
+
+        with st.expander("Workflow lineage", expanded=True):
+            render_workflow_lineage(
+                st,
+                lineage_nodes,
+                lineage_edges,
+                key="story_lineage",
+                open_target=open_lineage_target,
+            )
+        if (directory / "manifest.json").is_file():
+            with st.expander("Migration & repair package", expanded=True):
+                render_package_snapshot_dry_run(
+                    st,
+                    directory,
+                    "STORY",
+                    st.session_state,
+                    key="story_package_snapshot",
+                )
         render_workflow_workspace(directory, reports, st.session_state)
     elif section == "Kế hoạch ảnh":
         render_image_prompt_plan(_object(reports.get("image_prompts")), root=directory)
@@ -902,6 +1302,89 @@ def _render_story_studio_section(section: str) -> None:
         render_story_report(
             reports["story"], include_technical=False, images_root=directory
         )
+        mapping = story_projection_mapping(
+            _object(reports["story"]),
+            _object(reports.get("image_prompts")),
+            _object(reports.get("video_prompts")),
+        )
+        with st.expander("Liên kết script → cảnh → ảnh → video", expanded=False):
+            issues = story_mapping_issues(mapping)
+            if issues:
+                st.warning(" · ".join(issues))
+                st.caption(
+                    "UNLINKED là chẩn đoán coverage để biên tập, không tự động kết luận package FAIL."
+                )
+            elif mapping:
+                st.success("Mọi mục script đều có liên kết ảnh và video trong dữ liệu hiện tại.")
+            st.dataframe(
+                [
+                    {
+                        "Script": row["script_id"],
+                        "Vùng": row["zone"],
+                        "Cảnh": row["scene_id"],
+                        "Người nói": row["speaker"],
+                        "Ảnh": ", ".join(row["image_assets"]) or "—",
+                        "Trạng thái ảnh": row["image_status"],
+                        "Video": ", ".join(row["video_clips"]) or "—",
+                        "Trạng thái video": row["video_status"],
+                        "Nội dung": row["text"],
+                    }
+                    for row in mapping
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+        source_identity = _render_story_ingestion_panel(st, directory)
+        if st.button("Mở bản nháp biên tập", key="story_studio_open_draft_editor"):
+            st.session_state["canonical_editor"] = json.dumps(
+                reports["story"], ensure_ascii=False, indent=2, allow_nan=False
+            ) + "\n"
+            st.session_state["canonical_json_text"] = st.session_state["canonical_editor"]
+            st.session_state["story_studio_editor_source"] = source_identity
+            st.session_state["story_studio_editor_open"] = True
+            story_path = directory / "story.json"
+            st.session_state["story_studio_draft_updated_at"] = (
+                datetime.fromtimestamp(story_path.stat().st_mtime, timezone.utc)
+                .isoformat()
+                .replace("+00:00", "Z")
+                if story_path.is_file()
+                else None
+            )
+            st.session_state.pop("story_studio_imported_draft", None)
+            st.session_state.pop("story_studio_import_provenance", None)
+            st.session_state.pop("story_studio_source_record", None)
+            st.session_state.pop("story_studio_changed_domains", None)
+            st.session_state[DRAFT_KEY] = False
+            st.rerun()
+        if (
+            st.session_state.get("story_studio_editor_open")
+            and st.session_state.get("story_studio_editor_source") == source_identity
+        ):
+            with st.expander("Biên tập lời thoại trong session", expanded=True):
+                if st.session_state.get("story_studio_imported_draft"):
+                    st.warning(
+                        "Đây là draft extractive từ manuscript; chưa kế thừa kiểm định hoặc lineage của package đang mở."
+                    )
+                    provenance = st.session_state.get("story_studio_import_provenance")
+                    if isinstance(provenance, Mapping):
+                        st.caption(
+                            f"Nguồn: {provenance.get('name')} · "
+                            f"{provenance.get('extraction_method')} · "
+                            f"{provenance.get('block_count')} khối · "
+                            f"SHA-256 {provenance.get('sha256')}"
+                        )
+                render_story_editor(directory)
+                _render_story_structured_editor(st)
+                _render_story_source_sidecar(st)
+                _render_story_draft_projection(st)
+                if st.session_state.get(DRAFT_KEY):
+                    changed_domains = st.session_state.get(
+                        "story_studio_changed_domains", ["script"]
+                    )
+                    render_dependency_notice(
+                        st,
+                        story_affected_artifacts(changed_domains),
+                    )
     elif section == "Kiểm định" and "validation" in reports:
         package_inspection = (
             inspect_selected_workflow(directory, st.session_state)
@@ -953,6 +1436,39 @@ def _render_story_studio_section(section: str) -> None:
         )
     elif section == "Công cụ":
         _render_technical(reports)
+    elif section == "Nội dung":
+        render_empty_state(
+            "Chưa có story.json",
+            "Nhập manuscript hoặc transcript để tạo draft trong session. Package nguồn sẽ không bị ghi đè.",
+            icon="✎",
+        )
+        source_identity = _render_story_ingestion_panel(st, directory)
+        if (
+            st.session_state.get("story_studio_editor_open")
+            and st.session_state.get("story_studio_editor_source") == source_identity
+        ):
+            with st.expander("Biên tập draft mới", expanded=True):
+                provenance = st.session_state.get("story_studio_import_provenance")
+                if isinstance(provenance, Mapping):
+                    st.caption(
+                        f"Nguồn: {provenance.get('name')} · "
+                        f"{provenance.get('extraction_method')} · "
+                        f"{provenance.get('block_count')} khối · "
+                        f"SHA-256 {provenance.get('sha256')}"
+                    )
+                render_story_editor(directory)
+                _render_story_structured_editor(st)
+                _render_story_source_sidecar(st)
+                _render_story_draft_projection(st)
+                changed_domains = st.session_state.get(
+                    "story_studio_changed_domains",
+                    ["meta", "character", "outline", "script"],
+                )
+                render_dependency_notice(
+                    st,
+                    story_affected_artifacts(changed_domains),
+                    prefix="Draft chưa có package lineage; cần tạo",
+                )
     else:
         key = {"Nội dung": "story", "Kiểm định": "validation", "Series": "anchor"}[
             section

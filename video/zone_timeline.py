@@ -149,9 +149,13 @@ def parse_srt(path: Path) -> list[SrtEntry]:
     return entries
 
 
-def load_timeline_script(timeline_json: Path) -> list[dict[str, Any]]:
+def load_timeline_script(
+    timeline_json: Path, *, allow_summary_without_script: bool = False,
+) -> list[dict[str, Any]]:
     raw = json.loads(timeline_json.read_text(encoding="utf-8-sig"))
     script = raw.get("script") if isinstance(raw, dict) else None
+    if allow_summary_without_script and isinstance(raw, dict) and raw.get("package_type") == "SUMMARY" and "script" not in raw:
+        return []
     if not isinstance(script, list):
         raise ValueError(f"Timeline JSON must contain a script array: {timeline_json}")
     return [item for item in script if isinstance(item, dict)]

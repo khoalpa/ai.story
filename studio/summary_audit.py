@@ -82,14 +82,11 @@ def load_summary_members(path: Path) -> dict[str, bytes]:
 
 
 def is_summary_package(path: Path) -> bool:
-    if path.is_dir():
-        return (path / "summary.json").is_file()
-    if path.is_file() and path.suffix.lower() == ".zip":
-        try:
-            return "summary.json" in read_archive(path)
-        except (OSError, ValueError):
-            return path.name.startswith("summary_")
-    return False
+    try:
+        raw = (path / "package.json").read_bytes() if path.is_dir() else read_archive(path)["package.json"]
+        return strict_json_bytes(raw).get("package_type") == "SUMMARY"
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def _json(
@@ -297,6 +294,20 @@ def audit_summary_package(path: Path) -> SummaryAuditResult:
     except (OSError, ValueError) as exc:
         result.fail(f"Không đọc được package: {exc}")
         return result
+    if "package.json" not in members and "summary_manifest.json" in members:
+        return _audit_projection(members, result)
+    from studio.unified_package import inspect_unified
+
+    _, errors = inspect_unified(members, "SUMMARY")
+    for error in errors:
+        result.fail(error)
+    result.checks["canonical_package"] = "FAIL" if errors else "PASS"
+    if not errors:
+        result.status = "NOT_VERIFIED"
+    return result
+
+
+def _audit_projection(members: Mapping[str, bytes], result: SummaryAuditResult) -> SummaryAuditResult:
     summary = _json(members, "summary.json", result)
     if summary is not None:
         for error in validate_summary_document(summary):

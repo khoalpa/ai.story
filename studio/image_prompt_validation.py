@@ -7,6 +7,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from studio.artifact_validation import strict_json_bytes
+from studio.prompt_contract import (
+    is_v5_prompt_version,
+    uses_image_prompt_v11,
+    uses_unrestricted_image_prompt_encoding,
+)
 
 ROOT_FIELDS_V1 = {
     "image_prompt_version", "prompt_version", "source_story", "image_mode",
@@ -86,7 +91,7 @@ def image_prompt_asset_diagnostics(
             if not rule(row.get(field)):
                 add(index, field, "EMPTY_VALUE", "Phải là chuỗi khác rỗng")
         for field, allowed, allow_empty in (
-            ("source_script_ids", script_ids, False),
+            ("source_script_ids", script_ids, row.get("role") in {"COVER", "OUTRO"}),
             ("character_ids", character_ids, True),
         ):
             value = row.get(field)
@@ -117,13 +122,13 @@ def validate_image_prompt_plan(
 ) -> list[str]:
     errors: list[str] = []
     prompt_version = plan.get("prompt_version")
-    is_t5_contract = prompt_version in {"5.2.0", "5.2.2"}
+    is_t5_contract = uses_image_prompt_v11(prompt_version)
     expected_root = ROOT_FIELDS if is_t5_contract else ROOT_FIELDS_V1
     if set(plan) != expected_root:
         errors.append("image_prompts root không đúng closed schema")
     expected_image_version = "1.1" if is_t5_contract else "1.0"
     if (plan.get("image_prompt_version") != expected_image_version
-            or prompt_version not in {"5.0.0", "5.1.0", "5.2.0", "5.2.2"}):
+            or not is_v5_prompt_version(prompt_version)):
         errors.append("image_prompt_version/prompt_version không hợp lệ")
     if expected_prompt_version is not None and plan.get("prompt_version") != expected_prompt_version:
         errors.append(f"prompt_version phải khớp package: {expected_prompt_version}")
@@ -138,13 +143,35 @@ def validate_image_prompt_plan(
         errors.append("image_mode/style_lock không hợp lệ")
     if is_t5_contract:
         encoding = plan.get("prompt_encoding")
-        if (not isinstance(encoding, Mapping) or set(encoding) != PROMPT_ENCODING_FIELDS
-                or encoding.get("standard") != "T5-512"
-                or not _nonempty(encoding.get("tokenizer_id"))
-                or encoding.get("max_tokens") != 512
-                or encoding.get("count_scope") != "RESOLVED_IMAGE_PROMPT"
-                or encoding.get("overflow_policy") != "REWRITE"):
-            errors.append("prompt_encoding phải khai báo đúng tiêu chuẩn T5-512")
+        is_legacy_t5 = (
+            isinstance(encoding, Mapping)
+            and set(encoding) == PROMPT_ENCODING_FIELDS
+            and encoding.get("standard") == "T5-512"
+            and _nonempty(encoding.get("tokenizer_id"))
+            and encoding.get("max_tokens") == 512
+            and encoding.get("count_scope") == "RESOLVED_IMAGE_PROMPT"
+            and encoding.get("overflow_policy") == "REWRITE"
+        )
+        is_unrestricted = (
+            isinstance(encoding, Mapping)
+            and set(encoding) == PROMPT_ENCODING_FIELDS
+            and encoding.get("standard") == "UNRESTRICTED"
+            and encoding.get("tokenizer_id") is None
+            and encoding.get("max_tokens") is None
+            and encoding.get("count_scope") == "RESOLVED_IMAGE_PROMPT"
+            and encoding.get("overflow_policy") == "NONE"
+        )
+        encoding_ok = (
+            (is_unrestricted or is_legacy_t5)
+            if uses_unrestricted_image_prompt_encoding(prompt_version)
+            else is_legacy_t5
+        )
+        if not encoding_ok:
+            errors.append(
+                "prompt_encoding phải dùng UNRESTRICTED (hoặc T5-512 legacy)"
+                if uses_unrestricted_image_prompt_encoding(prompt_version)
+                else "prompt_encoding phải khai báo đúng tiêu chuẩn T5-512"
+            )
         if not _nonempty(plan.get("characters_prompt")):
             errors.append("characters_prompt phải là string khác rỗng")
     if not _unique_strings(plan.get("limitations")):

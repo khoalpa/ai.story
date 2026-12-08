@@ -72,7 +72,6 @@ from .voice_speed_controls import (
     VOICE_FEMALE_SPEED_KEY,
     VOICE_MALE_SPEED_KEY,
     VOICE_NARRATOR_SPEED_KEY,
-    VOICE_SPEED_DEFAULTS,
     VOICE_SPEED_KEYS,
     VOICE_SPEED_MASTER_KEY,
 )
@@ -294,7 +293,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
         st.subheader("Voice defaults")
         st.caption("The voice list updates automatically with the selected TTS provider. With VieNeu TTS core, preset choices appear when the vieneu SDK is installed.")
 
-    _render_voice_speed_master(defaults=defaults)
+    master_speed = _render_voice_speed_master()
 
     voice_narrator = _voice_selectbox(
         "VI narrator",
@@ -308,7 +307,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_NARRATOR_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_NARRATOR_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_NARRATOR_SPEED_KEY])),
+        default_value=master_speed,
     )
     voice_female = _voice_selectbox(
         "VI female",
@@ -322,7 +321,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_FEMALE_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_FEMALE_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_FEMALE_SPEED_KEY])),
+        default_value=master_speed,
     )
     voice_male = _voice_selectbox(
         "VI male",
@@ -336,7 +335,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_MALE_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_MALE_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_MALE_SPEED_KEY])),
+        default_value=master_speed,
     )
     voice_en_narrator = _voice_selectbox(
         "EN narrator",
@@ -350,7 +349,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_EN_NARRATOR_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_EN_NARRATOR_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_EN_NARRATOR_SPEED_KEY])),
+        default_value=master_speed,
     )
     voice_en_female = _voice_selectbox(
         "EN female",
@@ -364,7 +363,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_EN_FEMALE_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_EN_FEMALE_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_EN_FEMALE_SPEED_KEY])),
+        default_value=master_speed,
     )
     voice_en_male = _voice_selectbox(
         "EN male",
@@ -378,7 +377,7 @@ def _render_voice_selector_block(*, provider: str, profile_defaults: dict, advan
     )
     _render_voice_speed_slider(
         key=VOICE_EN_MALE_SPEED_KEY,
-        default_value=int(defaults.get(VOICE_EN_MALE_SPEED_KEY, VOICE_SPEED_DEFAULTS[VOICE_EN_MALE_SPEED_KEY])),
+        default_value=master_speed,
     )
     return (
         voice_narrator,
@@ -545,12 +544,6 @@ def render_settings_sidebar() -> GuiConfigBundle:
                 current_model=str(profile_defaults.get("vieneu_model_name") or app_defaults.get("vieneu_model_name") or resolve_vieneu_model_name("", st.session_state.get("vieneu_mode") or "standard")),
             ),
         )
-        st.session_state.setdefault(VOICE_NARRATOR_SPEED_KEY, int(profile_defaults.get(VOICE_NARRATOR_SPEED_KEY, app_defaults.get(VOICE_NARRATOR_SPEED_KEY, 20))))
-        st.session_state.setdefault(VOICE_FEMALE_SPEED_KEY, int(profile_defaults.get(VOICE_FEMALE_SPEED_KEY, app_defaults.get(VOICE_FEMALE_SPEED_KEY, 20))))
-        st.session_state.setdefault(VOICE_MALE_SPEED_KEY, int(profile_defaults.get(VOICE_MALE_SPEED_KEY, app_defaults.get(VOICE_MALE_SPEED_KEY, 20))))
-        st.session_state.setdefault(VOICE_EN_NARRATOR_SPEED_KEY, int(profile_defaults.get(VOICE_EN_NARRATOR_SPEED_KEY, app_defaults.get(VOICE_EN_NARRATOR_SPEED_KEY, 20))))
-        st.session_state.setdefault(VOICE_EN_FEMALE_SPEED_KEY, int(profile_defaults.get(VOICE_EN_FEMALE_SPEED_KEY, app_defaults.get(VOICE_EN_FEMALE_SPEED_KEY, 20))))
-        st.session_state.setdefault(VOICE_EN_MALE_SPEED_KEY, int(profile_defaults.get(VOICE_EN_MALE_SPEED_KEY, app_defaults.get(VOICE_EN_MALE_SPEED_KEY, 20))))
         st.session_state.setdefault("vieneu_preview_temperature", float(profile_defaults.get("vieneu_preview_temperature") or app_defaults.get("vieneu_preview_temperature") or 0.6))
         st.session_state.setdefault("vieneu_preview_max_chars_chunk", int(profile_defaults.get("vieneu_preview_max_chars_chunk") or app_defaults.get("vieneu_preview_max_chars_chunk") or 160))
         st.session_state.setdefault("vieneu_preview_use_batch", bool(profile_defaults.get("vieneu_preview_use_batch") or app_defaults.get("vieneu_preview_use_batch") or False))
@@ -570,12 +563,6 @@ def render_settings_sidebar() -> GuiConfigBundle:
                 st.session_state["vieneu_model_name"] = get_default_vieneu_model_name(vieneu_mode)
         vieneu_model_name = resolve_vieneu_model_name(st.session_state.get("vieneu_model_name"), vieneu_mode)
         audio_update_target = str(provider_target_dir("audio", "vieneu", __file__))
-        voice_narrator_speed = int(st.session_state.get(VOICE_NARRATOR_SPEED_KEY, 0))
-        voice_female_speed = int(st.session_state.get(VOICE_FEMALE_SPEED_KEY, 0))
-        voice_male_speed = int(st.session_state.get(VOICE_MALE_SPEED_KEY, 0))
-        voice_en_narrator_speed = int(st.session_state.get(VOICE_EN_NARRATOR_SPEED_KEY, 0))
-        voice_en_female_speed = int(st.session_state.get(VOICE_EN_FEMALE_SPEED_KEY, 0))
-        voice_en_male_speed = int(st.session_state.get(VOICE_EN_MALE_SPEED_KEY, 0))
         vieneu_preview_temperature = float(st.session_state.get("vieneu_preview_temperature") or 0.6)
         vieneu_preview_max_chars_chunk = int(st.session_state.get("vieneu_preview_max_chars_chunk") or 160)
         vieneu_preview_use_batch = bool(st.session_state.get("vieneu_preview_use_batch") or False)
@@ -764,6 +751,7 @@ def render_settings_sidebar() -> GuiConfigBundle:
                                 value=int(vieneu_render_max_chars_chunk),
                                 step=10,
                                 key="vieneu_render_max_chars_chunk",
+                                help="Full render uses a chunk-size limit of at most 160 characters to reduce clipped speech.",
                             )
                         )
                         vieneu_render_use_batch = bool(
@@ -978,12 +966,7 @@ def render_settings_sidebar() -> GuiConfigBundle:
         "voice_en_narrator": voice_en_narrator,
         "voice_en_female": voice_en_female,
         "voice_en_male": voice_en_male,
-        "voice_narrator_speed": voice_narrator_speed,
-        "voice_female_speed": voice_female_speed,
-        "voice_male_speed": voice_male_speed,
-        "voice_en_narrator_speed": voice_en_narrator_speed,
-        "voice_en_female_speed": voice_en_female_speed,
-        "voice_en_male_speed": voice_en_male_speed,
+        **{key: st.session_state[key] for key in VOICE_SPEED_KEYS},
         "vieneu_preview_temperature": vieneu_preview_temperature,
         "vieneu_preview_max_chars_chunk": vieneu_preview_max_chars_chunk,
         "vieneu_preview_use_batch": vieneu_preview_use_batch,

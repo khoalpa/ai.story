@@ -1,6 +1,7 @@
-"""Read supported v4 prompt contracts and their reference packages."""
+"""Read supported prompt contracts and their reference packages."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,7 +9,7 @@ from typing import Any, Mapping
 
 from studio.prompt_contract import (
     PROJECT_ROOT,
-    SUPPORTED_PROMPT_FILENAMES,
+    discover_canonical_prompts,
     load_prompt_contract,
 )
 from studio.reference_samples import (
@@ -19,12 +20,11 @@ from studio.reference_samples import (
     get_reference_dataset,
     load_dataset_package,
     load_reference_package,
-    load_reference_registry_tolerant,
     suggest_reference_metadata,
     write_reference_sidecar,
 )
 from studio.summary_prompt_contract import (
-    discover_available_summary_prompts,
+    current_summary_prompt_path,
     discover_summary_prompts,
     load_summary_prompt_contract,
 )
@@ -32,18 +32,17 @@ from studio.ui_components import (
     render_empty_state,
     render_summary_card,
     render_workspace_header,
-    status_badge_html,
 )
 from studio.workflow_package import inspect_directory
 
 MAX_PROMPT_BYTES = 5 * 1024 * 1024
 PAGE_SIZE = 200
-SECTION_HEADING = re.compile(r"^(\d+(?:\.\d+)*\.)\s+(.+?)\s*$")
+SECTION_HEADING = re.compile(r"^(M\d{2})\s+[-\u2014]\s+(.+?)\s*$")
 
 
 @dataclass(frozen=True)
 class PromptModule:
-    """A numbered section in the prose-first v4.1.6 contract."""
+    """A numbered section in the prompt contract."""
 
     name: str
     start_line: int
@@ -74,16 +73,14 @@ class PromptDocument:
 
 def discover_prompt_files(directory: Path) -> list[Path]:
     """Return supported prompt contracts in version order."""
-    return [directory / name for name in SUPPORTED_PROMPT_FILENAMES if (directory / name).is_file()]
+    return discover_canonical_prompts(directory)
 
 
 def _parse_modules(lines: tuple[str, ...]) -> tuple[PromptModule, ...]:
     headings: list[tuple[str, str, int]] = []
     for line_number, line in enumerate(lines, start=1):
         match = SECTION_HEADING.match(line.strip())
-        # Contract headings are uppercase; numbered workflow/list items are not.
-        # This distinction comes from v4.1.6's real prose structure rather than
-        # reusing the MODULE sentinels of older prompt generations.
+        # Contract headings are uppercase.
         if match and match.group(2) == match.group(2).upper():
             headings.append((match.group(1), match.group(2), line_number))
     if not headings:
@@ -97,21 +94,12 @@ def _parse_modules(lines: tuple[str, ...]) -> tuple[PromptModule, ...]:
 
 def load_prompt(path: Path) -> PromptDocument:
     """Load an exact supported canonical prompt."""
-    if path.name not in SUPPORTED_PROMPT_FILENAMES:
-        raise ValueError(f"Chỉ hỗ trợ {', '.join(SUPPORTED_PROMPT_FILENAMES)}.")
     if not path.is_file():
         raise ValueError("Không tìm thấy tệp prompt được hỗ trợ.")
     if path.stat().st_size > MAX_PROMPT_BYTES:
         raise ValueError("Tệp prompt lớn hơn giới hạn 5 MB.")
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ValueError(f"Prompt không phải UTF-8 hợp lệ: {exc}") from exc
-    major, minor, patch = (int(part) for part in path.stem.removeprefix("story_prompt_v").split("."))
-    version = (major, minor, patch)
-    version_label = ".".join(map(str, version))
-    if not text.startswith(f"CHATGPT AUDIO STORY PACKAGE — v{version_label}"):
-        raise ValueError(f"Nội dung không phải hợp đồng prompt v{version_label}.")
+    version = load_prompt_contract(path).version
+    text = path.read_text(encoding="utf-8-sig")
     lines = tuple(text.splitlines())
     return PromptDocument(path, version, text, lines, _parse_modules(lines))
 
@@ -487,6 +475,8 @@ def _render_reference_story(
         st.error("× Thư mục không đúng phiên bản prompt hiện tại; chỉ có thể xem ở chế độ tương thích.")
     elif result.get("status") == "PASS":
         st.success("✓ Gói truyện mẫu khớp hợp đồng prompt và manifest.")
+    elif result.get("integrity_status") == "PASS":
+        st.warning("Gói truyện mẫu đạt kiểm tra toàn vẹn. Kết quả kiểm định sản xuất chưa được xác minh.")
     else:
         st.error(_first_failure(result) or "Gói truyện mẫu không đạt kiểm tra.")
     st.dataframe(result.get("checks", []), hide_index=True, width="stretch")
@@ -576,197 +566,93 @@ def render_prompt_library_workspace(*, embedded: bool = False) -> None:
         horizontal=True,
         key="prompt_library_family",
     )
-    if prompt_family == "Summary":
-        summary_paths = discover_available_summary_prompts()
-        if not summary_paths:
-            render_empty_state(
-                "Chưa tìm thấy Summary prompt",
-                "Hãy thêm summary_prompt_vX.Y.Z.txt được hỗ trợ vào thư mục prompts.",
-                icon="!",
-            )
-            return
-        names = [path.name for path in reversed(summary_paths)]
-        selected_name = st.selectbox(
-            "Phiên bản Summary prompt",
-            names,
-            key="summary_prompt_library_version",
-        )
-        summary_path = next(path for path in summary_paths if path.name == selected_name)
-        try:
-            document = load_summary_prompt(summary_path)
-            summary_contract = load_summary_prompt_contract(summary_path)
-        except (OSError, UnicodeError, ValueError) as exc:
-            st.error(f"Không nạp được Summary prompt: {exc}")
-            return
-        render_workspace_header(
-            "Thông tin Summary prompt",
-            "Đọc hợp đồng tóm tắt, claim graph và projection sang Audio/Video.",
-            eyebrow="Tài liệu & kiểm chứng",
-            status=f"Đang dùng · {document.version_label}",
-            status_tone="success",
-        )
-        st.caption(f"SHA-256: `{summary_contract.sha256}`")
-        reader, structure = st.tabs(["Tra cứu", "Tổng quan hợp đồng"])
-        with reader:
-            _render_document(document)
-        with structure:
-            _render_summary_structure(document)
-        return
-    prompt_paths = discover_prompt_files(PROJECT_ROOT / "prompts")
-    if not prompt_paths:
-        render_workspace_header(
-            "Thông tin prompt",
-            "Đọc hợp đồng, tra cứu quy tắc và kiểm chứng dữ liệu tham chiếu.",
-            eyebrow="Tài liệu & kiểm chứng",
-            status="Không có dữ liệu",
-            status_tone="error",
-        )
-        render_empty_state(
-            "Chưa tìm thấy prompt",
-            "Hãy thêm một tệp prompt được hỗ trợ vào thư mục prompts.",
-            icon="!",
-        )
-        return
+    from studio.overview_package import render_package_overview
+    from studio.prompt_contract import canonical_prompt_path
+    from studio.unified_package import schema_registry
 
-    version_names = [path.name for path in reversed(prompt_paths)]
-    selected_name = str(st.session_state.get("prompt_library_version") or version_names[0])
-    if selected_name not in version_names:
-        selected_name = version_names[0]
-        st.session_state["prompt_library_version"] = selected_name
-    prompt_path = next(path for path in prompt_paths if path.name == selected_name)
     try:
-        document = load_prompt(prompt_path)
-        contract = load_prompt_contract(prompt_path)
-    except (OSError, UnicodeError, ValueError) as exc:
-        st.error(f"Không nạp được hợp đồng prompt: {exc}")
+        if prompt_family == "Summary":
+            path = current_summary_prompt_path()
+            document = load_summary_prompt(path)
+            digest = load_summary_prompt_contract(path).sha256
+        else:
+            path = canonical_prompt_path()
+            document = load_prompt(path)
+            digest = load_prompt_contract(path).sha256
+        schemas = schema_registry(path.read_bytes())
+        package_fields = schemas["package.json"]["properties"]
+    except (OSError, ValueError, KeyError) as exc:
+        st.error(f"Không nạp được hợp đồng {prompt_family}: {exc}")
         return
 
-    legacy = document.version != max(load_prompt(path).version for path in prompt_paths)
     render_workspace_header(
-        "Thông tin prompt",
-        "Đọc hợp đồng, tra cứu quy tắc và kiểm chứng dữ liệu tham chiếu.",
-        eyebrow="Tài liệu & kiểm chứng",
-        status=f"{'Chỉ đọc' if legacy else 'Đang dùng'} · {document.version_label}",
-        status_tone="warning" if legacy else "success",
+        f"Thông tin {prompt_family} prompt",
+        "Tra cứu quy tắc và schema của gói.",
+        eyebrow="Prompt Info",
+        status=f"Đang dùng · {document.version_label}",
+        status_tone="success",
     )
-
-    context = st.container(border=True)
-    with context:
-        version_column, status_column, schema_column = st.columns([2, 1, 1])
-        with version_column:
-            selected_name = st.selectbox(
-                "Phiên bản prompt",
-                version_names,
-                key="prompt_library_version",
-            )
-        with status_column:
-            st.markdown("**Trạng thái**")
-            st.html(
-                status_badge_html(
-                    "Chỉ đọc · bản cũ" if legacy else "Đang dùng",
-                    tone="warning" if legacy else "success",
-                )
-            )
-        with schema_column:
-            st.markdown("**Schema dữ liệu**")
-            st.write(contract.story_schema_version or "—")
-
-        with st.expander("Chi tiết kỹ thuật"):
-            st.code(str(document.path), language=None)
-            st.caption(f"Tên tệp: `{document.path.name}`")
-            st.caption(f"SHA-256: `{contract.sha256}`")
-
-    if document.version in {(5, 0, 0), (5, 1, 0)}:
-        st.warning(
-            "Prompt này là bản chuyển tiếp đã ngừng dùng cho authoring mới vì chưa chứa đầy đủ "
-            "hợp đồng tạo gói. Reader vẫn hỗ trợ; hãy chọn v5.2.2 để tạo hoặc sửa gói."
+    for column, (label, key) in zip(st.columns(3), (
+        ("Prompt payload", "prompt_version"),
+        ("Schema", "schema_version"),
+        ("Contract", "contract_version"),
+    )):
+        column.metric(label, package_fields[key]["const"])
+    with st.expander("Tệp nguồn"):
+        st.code(str(path), language=None)
+        st.caption(f"SHA-256 · {digest}")
+        st.download_button(
+            "Tải prompt", path.read_bytes(), file_name=path.name, mime="text/plain",
+            key=f"prompt_download_{prompt_family}",
         )
-    try:
-        registry = load_reference_registry_tolerant()
-    except (OSError, ValueError) as exc:
-        st.error(f"Không nạp được registry dữ liệu tham chiếu: {exc}")
-        return
-    for warning in registry.warnings:
-        st.warning(warning)
 
-    st.caption(
-        f"Đã tìm thấy {len(registry.datasets)} bộ · "
-        f"{registry.discovered_count} tự phát hiện · "
-        f"{registry.registered_count} đăng ký · "
-        f"{registry.duplicate_count} ID trùng · "
-        f"{registry.ignored_directory_count} thư mục bị bỏ qua."
-    )
-
-    datasets = registry.datasets
-    dataset_by_id = {dataset.set_id: dataset for dataset in datasets}
-    options: list[str | None] = [None, *dataset_by_id]
-    selection_key = "reference_dataset_id"
-    if st.session_state.get(selection_key) not in options:
-        st.session_state[selection_key] = registry.default_set
-
-    prompt_version = document.version_label.removeprefix("v")
-
-    def dataset_label(value: str | None) -> str:
-        if value is None:
-            return "Không sử dụng bộ mẫu"
-        dataset = dataset_by_id[value]
-        compatibility = "tương thích" if dataset.prompt_version == prompt_version else f"prompt {dataset.prompt_version}"
-        stages = ", ".join(dataset.packages) or "project"
-        return f"{dataset.label} — {compatibility} — {stages}"
-
-    default_index = options.index(registry.default_set) if registry.default_set in options else 0
-    dataset_control, refresh_control = st.columns([5, 1])
-    with dataset_control:
-        selected_id = st.selectbox(
-            "Bộ mẫu tham chiếu",
-            options,
-            index=default_index,
-            format_func=dataset_label,
-            key=selection_key,
-            help="Lựa chọn được ghi nhớ trong phiên làm việc hiện tại.",
-        )
-    with refresh_control:
-        st.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
-        if st.button(
-            "↻ Làm mới",
-            key="refresh_reference_datasets",
-            help="Nạp lại registry và trạng thái các bộ mẫu.",
-            width="stretch",
-        ):
-            st.rerun()
-    selected_dataset = dataset_by_id.get(selected_id) if selected_id is not None else None
-    if selected_dataset is None:
-        st.info("○ Chưa chọn bộ mẫu. Bạn vẫn có thể đọc và tra cứu hợp đồng prompt.")
-    else:
-        details = [f"Prompt {selected_dataset.prompt_version}"]
-        if selected_dataset.tags:
-            details.append(" · ".join(selected_dataset.tags))
-        st.caption(" · ".join(details))
-        if selected_dataset.prompt_version != prompt_version:
-            st.warning(
-                f"Bộ này dành cho prompt {selected_dataset.prompt_version}, không khớp {document.version_label}. "
-                "Bạn vẫn có thể kiểm tra bộ mẫu ở chế độ chỉ đọc."
-            )
-        _render_reference_metadata_controls(selected_dataset)
-    reader, structure, references = st.tabs(
-        ["Tra cứu", "Tổng quan hợp đồng", "Dữ liệu tham chiếu"]
+    reader, structure, reference = st.tabs(
+        ["Tra cứu", "Hợp đồng gói", "Gói tham chiếu"]
     )
     with reader:
         _render_document(document)
     with structure:
-        _render_structure(document)
-    with references:
-        if selected_dataset is None:
-            render_empty_state(
-                "Chưa chọn bộ mẫu",
-                "Chọn một bộ mẫu ở phía trên để kiểm tra package và gói truyện tham chiếu.",
-                icon="○",
+        st.table([
+            {"Stage": 1, "Phạm vi": "Nội dung, lời kể và kế hoạch cảnh"},
+            {"Stage": 2, "Phạm vi": "Sản xuất ảnh ngang"},
+            {"Stage": 3, "Phạm vi": "Sản xuất ảnh dọc và đối chiếu hai hướng ảnh"},
+        ])
+        content_schema = f"content_{prompt_family.upper()}.json"
+        artifacts = [name for name in schemas if not name.startswith("content_") or name == content_schema]
+        artifact = st.selectbox(
+            "Schema theo tệp", artifacts,
+            format_func=lambda name: "content.json" if name == content_schema else name,
+            key=f"prompt_schema_{prompt_family}",
+        )
+        required = schemas[artifact].get("required", [])
+        if required:
+            st.caption("Trường bắt buộc · " + ", ".join(required))
+        st.json(schemas[artifact], expanded=False)
+    with reference:
+        sample_root = PROJECT_ROOT / "samples"
+        if prompt_family == "Story":
+            samples = sorted(
+                path for path in sample_root.glob("[[]ST01-0101] *")
+                if (path / "package.json").is_file()
             )
         else:
-            st.markdown("#### Package theo giai đoạn")
-            _render_reference_packages(selected_dataset)
-            st.markdown("#### Gói truyện tham chiếu")
-            _render_reference_story(dataset=selected_dataset)
+            samples = []
+            for candidate in sorted(sample_root.rglob("package.json")):
+                try:
+                    package = json.loads(candidate.read_bytes())
+                except (OSError, ValueError):
+                    continue
+                if isinstance(package, dict) and package.get("package_type") == "SUMMARY":
+                    samples.append(candidate.parent)
+        if samples:
+            selected = st.selectbox(
+                "Gói tham chiếu", samples,
+                format_func=lambda folder: folder.relative_to(sample_root).as_posix(),
+                key=f"prompt_reference_{prompt_family}",
+            )
+            render_package_overview(st, selected)
+        else:
+            st.info(f"Chưa tìm thấy gói {prompt_family} tham chiếu.")
 
 
 __all__ = [

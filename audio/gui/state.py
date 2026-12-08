@@ -69,6 +69,7 @@ VOICE_MALE_SPEED_KEY = "voice_male_speed"
 VOICE_EN_NARRATOR_SPEED_KEY = "voice_en_narrator_speed"
 VOICE_EN_FEMALE_SPEED_KEY = "voice_en_female_speed"
 VOICE_EN_MALE_SPEED_KEY = "voice_en_male_speed"
+DEFAULT_VOICE_SPEED_MASTER = 20
 
 VOICE_SPEED_DEFAULTS: dict[str, object] = {
     VOICE_NARRATOR_SPEED_KEY: 0,
@@ -83,7 +84,7 @@ AUDIO_DEFAULTS: dict[str, object] = {
     **AUDIO_EDITOR_DEFAULTS,
     **AUDIO_RUN_DEFAULTS,
     **AUDIO_PREVIEW_DEFAULTS,
-    **VOICE_SPEED_DEFAULTS,
+    **dict.fromkeys(VOICE_SPEED_DEFAULTS, DEFAULT_VOICE_SPEED_MASTER),
 }
 
 

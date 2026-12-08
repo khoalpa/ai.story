@@ -1,0 +1,39 @@
+{
+  "policy_version": "1.2-r4",
+  "target_prompt_version": "5.2.2",
+  "prompt_revision": "r4",
+  "schema_changes": false,
+  "profiles": {
+    "PRODUCTION_READY_SPEC": {
+      "meaning": "Prompt document release; not a certified deployed pipeline",
+      "required": [
+        "prompt_quickstart_revision_consistent",
+        "schema_identifiers_unchanged",
+        "regression_suite_exit_zero",
+        "photorealism_default_off",
+        "limitations_recorded"
+      ],
+      "not_required_for_document_release": [
+        "native_tokenizer_production_test",
+        "production_audio_test",
+        "production_image_test",
+        "real_end_to_end_pipeline",
+        "79_formal_acceptance_execution"
+      ],
+      "never_waive": [
+        "no_forged_PASS",
+        "no_forged_COMPLETE",
+        "no_invalid_or_unsafe_ZIP",
+        "required_runtime_stage_gates"
+      ]
+    }
+  },
+  "reporting": {
+    "release_label_outside_canonical_schema": true,
+    "pipeline_deployment": "UNVERIFIED",
+    "allow_unverified_runtime_gates_to_pass": false,
+    "tokenizer_gate": "REMOVED_IN_R3",
+    "photorealism": "OPTIONAL_DEFAULT_OFF_IN_R4",
+    "notes": "Revision r4 adds optional photorealism without changing schemas or runtime stage gates. No production image or real end-to-end pipeline certification is claimed."
+  }
+}

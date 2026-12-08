@@ -61,6 +61,7 @@ def main() -> int:
         return 0
 
     from studio.prompt_contract import (
+        DEFAULT_PROMPTS_DIRECTORY,
         PROMPT_FILE_ENV,
         PROMPT_FILENAME,
         canonical_prompt_path,
@@ -83,7 +84,7 @@ def main() -> int:
         prompt_path = st.text_input(
             "Đường dẫn tệp prompt",
             key="studio_prompt_path_input",
-            placeholder=r"D:\prompts\story_prompt_v3.11.14.txt",
+            placeholder=str(DEFAULT_PROMPTS_DIRECTORY / "story_prompt_vX.Y.Z.txt"),
         )
         uploaded_prompt = st.file_uploader(
             "Hoặc tải tệp prompt lên",
