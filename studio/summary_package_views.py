@@ -174,7 +174,7 @@ def render_summary_validation_and_assets(st: Any, root: Path) -> None:
             hide_index=True,
             width="stretch",
         )
-        st.markdown("##### Duration parity")
+        st.markdown("##### Đối chiếu thời lượng")
         if review["parity"]:
             st.dataframe(
                 [

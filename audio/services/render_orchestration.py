@@ -4,10 +4,14 @@ import shutil
 from time import perf_counter
 
 from audio.adapters.ffmpeg_audio_mixer import FfmpegMixConfig, format_hms
-from audio.adapters.tts_core import resolve_vieneu_model_name
+from audio.adapters.tts_core import (
+    resolve_vieneu_model_name,
+    resolve_vieneu_runtime_device,
+)
 from audio.adapters.wav_analysis import get_wav_duration_seconds
 from audio.logging_utils import get_logger
 from audio.pipeline.segment_planner import Segment
+from audio.profile_story import read_map, rule_settings, spoken_segments
 from audio.render_events import (
     RenderEventSink,
     RenderPhaseCompletedEvent,
@@ -82,15 +86,19 @@ def build_mix_config(
     quality_gate: bool = True,
     pacing_preset: str = "natural",
 ) -> FfmpegMixConfig:
+    story = rule_settings(read_map(getattr(runtime_ctx, "profile_dir", None), "render_defaults"))
     return FfmpegMixConfig(
+        story_settings=story,
+        intro_clip_fades_ms=tuple(runtime_ctx.runtime_config.intro_clip.get(k, 0) for k in ("fade_in_ms", "fade_out_ms")),
+        outro_clip_fades_ms=tuple(runtime_ctx.runtime_config.outro_clip.get(k, 0) for k in ("fade_in_ms", "fade_out_ms")),
         ffmpeg_exe=ffmpeg_exe,
         ffprobe_exe=ffprobe_exe,
         intro_clip_file=runtime_ctx.runtime_config.intro_clip.get("file", "") if runtime_ctx.runtime_config.intro_clip else "",
         intro_clip_gain_db=float(runtime_ctx.runtime_config.intro_clip.get("gain_db", 0.0)) if runtime_ctx.runtime_config.intro_clip else 0.0,
         outro_clip_file=runtime_ctx.runtime_config.outro_clip.get("file", "") if runtime_ctx.runtime_config.outro_clip else "",
         outro_clip_gain_db=float(runtime_ctx.runtime_config.outro_clip.get("gain_db", 0.0)) if runtime_ctx.runtime_config.outro_clip else 0.0,
-        bgm_fade_in_default=BGM_FADE_IN_DEFAULT,
-        bgm_fade_out_default=BGM_FADE_OUT_DEFAULT,
+        bgm_fade_in_default=1.5 if story else BGM_FADE_IN_DEFAULT,
+        bgm_fade_out_default=2.5 if story else BGM_FADE_OUT_DEFAULT,
         post_fx_preset=post_fx_preset,
         loudness_profile=loudness_profile,
         output_channels=output_channels,
@@ -143,8 +151,21 @@ def run_render_job(
     )
     tts_started_at = perf_counter()
     generated_duration = _GeneratedWavDurationTracker(paths.wav_dir, len(segments))
+    device = ""
+    if tts_provider == "vieneu" and vieneu_mode == "standard":
+        device = resolve_vieneu_runtime_device(vieneu_device)
 
-    def report_tts_progress(completed: int, total: int) -> None:
+    def report_tts_progress(completed: int, total: int, chunks: int = 0, chunk_total: int = 0) -> None:
+        runtime = device.upper()
+        if device == "cuda":
+            try:
+                import torch
+
+                props = torch.cuda.get_device_properties(torch.cuda.current_device())
+                used = torch.cuda.memory_allocated() / 2**30
+                runtime += f" · {props.name} · VRAM PyTorch {used:.2f}/{props.total_memory / 2**30:.1f} GiB"
+            except Exception:
+                logger.debug("GPU telemetry unavailable", exc_info=True)
         emit_event(
             event_sink,
             "render.phase.progress",
@@ -152,12 +173,15 @@ def run_render_job(
             completed=completed,
             total=total,
             unit="segments",
-            percent=int(completed * 100 / max(1, total)) if total else 100,
+            chunks=chunks,
+            chunk_total=chunk_total,
+            percent=int(chunks * 100 / chunk_total) if chunk_total else int(completed * 100 / max(1, total)),
             actual_audio_seconds=round(generated_duration.refresh(), 3),
+            runtime=runtime,
         )
 
     render_tts_segments(
-        segments,
+        spoken_segments(segments, getattr(runtime_ctx, "profile_dir", None), abbr_map),
         TtsRenderConfig(
             wav_dir=paths.wav_dir,
             voice_map_vi=voice_maps.voice_map_vi,
@@ -178,6 +202,7 @@ def run_render_job(
             vieneu_render_max_batch_size_run=vieneu_render_max_batch_size_run,
             ffmpeg_exe=ffmpeg_exe,
             event_sink=event_sink,
+            chunk_progress=report_tts_progress,
         ),
         progress_callback=report_tts_progress,
     )
@@ -202,22 +227,23 @@ def run_render_job(
         RenderPhaseStartedEvent(phase="mix", details={"out_file": paths.out_file, "bgm_dir": runtime_ctx.bgm_dir}),
     )
     mix_started_at = perf_counter()
+    mix_config = build_mix_config(
+        runtime_ctx=runtime_ctx,
+        post_fx_preset=post_fx_preset,
+        ffmpeg_exe=ffmpeg_exe,
+        ffprobe_exe=ffprobe_exe,
+        loudness_profile=loudness_profile,
+        output_channels=output_channels,
+        mp3_bitrate_kbps=mp3_bitrate_kbps,
+        quality_gate=quality_gate,
+        pacing_preset=pacing_preset,
+    )
     timeline, final_out_file = mix_audio_story(
         MixRequest(
             segments=segments,
             out_file=paths.out_file,
             bgm_dir=runtime_ctx.bgm_dir,
-            mix_config=build_mix_config(
-                runtime_ctx=runtime_ctx,
-                post_fx_preset=post_fx_preset,
-                ffmpeg_exe=ffmpeg_exe,
-                ffprobe_exe=ffprobe_exe,
-                loudness_profile=loudness_profile,
-                output_channels=output_channels,
-                mp3_bitrate_kbps=mp3_bitrate_kbps,
-                quality_gate=quality_gate,
-                pacing_preset=pacing_preset,
-            ),
+            mix_config=mix_config,
             audio_format=audio_format,
         ),
         progress_callback=lambda data: emit_event(event_sink, "render.phase.progress", phase="mix", **data),
@@ -267,6 +293,7 @@ def run_render_job(
         wav_dir=wav_dir,
         out_file=final_out_file,
         srt_path=paths.srt_path,
+        mix_coverage=getattr(mix_config, 'coverage', None),
         quality_report=(
             final_out_file.with_name(f"{final_out_file.stem}.audio_quality.json")
             if quality_gate

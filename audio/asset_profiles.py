@@ -112,6 +112,26 @@ def load_asset_profile_manifest(
     return profile_dir, manifest
 
 
+def preset_paths(root, profile, bgmdir, bgm_config, abbr_map):
+    """Translate legacy defaults only. Explicit user paths stay intact."""
+    from audio.paths import (
+        ASSETS_ROOT,
+        DEFAULT_ABBR_MAP,
+        DEFAULT_BGM_DIR,
+        DEMO_PROFILE_DIR,
+    )
+
+    folder = Path(root) / profile if profile else DEMO_PROFILE_DIR
+    if Path(bgmdir).resolve() in (ASSETS_ROOT / "bgm", DEFAULT_BGM_DIR):
+        bgmdir = str(folder / "bgm")
+    if bgm_config and Path(bgm_config).resolve() == ASSETS_ROOT / "bgm_config.json":
+        bgm_config = str(folder / "bgm_config.json")
+    if Path(abbr_map).resolve() in (ASSETS_ROOT / "abbreviation_map.json", DEFAULT_ABBR_MAP):
+        local = folder / "abbreviation_map.json"
+        abbr_map = str(local if local.is_file() else DEFAULT_ABBR_MAP)
+    return bgmdir, bgm_config, abbr_map
+
+
 def resolve_profile_path(profile_dir: Path, value: Any) -> Optional[Path]:
     if not isinstance(value, str):
         return None

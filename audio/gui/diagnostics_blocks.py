@@ -20,7 +20,7 @@ class DiagnosticsSection:
 def render_runtime_diagnostics_block(
     payload: Any,
     *,
-    label: str = "Runtime diagnostics",
+    label: str = "Chẩn đoán môi trường",
     caption: str = "This information helps verify the current runtime environment before deeper debugging.",
     expanded: bool = False,
     serializer: Callable[[Any], Any] | None = None,

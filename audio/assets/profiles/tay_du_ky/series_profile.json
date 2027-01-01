@@ -1,0 +1,10 @@
+{
+  "profile_id": "tay_du_ky",
+  "version": "1.1.0",
+  "series": "Tây Du Ký",
+  "language": "vi",
+  "style": "Kể chuyện cổ trang",
+  "conventions": [
+    "Chỉ phân vai khi có lời thoại trong nguyên tác."
+  ]
+}

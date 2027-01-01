@@ -18,9 +18,9 @@ def render_models_tab(_settings: dict) -> None:
     """Inventory and safely maintain Audio's local model store."""
     st.subheader("Mô hình")
     root = models_root(__file__)
-    st.caption(f"Kho model: {root}")
+    st.caption(f"Kho mô hình {root}")
     controls = st.columns([1.2, 1.0, 1.0])
-    include_cache = controls[0].checkbox("Bao gồm cache", value=False, key="audio_models_include_cache")
+    include_cache = controls[0].checkbox("Tính cả bộ nhớ đệm", value=False, key="audio_models_include_cache")
     max_depth = controls[1].number_input("Độ sâu", min_value=1, max_value=8, value=3, step=1, key="audio_models_depth")
     if controls[2].button("Làm mới", key="audio_models_refresh", width="stretch"):
         st.rerun()

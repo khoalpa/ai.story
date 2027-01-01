@@ -46,11 +46,11 @@ render_video_preview(settings, inputs=inputs, render_readiness=_render_image_rea
     }
     app.run()
     assert not app.exception
-    assert any("Slideshow image order" == heading.value for heading in app.subheader)
-    table = app.dataframe[0].value.set_index("input")
-    assert table.loc["Audio", "status"] == "ready"
-    assert table.loc["Video output", "status"] == "pending"
-    assert len(app.get("image")) >= 1
+    assert any("Thứ tự trình chiếu ảnh" == heading.value for heading in app.subheader)
+    table = app.dataframe[0].value.set_index("Hạng mục")
+    assert table.loc["Âm thanh", "Trạng thái"] == "Sẵn sàng"
+    assert table.loc["Video đầu ra", "Trạng thái"] == "Chờ tạo"
+    assert sum('class="ais-photo"' in h.proto.body for h in app.get("html")) >= 1
     readiness = app.dataframe[1].value
     expected = ["cover.png", "outro.png"] if endpoints else []
     assert readiness.loc[readiness["Hạng mục"] != "Độ phân giải", "Trạng thái"].tolist() == expected
@@ -74,10 +74,10 @@ render_video_preview({"mode": "slideshow"}, inputs=inputs, render_readiness=_ren
                                     "audio": None, "image_readiness": None, "errors": ["Audio is missing"]}
     app.run()
     assert not app.exception
-    assert any("No playable audio" in item.value for item in app.info)
+    assert any("Chưa có âm thanh để nghe thử" in item.value for item in app.info)
     assert any("Chưa thể render" in item.value for item in app.error)
     assert app.dataframe[1].value["Trạng thái"].tolist() == [
-        "Thiếu ảnh bìa. Dùng cảnh đầu tiên.", "Thiếu outro.png. Giữ cảnh cuối.",
+        "Thiếu ảnh mở đầu. Dùng cảnh đầu tiên.", "Thiếu outro.png. Giữ cảnh cuối.",
     ]
 
 
@@ -91,7 +91,7 @@ render_video_preview({"mode": "static"}, inputs=st.session_state.inputs,
     app.session_state["inputs"] = preview_inputs
     app.run()
     assert not app.exception
-    assert len(app.get("image")) == 1
+    assert sum('class="ais-photo"' in h.proto.body for h in app.get("html")) == 1
 
 
 def test_slideshow_preview_preserves_endpoint_timing(preview_inputs):
@@ -109,3 +109,16 @@ def test_invalid_preview_configuration_returns_readable_error(preview_inputs):
     segments, error = _build_test_slideshow_segments(preview_inputs, {"slideshow_timeline_mode": "fixed", "duration_per_image": "invalid"})
     assert not segments
     assert "invalid" in error
+
+
+def test_video_custom_outro_replaces_default(preview_inputs, tmp_path):
+    custom = tmp_path / "end.png"
+    custom.write_bytes((Path(preview_inputs["scenes_dir"]) / "outro.png").read_bytes())
+    inputs = dict(preview_inputs, audio=None, outro=custom)
+    settings = {"slideshow_timeline_mode": "fixed", "duration_per_image": 20}
+    segments, error = _build_test_slideshow_segments(inputs, settings)
+    assert error is None
+    assert [s.image.name for s in segments] == ["cover.png", "opening.png", "end.png"]
+    segments, error = _build_test_slideshow_segments(inputs, dict(settings, outro_last=False))
+    assert error is None
+    assert [s.image.name for s in segments] == ["cover.png", "opening.png"]

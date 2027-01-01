@@ -452,7 +452,7 @@ def render_audio_delivery(data: Mapping[str, Any], directory: Path) -> None:
             measurements = summary["measurements"]
             if measurements:
                 chart_rows = [{"Segment": index + 1, "LUFS": item.get("integrated_lufs")} for index, item in enumerate(measurements)]
-                st.subheader("Loudness theo segment")
+                st.subheader("Âm lượng từng đoạn")
                 st.line_chart(chart_rows, x="Segment", y="LUFS")
                 median = _object(quality.get("segments")).get("median_lufs")
                 st.caption(f"{len(measurements):,} segment · Median {median if median is not None else '—'} LUFS")

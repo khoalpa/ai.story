@@ -491,7 +491,7 @@ def render_story_workspace(*, embedded: bool = False) -> None:
 
     if not embedded:
         st.set_page_config(page_title="Story", page_icon=":material/menu_book:", layout="wide")
-    st.header("Story")
+    st.header("Truyện")
     st.caption("Đọc story.json theo vùng truyện và tra cứu nhanh dàn ý, nhân vật, giọng đọc, môi trường.")
     st.html(
         """<style>

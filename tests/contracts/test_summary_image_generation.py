@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -9,7 +10,7 @@ from PIL import Image
 from studio.summary_image_generation import render_summary_package
 from studio.summary_image_provider import GeneratedImage, ImageGenerationRequest
 from studio.summary_media import REVIEW_CHECKS
-from studio.summary_stages import build_summary_stage1, build_summary_stage2
+from studio.summary_package import build_summary_package
 from tests.contracts.test_summary_projection import summary_fixture
 
 
@@ -35,7 +36,7 @@ class FakeProvider:
 
 
 def test_renderer_generates_media_and_review_draft(tmp_path: Path) -> None:
-    stage1 = build_summary_stage1(summary_fixture(), tmp_path / "stage1.zip")
+    stage1 = build_summary_package(summary_fixture(), tmp_path / "stage1.zip", stage=1)
     provider = FakeProvider()
 
     result = render_summary_package(
@@ -56,7 +57,7 @@ def test_renderer_generates_media_and_review_draft(tmp_path: Path) -> None:
 
 
 def test_renderer_retries_tool_failure(tmp_path: Path) -> None:
-    stage1 = build_summary_stage1(summary_fixture(), tmp_path / "stage1.zip")
+    stage1 = build_summary_package(summary_fixture(), tmp_path / "stage1.zip", stage=1)
     provider = FakeProvider(fail_first=True)
 
     result = render_summary_package(
@@ -75,7 +76,7 @@ def test_renderer_retries_tool_failure(tmp_path: Path) -> None:
 
 
 def test_portrait_uses_inherited_landscape_reference(tmp_path: Path) -> None:
-    stage1 = build_summary_stage1(summary_fixture(), tmp_path / "stage1.zip")
+    stage1 = build_summary_package(summary_fixture(), tmp_path / "stage1.zip", stage=1)
     landscape_root = tmp_path / "landscape-render"
     landscape = render_summary_package(
         stage1, landscape_root, FakeProvider(), orientation="landscape"
@@ -89,8 +90,11 @@ def test_portrait_uses_inherited_landscape_reference(tmp_path: Path) -> None:
             {"asset_id": asset_id, "checks": {name: "PASS" for name in REVIEW_CHECKS}}
         ],
     }
-    stage2 = build_summary_stage2(
-        stage1, tmp_path / "stage2.zip", landscape_root, approval
+    stage2 = build_summary_package(
+        summary_fixture(), tmp_path / "stage2.zip", stage=2,
+        parent_package_sha256=hashlib.sha256(stage1.read_bytes()).hexdigest(),
+        media={"landscape/scene_0001.png": (landscape_root / "landscape/scene_0001.png").read_bytes()},
+        media_review=approval,
     )
     provider = FakeProvider()
     portrait_root = tmp_path / "portrait-render"

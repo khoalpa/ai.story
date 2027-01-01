@@ -1,6 +1,24 @@
 # Vận hành và kiểm thử ai.story
 
-Phạm vi áp dụng là mã nguồn Studio 0.2.0 trong workspace ngày 17/11/2026, gồm Story, Summary, Audio, Video và ba wheel độc lập. Các lệnh PowerShell dưới đây chạy từ thư mục gốc repository. Phiên bản prompt và phiên bản payload được theo dõi riêng.
+Phạm vi áp dụng là mã nguồn Studio 0.2.3, gồm Story, Summary, Audio, Video và ba wheel độc lập. Các lệnh PowerShell dưới đây chạy từ thư mục gốc repository. Phiên bản prompt và phiên bản payload được theo dõi riêng.
+
+### Kiểm tra bản 0.2.3
+
+- Dùng Story 1.1.1 và Summary 1.1.7. Giữ các prompt Summary 1.1.1–1.1.6 để đọc gói cũ. Không đổi số phiên bản trực tiếp trong gói.
+- Gói xuất từ `ai-summary-build` dùng `summary_manifest.json`. Gói theo giai đoạn dùng `package.json` và `manifest.json`. Kiểm tra mã thoát của `ai-story-audit` trước khi chuyển bước.
+- Chạy `python -m pytest -q`, `ruff check .` và `python scripts/release_smoke.py`. Ghi nhận riêng các ca thiếu ZIP tham chiếu. Script giữ lại wheel cũ trong `dist`, nên chọn đúng tệp `ai_studio-0.2.3-py3-none-any.whl` khi cài.
+
+### Kiểm tra dựng thử từ gói SUMMARY 1.1.7
+
+Dùng môi trường đã cài VieNeu, mô hình cục bộ, FFmpeg và FFprobe. Lệnh sau đọc hai câu thoại đầu và hai ảnh mỗi tỷ lệ từ ZIP Stage 3 hoàn chỉnh. Tệp tạm được dọn sau khi kiểm tra. Thời gian đo bao gồm khởi động tiến trình và nạp mô hình.
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+$sample = Get-ChildItem samples -Directory | Where-Object { $_.Name.StartsWith("[TDK-01]") } | Select-Object -First 1
+python -m scripts.summary_render_smoke (Join-Path $sample.FullName "package.zip") tay_du_ky
+```
+
+Chạy thêm `python scripts/verify_prompt_release.py`, `mypy` và `python scripts/check_reference_samples.py --registered --require-tracked`. Git cần theo dõi dữ liệu mẫu đã đăng ký để CI dùng được khi tải kho mới.
 
 ## 1. Kiến trúc và điểm bàn giao
 

@@ -45,7 +45,12 @@ from video.render_static import make_static_video
 from video.result_manifest import write_result_manifest
 from video.run_history import append_run_history, write_run_log
 from video.runtime_tools import format_runtime_diagnostics
-from video.scene_timeline import build_story_scene_timeline, has_scene_plan_inputs, resolve_slideshow_timeline_mode
+from video.scene_timeline import (
+    build_story_scene_timeline,
+    discover_scene_inputs,
+    has_scene_plan_inputs,
+    resolve_slideshow_timeline_mode,
+)
 from video.slideshow_concat import (
     append_outro_segment,
     build_slideshow_segments,
@@ -154,6 +159,7 @@ class RenderVideoRequest:
     environment_overlay_fade: float = 0.6
     environment_allow_lens_effects: bool = True
     environment_global_film_grain: float = 0.0
+    outro: Optional[Path] = None
 
 
 @contextlib.contextmanager
@@ -304,6 +310,8 @@ def request_from_args(args: Any) -> tuple[RenderVideoRequest, Optional[Path], di
     visual_plan_path = Path(args.visual_plan) if getattr(args, "visual_plan", None) else None
     cover_first = bool(getattr(args, "cover_first", True))
     if getattr(args, "mode", None) == "slideshow":
+        if audio_bundle is not None:
+            story_json_path, visual_plan_path = discover_scene_inputs(audio_path, story_json_path, visual_plan_path)
         resolved_cover = resolve_slideshow_cover(
             resolved_cover,
             resolved_scenes_dir,
@@ -378,7 +386,7 @@ def _execute_render_request_unlocked(
         else request.cover
     )
     effective_outro = (
-        resolve_slideshow_outro(request.scenes_dir, outro_last=request.outro_last)
+        resolve_slideshow_outro(request.scenes_dir, outro_last=request.outro_last, outro=request.outro)
         if request.mode == "slideshow"
         else None
     )
@@ -393,7 +401,7 @@ def _execute_render_request_unlocked(
                     cover=effective_cover,
                     scenes_dir=request.scenes_dir,
                     cover_first=request.cover_first,
-                    outro_last=request.outro_last,
+                    outro_last=request.outro_last, outro=request.outro,
                     visual_plan_json=request.visual_plan_json if has_scene_plan_inputs(
                         request.story_json, request.visual_plan_json
                     ) else None,
@@ -462,7 +470,7 @@ def _execute_render_request_unlocked(
                             cover=request.cover,
                             cover_first=request.cover_first,
                             cover_duration=request.cover_duration,
-                            outro_last=request.outro_last,
+                            outro_last=request.outro_last, outro=request.outro,
                             outro_duration=request.outro_duration,
                             duration_per_image=request.duration_per_image,
                             subtitle=render_subtitle,
@@ -529,8 +537,9 @@ def _execute_render_request_unlocked(
                                     for image in ordered_images
                                     if image.resolve(strict=False) != effective_cover_resolved
                                 ]
-                            if effective_outro is not None and effective_outro.is_file():
-                                effective_outro_resolved = effective_outro.resolve(strict=False)
+                            selected_outro = request.outro or effective_outro
+                            if selected_outro is not None and selected_outro.is_file():
+                                effective_outro_resolved = selected_outro.resolve(strict=False)
                                 ordered_images = [
                                     image
                                     for image in ordered_images
@@ -629,9 +638,11 @@ def _execute_render_request_unlocked(
                 )
             result["history_file"] = str(history_path)
             result["log_file"] = str(log_path)
-        except Exception:
+        except Exception as exc:
             if primary_error is None:
-                raise
+                if status != "ok" or not isinstance(exc, OSError):
+                    raise
+                result["history_warning"] = f"Không thể lưu nhật ký dựng video: {exc}"
             logger.exception("Unable to persist video render log/history")
         result["status"] = status
         result["elapsed_seconds"] = str(elapsed_seconds)

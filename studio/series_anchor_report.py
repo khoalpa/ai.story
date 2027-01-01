@@ -274,8 +274,8 @@ def _render_continuity(report: Mapping[str, Any]) -> None:
     clues = _items(continuity.get("clue_ledger"))
     consequences = _items(continuity.get("unresolved_consequences"))
     cols = st.columns(4)
-    cols[0].metric("Revision", continuity.get("revision", "—"))
-    cols[1].metric("Knowledge states", len(_items(continuity.get("knowledge_states"))))
+    cols[0].metric("Phiên bản", continuity.get("revision", "—"))
+    cols[1].metric("Trạng thái hiểu biết", len(_items(continuity.get("knowledge_states"))))
     cols[2].metric("Quan hệ", len(_items(continuity.get("relationship_states"))))
     cols[3].metric("Tài sản lặp lại", len(_items(continuity.get("recurring_assets"))))
     st.caption(str(continuity.get("timeline_cursor") or "Chưa có mốc thời gian hiện tại."))
@@ -344,7 +344,7 @@ def _render_next_episode(report: Mapping[str, Any]) -> None:
 def _render_history(report: Mapping[str, Any]) -> None:
     import streamlit as st
 
-    st.subheader("Episode ledger")
+    st.subheader("Sổ theo dõi các tập")
     st.dataframe(
         [{
             "Tập": item.get("episode_number", "—"),
@@ -357,7 +357,7 @@ def _render_history(report: Mapping[str, Any]) -> None:
         hide_index=True,
         width="stretch",
     )
-    st.subheader("Canon change log")
+    st.subheader("Lịch sử thay đổi nội dung chuẩn")
     st.dataframe(
         [{
             "Revision": item.get("revision", "—"),
@@ -422,7 +422,7 @@ def render_series_anchor_workspace(*, embedded: bool = False) -> None:
 
     if not embedded:
         st.set_page_config(page_title="Series Anchor", page_icon=":material/hub:", layout="wide")
-    st.header("Series Anchor")
+    st.header("Dữ liệu xuyên suốt bộ truyện")
     st.caption("Đọc series_anchor.json theo hướng ưu tiên canon, continuity và yêu cầu cho tập tiếp theo.")
     st.html(
         """<style>

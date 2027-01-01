@@ -43,6 +43,7 @@ class ReferenceDataset:
     description: str = ""
     enabled: bool = True
     project_directory: str | None = None
+    package_type: str = "STORY"
 
     @property
     def label(self) -> str:
@@ -290,6 +291,7 @@ def _parse_dataset(entry: Mapping[str, Any], root: Path) -> ReferenceDataset:
         tags=tuple(raw_tags), description=str(manifest.get("description") or ""),
         enabled=bool(entry.get("enabled", manifest.get("enabled", True))),
         project_directory=project_directory,
+        package_type=manifest.get("package_type", "STORY"),
     )
 
 
@@ -495,7 +497,24 @@ def load_dataset_package(dataset: ReferenceDataset, stage: str) -> tuple[dict[st
         members = read_archive(raw)
     except (zipfile.BadZipFile, RuntimeError) as exc:
         raise ValueError(f"ZIP mẫu không đọc được: {path}: {exc}") from exc
-    result = inspect_members(members, archive=True)
+    if dataset.package_type == "SUMMARY":
+        from studio.unified_package import inspect_unified
+
+        package, errors = inspect_unified(members, "SUMMARY")
+        if errors or package.get("prompt_version") != dataset.prompt_version:
+            raise ValueError(f"{path}: {errors or 'Summary prompt version mismatch'}")
+        manifest = json.loads(members["manifest.json"].decode("utf-8-sig"))
+        result = {
+            "manifest": manifest, "files": manifest["entries"],
+            "publish_status": "NOT_VERIFIED", "stage_gate_status": "NOT_VERIFIED",
+            "checks": [{"check": "canonical_package", "status": "PASS",
+                        "detail": "Summary structure and hashes verified"}],
+            "stage": f"STAGE{package['stage']}", "integrity_status": "PASS",
+            "compatibility": "NATIVE_CURRENT", "status": "NOT_VERIFIED",
+            "package_completion_status": package["status"],
+        }
+    else:
+        result = inspect_members(members, archive=True)
     if (
         result.get("integrity_status") != "PASS"
         or result.get("compatibility") != "NATIVE_CURRENT"

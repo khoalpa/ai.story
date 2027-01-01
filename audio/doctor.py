@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from typing import Sequence
 
-from audio.paths import ASSETS_ROOT
+from audio.paths import ASSETS_ROOT, DEFAULT_BGM_DIR
 from audio.runtime_binaries import get_ffmpeg_exe, get_ffprobe_exe
 from audio.runtime_checks import (
     collect_runtime_diagnostics,
@@ -12,7 +12,6 @@ from audio.runtime_checks import (
 )
 
 DEFAULT_PROFILE_ROOT = (ASSETS_ROOT / "profiles").resolve()
-DEFAULT_BGM_DIR = (ASSETS_ROOT / "bgm").resolve()
 DEFAULT_EXAMPLE = (Path(__file__).resolve().parent.parent / "examples" / "plain_script_smoke.txt").resolve()
 
 

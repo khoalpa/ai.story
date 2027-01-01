@@ -16,19 +16,22 @@ def test_overview_prioritizes_actions_and_collapses_technical_details() -> None:
 def test_audio_places_a_clear_summary_before_the_primary_action() -> None:
     source = Path("audio/gui/run_panel.py").read_text(encoding="utf-8")
     summary = source.index('st.markdown("#### Xác nhận trước khi render")')
-    action = source.index('st.button("Render audio"', summary)
+    action = source.index('st.button("Tạo âm thanh"', summary)
     assert summary < action
     assert 'disabled=not plain_text.strip()' in source[action:]
     assert 'st.button("Gửi sang Video"' in source
 
 
-def test_video_places_readiness_and_preview_before_render() -> None:
+def test_video_shows_readiness_before_render_and_preview_during_render() -> None:
     source = Path("video/gui/tabs.py").read_text(encoding="utf-8")
     run_tab = source.index("def render_run_tab(")
     checklist = source.index('st.markdown("#### Checklist trước khi render")', run_tab)
-    preview = source.index("preview_images = _render_preview_images(inputs)", checklist)
-    action = source.index('st.button("Render video"', preview)
-    assert checklist < preview < action
+    progress = source.index("st.progress(", checklist)
+    action = source.index('st.button("Dựng video"', progress)
+    preview = source.index("preview_images = _render_preview_images(inputs)", run_tab)
+    assert checklist < progress < action < preview
+    assert "Xem trước đầu vào" not in source[run_tab:action]
+    assert "image_preview(" not in source[run_tab:action]
     assert 'with st.expander("Xem lỗi cần xử lý"' in source[checklist:action]
 
 
@@ -54,8 +57,10 @@ def test_video_inputs_present_three_clear_steps() -> None:
     inputs = source.index("def render_inputs_tab(")
     run = source.index("def render_run_tab(", inputs)
     body = source[inputs:run]
-    for heading in ("1. Nguồn âm thanh", "2. Hình ảnh", "3. Đầu ra"):
-        assert heading in body
+    position = 0
+    for panel, heading in zip(("audio", "image", "video"), ("1. Âm thanh", "2. Hình ảnh", "3. Video")):
+        position = body.index(f"render_{panel}_panel(", position)
+        assert heading in Path(f"video/gui/{panel}_panel.py").read_text(encoding="utf-8")
 
 
 def test_package_migration_is_a_guided_summary_first_flow() -> None:

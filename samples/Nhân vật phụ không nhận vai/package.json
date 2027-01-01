@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "package_type": "STORY",
+  "contract_version": "1.0.0",
+  "stage": 3,
+  "status": "PARTIAL",
+  "profile": "STANDARD",
+  "scope": "MEDIA",
+  "parent_package_sha256": "76971a8da6142c9f9c1df421897259128aaf5210e4661510843f722e0e640281",
+  "created_at": "2026-12-27",
+  "reference_mode": "IMAGE_REFERENCE",
+  "limitations": [
+    "Original fictional work; novelty verified only against available historical catalog snapshots, not global exhaustive search.",
+    "No audio/video rendered; durations are text estimates.",
+    "ENHANCED verification profile applies to future media acceptance; native provider input binding and Stage2/3 semantic/rights/parity have not been verified.",
+    "FRONT rights are user-declared for specified PNGs, not independently legally verified.",
+    "STORY v1.1.2 AS112 visual-only Stage1 branch requested by user. Original story, canon, clothing types, and three verified FRONT PNGs retained; not a new episode or modified old parent.",
+    "ENHANCED là tuyến nghiệm thu ngoài canonical contract 1.0.0; provider-side reference binding chưa được chứng thực nên IMAGE_PROVENANCE strict NOT_CHECKED.",
+    "Các ảnh tạo bằng công cụ native, review trực tiếp trên PNG; quyền do người dùng khai báo theo asset SHA, không xác minh pháp lý độc lập.",
+    "Stage 2 không có ảnh Portrait, parity chưa áp dụng.",
+    "s11 và s12 là ảnh chỉnh sửa native có mục tiêu, IMPORT_REVIEW được người dùng chấp thuận theo tuyến ENHANCED; prompt Stage1 giữ nguyên nhưng lần chỉnh sửa không phải invocation prompt exact. Không chứng nhận canonical strict.",
+    "Kế thừa Stage 2 PARTIAL có ENHANCED_ACCEPTED_EXTERNAL và BASIC_ACCEPTED_EXTERNAL, cùng SHA-256; không phải COMPLETE_STRICT.",
+    "Provider-side reference binding chưa có chứng thực; giữ IMAGE_PROVENANCE strict NOT_CHECKED.",
+    "Landscape s11 và s12 được chỉnh sửa native có mục tiêu và người dùng phê duyệt IMPORT_REVIEW theo tuyến ngoài strict.",
+    "Portrait được tạo độc lập ban đầu và các ảnh sửa native có mục tiêu, không phải canonical exact-prompt invocation, dùng FRONT canonical; đối chiếu trực tiếp với Landscape; quyền theo tuyên bố người dùng, không xác minh pháp lý độc lập."
+  ]
+}

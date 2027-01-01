@@ -140,7 +140,7 @@ def classify_zone_from_comment(comment_text: str) -> Optional[str]:
 # CORE VALIDATION LOGIC
 ###############################################################################
 
-def validate_script(lines: List[str]) -> ValidationResult:
+def validate_script(lines: List[str], *, package_type: str = "STORY") -> ValidationResult:
     """
     Thực hiện toàn bộ logic validate script:
         - Kiểm tra tồn tại SCRIPT:
@@ -326,7 +326,7 @@ def validate_script(lines: List[str]) -> ValidationResult:
 
     # 4) Sau khi quét xong, kiểm tra zone
     for zone, found in stats.zones_found.items():
-        if not found:
+        if package_type != "SUMMARY" and not found:
             zone_label = {
                 "greeting": "LỜI CHÀO",
                 "opening": "MỞ TRUYỆN",

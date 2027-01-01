@@ -66,8 +66,26 @@ def load_project_narration(state: MutableMapping[str, Any], root: Path) -> dict:
 
     source = str((root / "narration.txt").resolve())
     cached = state.get("audio_project_narration")
+    folder = state.get("_selected_audio_folder") if state.get("_using_story_profile") else None
+    # Bind the cached projection to the small source files and selected voice map,
+    # without re-reading every scene image or clobbering manual edits.
+    fingerprint = hashlib.sha256()
+    for filename in ("package.json", "content.json", "narration.txt", "manifest.json"):
+        path = root / filename
+        if path.is_file():
+            fingerprint.update(filename.encode("utf-8") + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    if folder:
+        voice_map = Path(folder) / "character_voices.json"
+        if voice_map.is_file():
+            fingerprint.update(hashlib.sha256(voice_map.read_bytes()).digest())
+    signature = fingerprint.hexdigest()
     if state.get(CANONICAL_PROJECT_SOURCE_KEY) == source and cached:
-        return cached
+        if cached.get("preset_folder") == folder and cached.get("source_signature") == signature:
+            return cached
+        if any(state.get(key) not in (None, "", cached["plain_script"])
+               for key in (PLAIN_SCRIPT_TEXT_KEY, "plain_script_editor")):
+            return {**cached, "package_warnings": [*cached["package_warnings"],
+                    "Đã giữ bản sửa tay. Nạp lại dự án để cập nhật nguồn hoặc giọng theo preset."]}
     model = load_package_overview(root, include_documents=True)
     if not model["narration"].strip():
         raise ValueError("narration.txt cần có nội dung văn bản UTF-8.")
@@ -80,6 +98,38 @@ def load_project_narration(state: MutableMapping[str, Any], root: Path) -> dict:
             model["narration"], title, "NARRATOR", "VI", True
         ),
     }
+    metadata["preset_folder"] = folder
+    metadata["source_signature"] = signature
+    metadata["script_source"] = "narration.txt"
+    if metadata["package_type"] == "SUMMARY":
+        from audio.summary_script import (
+            canonical_summary_rows,
+            read_character_voices,
+            render_summary_rows,
+        )
+
+        content = model["content"]
+        if metadata.get("schema_version") == "1.1.0" and (
+                content.get("package_type") != "SUMMARY" or "script" not in content):
+            raise ValueError("SUMMARY v1.1.7 thiếu content.json/script hợp lệ")
+        rows = canonical_summary_rows(content, model["narration"])
+        if rows is not None:
+            profile_folder = Path(folder) if folder else None
+            voices = read_character_voices(str(profile_folder.parent), profile_folder.name) if profile_folder else {}
+            plain, warnings = render_summary_rows(rows, title, voices)
+            # Preserve the local engine's explicit-summary-speaker marker.
+            metadata["plain_script"] = "# SUMMARY_SPEAKERS\n" + plain
+            metadata["package_warnings"] = [*model["issues"], *warnings]
+            metadata["script_source"] = "content.json/script"
+        elif folder and "script" in content:
+            # Preserve the existing legacy preset path exactly for v1.1.6 and earlier.
+            from audio.profile_story import summary_lines
+            from audio.raw_to_plain_script import build_min_header
+
+            lines, warnings = summary_lines(content, model["narration"], folder)
+            metadata["package_warnings"] = [*model["issues"], *warnings]
+            if lines:
+                metadata["plain_script"] = "# SUMMARY_SPEAKERS\n" + build_min_header(title) + lines
     state[PENDING_PLAIN_SCRIPT_KEY] = metadata["plain_script"]
     state[CANONICAL_PROJECT_SOURCE_KEY] = source
     state["audio_project_narration"] = metadata
@@ -93,8 +143,8 @@ def render_project_narration_caption(metadata: dict) -> None:
     for warning in metadata.get("package_warnings", []):
         st.warning(warning)
     st.caption(
-        f"{metadata['title']} · {metadata['package_type']} · Stage {metadata['stage']} "
-        f"· {metadata['status']} · Payload {metadata['prompt_version']} · narration.txt"
+        f"{metadata['title']} · {metadata['package_type']} · Giai đoạn {metadata['stage']} "
+        f"· {metadata['status']} · Phiên bản {metadata['prompt_version']} · {metadata.get('script_source', 'narration.txt')}"
     )
 
 
@@ -146,6 +196,17 @@ def _issue_rows(issues: list[LineIssue]) -> list[dict[str, object]]:
     ]
 
 
+def script_package_type(state: MutableMapping[str, Any], root: Path, text: str) -> str:
+    # Uploaded or manually replaced scripts must not inherit a cached summary.
+    metadata = state.get("audio_project_narration") or {}
+    if (metadata.get("package_type") == "SUMMARY"
+            and state.get(CANONICAL_PROJECT_SOURCE_KEY) == str((root / "narration.txt").resolve())
+            and (root / "package.json").is_file()
+            and text.strip() == metadata["plain_script"].strip()):
+        return "SUMMARY"
+    return "STORY"
+
+
 def render_workspace_tab() -> None:
     root = Path(str(st.session_state.get(PROJECT_DIRECTORY_KEY) or "output")).expanduser()
     unified = (root / "package.json").is_file()
@@ -158,21 +219,24 @@ def render_workspace_tab() -> None:
         render_project_narration_caption(metadata)
     _apply_pending_plain_script()
 
-    tab_plain, tab_canonical, tab_raw = st.tabs(["Plain Script", "Canonical JSON", "Raw Text"])
+    tab_plain, tab_canonical, tab_raw = st.tabs(["Kịch bản văn bản", "JSON chuẩn", "Văn bản gốc"])
 
     with tab_plain:
         _sync_editor_state(PLAIN_SCRIPT_TEXT_KEY, "plain_script_editor")
-        uploaded_plain = st.file_uploader("Upload plain script (.txt)", type=["txt"], key="plain_script_upload")
+        uploaded_plain = st.file_uploader("Tải kịch bản văn bản lên (.txt)", type=["txt"], key="plain_script_upload")
         _load_uploaded_text(uploaded_plain, PLAIN_SCRIPT_TEXT_KEY, "plain_script_editor")
 
         st.text_area(
-            "Plain script",
+            "Kịch bản văn bản",
             height=460,
             key="plain_script_editor",
         )
         session = audio_session()
         session.plain_script_text = st.session_state.get("plain_script_editor", "") or ""
-        validation = validate_script(session.plain_script_text.splitlines())
+        validation = validate_script(
+            session.plain_script_text.splitlines(),
+            package_type=script_package_type(st.session_state, root, session.plain_script_text),
+        )
 
         if not session.plain_script_text.strip():
             st.info("Chưa có kịch bản. Hãy nạp story.json hoặc nhập Plain script để bắt đầu.")
@@ -183,7 +247,7 @@ def render_workspace_tab() -> None:
             )
             st.dataframe(_issue_rows(validation.errors), width="stretch", hide_index=True)
         elif session.plain_script_text.strip():
-            st.success("Syntax check passed. This script can be sent to the Run panel.")
+            st.success("Cú pháp hợp lệ. Bạn có thể chuyển kịch bản sang mục Kết xuất.")
 
         if validation.warnings:
             with st.expander(f"Warnings ({len(validation.warnings)})"):
@@ -192,21 +256,21 @@ def render_workspace_tab() -> None:
         cols = st.columns(2)
         with cols[0]:
             if st.button(
-                "Use this plain script",
+                "Dùng kịch bản này",
                 width="stretch",
                 disabled=not validation.ok,
-                help="Fix the syntax errors shown above before continuing." if not validation.ok else None,
+                help="Hãy sửa các lỗi cú pháp ở trên trước khi tiếp tục." if not validation.ok else None,
             ):
                 session = audio_session()
                 selected_text = session.plain_script_text
                 session.last_plain_script = selected_text
                 session.run_plain_text = selected_text
                 st.session_state["pending_run_plain_text"] = selected_text
-                st.success("Updated the Run panel.")
+                st.success("Đã cập nhật mục Kết xuất.")
                 st.rerun()
         with cols[1]:
             st.download_button(
-                "Download plain script",
+                "Tải kịch bản văn bản",
                 data=audio_session().plain_script_text.encode("utf-8"),
                 file_name="script.txt",
                 mime="text/plain",
@@ -263,7 +327,7 @@ def render_workspace_tab() -> None:
         # Keep draft text separate from Streamlit's disposable widget state.
         st.session_state["canonical_editor"] = st.session_state.get("canonical_json_text", "") or ""
         st.text_area(
-            "Canonical JSON",
+            "JSON chuẩn",
             height=460,
             key="canonical_editor",
             on_change=_save_canonical_widget,
@@ -276,15 +340,15 @@ def render_workspace_tab() -> None:
 
         canonical_actions = st.columns(2)
         with canonical_actions[0]:
-            if st.button("Convert canonical -> plain", width="stretch"):
+            if st.button("Chuyển JSON chuẩn thành kịch bản", width="stretch"):
                 try:
                     plain_text = convert_canonical_to_plain_text(st.session_state.get("canonical_json_text", "") or "")
                 except Exception as exc:
                     render_user_message(
                         UserMessage(
                             level="error",
-                            title="Could not convert canonical to plain script",
-                            body="The current canonical JSON is invalid or missing required fields.",
+                            title="Không chuyển được JSON chuẩn thành kịch bản",
+                            body="JSON hiện tại không hợp lệ hoặc thiếu trường bắt buộc.",
                             technical_details=str(exc),
                         ),
                         show_details=True,
@@ -293,15 +357,15 @@ def render_workspace_tab() -> None:
                     st.session_state[PENDING_PLAIN_SCRIPT_KEY] = plain_text
                     st.rerun()
         with canonical_actions[1]:
-            if st.button("Convert canonical -> raw", width="stretch"):
+            if st.button("Chuyển JSON chuẩn thành văn bản gốc", width="stretch"):
                 try:
                     raw_text = convert_canonical_to_raw_text(st.session_state.get("canonical_json_text", "") or "")
                 except Exception as exc:
                     render_user_message(
                         UserMessage(
                             level="error",
-                            title="Could not convert canonical to raw text",
-                            body="The current canonical JSON is invalid or missing required fields.",
+                            title="Không chuyển được JSON chuẩn thành văn bản gốc",
+                            body="JSON hiện tại không hợp lệ hoặc thiếu trường bắt buộc.",
                             technical_details=str(exc),
                         ),
                         show_details=True,
@@ -313,24 +377,24 @@ def render_workspace_tab() -> None:
 
     with tab_raw:
         _sync_editor_state("raw_text", "raw_editor")
-        uploaded_raw = st.file_uploader("Upload raw text", type=["txt", "md"], key="raw_upload")
+        uploaded_raw = st.file_uploader("Tải văn bản gốc lên", type=["txt", "md"], key="raw_upload")
         _load_uploaded_text(uploaded_raw, "raw_text", "raw_editor")
 
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             default_raw_title = st.session_state.get("raw_title") or st.session_state.get("workspace_title", "")
-            raw_title = st.text_input("Title", key="raw_title", value=default_raw_title)
+            raw_title = st.text_input("Tiêu đề", key="raw_title", value=default_raw_title)
         with c2:
-            raw_default_voice = st.selectbox("Default voice tag", ["NARRATOR", "FEMALE", "MALE"])
+            raw_default_voice = st.selectbox("Thẻ giọng đọc mặc định", ["NARRATOR", "FEMALE", "MALE"])
         with c3:
-            raw_default_lang = st.selectbox("Default language tag", ["VI", "EN"])
+            raw_default_lang = st.selectbox("Thẻ ngôn ngữ mặc định", ["VI", "EN"])
         with c4:
-            include_header = st.checkbox("Include header", value=True)
+            include_header = st.checkbox("Thêm phần đầu", value=True)
 
-        st.text_area("Raw text", height=430, key="raw_editor")
+        st.text_area("Văn bản gốc", height=430, key="raw_editor")
         st.session_state["raw_text"] = st.session_state.get("raw_editor", "") or ""
 
-        if st.button("Convert raw -> plain", width="stretch"):
+        if st.button("Chuyển văn bản gốc thành kịch bản", width="stretch"):
             plain_text = convert_raw_to_plain_text(
                 st.session_state.get("raw_text", "") or "",
                 title=raw_title,

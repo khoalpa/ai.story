@@ -41,9 +41,13 @@ for package in ("audio", "video", "studio"):
 prompts_dir = prefix / "share" / "ai-story" / "prompts"
 story = load_prompt_contract()
 summary = load_summary_prompt_contract(current_summary_prompt_path())
-assert {path.resolve() for path in prompts_dir.rglob("*.txt")} == {
-    story.path.resolve(), summary.path.resolve(),
-}
+installed = {path.resolve() for path in prompts_dir.rglob("*.txt")}
+expected = {(prompts_dir / name).resolve() for name in sys.argv[2:]}
+assert installed == expected, installed ^ expected
+assert {story.path.resolve(), summary.path.resolve()} <= installed
+for name in sys.argv[2:]:
+    if name.startswith("summary_prompt_v"):
+        load_summary_prompt_contract(prompts_dir / name)
 assert values(config())
 for launcher in ("audio.gui_entry", "video.gui_entry", "studio.gui_entry"):
     app = AppTest.from_string(f"from {launcher} import main\nmain()\n", default_timeout=60)
@@ -111,7 +115,9 @@ def main() -> int:
         clean_env.pop("PYTHONPATH", None)
         clean_env.pop("AI_STUDIO_PROMPT_FILE", None)
         clean_env.pop("AI_STUDIO_PROMPTS_DIR", None)
-        run([str(integration_python), "-c", INTEGRATED_GUI_PROBE, sysconfig.get_path("purelib")],
+        prompt_names = sorted(path.name for kind in ("story", "summary")
+                              for path in (ROOT / "prompts").glob(f"{kind}_prompt_v*.txt"))
+        run([str(integration_python), "-c", INTEGRATED_GUI_PROBE, sysconfig.get_path("purelib"), *prompt_names],
             cwd=temp, env=clean_env)
         print("Integrated Studio wheel set OK")
         print("Installed Audio, Video and Studio launchers, themes and bundled prompt OK")

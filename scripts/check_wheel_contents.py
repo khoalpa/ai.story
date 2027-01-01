@@ -8,6 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_MEMBERS = [
+    *(path.relative_to(ROOT).as_posix()
+      for preset in ("demo", "tay_du_ky")
+      for path in sorted((ROOT / "audio/assets/profiles" / preset).rglob("*"))
+      if path.suffix in {".json", ".mp3"}),
     'audio/__init__.py',
     'video/__init__.py',
     'studio/__init__.py',
@@ -16,10 +20,10 @@ REQUIRED_MEMBERS = [
     'studio/gui_entry.py',
     'studio/video_prompt_projection.py',
     'studio/video_prompt_adapters/registry.py',
-    'audio/assets/abbreviation_map.json',
-    'audio/assets/bgm_config.json',
-    'audio/assets/bgm/bgm_lofi.mp3',
-    'audio/assets/bgm/zone_opening.mp3',
+    'audio/assets/profiles/demo/abbreviation_map.json',
+    'audio/assets/profiles/demo/bgm_config.json',
+    'audio/assets/profiles/demo/bgm/bgm_lofi.mp3',
+    'audio/assets/profiles/demo/bgm/zone_opening.mp3',
 ]
 
 

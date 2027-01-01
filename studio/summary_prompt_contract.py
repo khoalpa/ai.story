@@ -33,11 +33,11 @@ def _available_summary_prompt_paths(directory: Path) -> list[Path]:
     ), key=lambda path: (summary_prompt_version(path), path.name))
 
 
-CURRENT_SUMMARY_PROMPT_VERSION = (1, 1, 1)
+CURRENT_SUMMARY_PROMPT_VERSION = (1, 1, 7)
 CURRENT_SUMMARY_PROMPT_FILENAME = (
     f"summary_prompt_v{'.'.join(map(str, CURRENT_SUMMARY_PROMPT_VERSION))}.txt"
 )
-SUPPORTED_SUMMARY_PROMPT_VERSIONS = (CURRENT_SUMMARY_PROMPT_VERSION,)
+SUPPORTED_SUMMARY_PROMPT_VERSIONS = tuple((1, 1, patch) for patch in range(1, 8))
 SUPPORTED_SUMMARY_PROMPT_FILENAMES = tuple(
     f"summary_prompt_v{'.'.join(map(str, version))}.txt"
     for version in SUPPORTED_SUMMARY_PROMPT_VERSIONS

@@ -83,8 +83,17 @@ def load_summary_members(path: Path) -> dict[str, bytes]:
 
 def is_summary_package(path: Path) -> bool:
     try:
-        raw = (path / "package.json").read_bytes() if path.is_dir() else read_archive(path)["package.json"]
-        return strict_json_bytes(raw).get("package_type") == "SUMMARY"
+        if path.is_dir():
+            if not (path / "package.json").is_file():
+                return (path / "summary_manifest.json").is_file() or (path / "summary.json").is_file()
+            raw = (path / "package.json").read_bytes()
+        else:
+            members = read_archive(path)
+            if "package.json" not in members:
+                return "summary_manifest.json" in members or "summary.json" in members
+            raw = members["package.json"]
+        package = strict_json_bytes(raw)
+        return isinstance(package, dict) and package.get("package_type") == "SUMMARY"
     except (OSError, ValueError, KeyError):
         return False
 

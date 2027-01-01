@@ -310,7 +310,7 @@ def render_package_quality_workspace(*, embedded: bool = False) -> None:
 
     if not embedded:
         st.set_page_config(page_title="Quality Report", page_icon=":material/fact_check:", layout="wide")
-    st.header("Quality Report")
+    st.header("Báo cáo chất lượng")
     st.caption("Đọc báo cáo package_quality_report.json theo hướng ưu tiên quyết định và vấn đề cần xử lý.")
     st.html(
         """<style>

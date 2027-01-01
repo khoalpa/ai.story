@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "video_file": "D:\\project\\ai.story\\samples\\Nhân vật phụ không nhận vai\\video_landscape.mp4",
+  "loudness_profile": "narration",
+  "audio_preflight": {
+    "normalized": false,
+    "input": {
+      "input_i": -16.0,
+      "input_tp": -1.5,
+      "input_lra": 2.4,
+      "input_thresh": -26.4,
+      "target_offset": 0.07
+    },
+    "source_quality_report": "D:\\project\\ai.story\\samples\\Nhân vật phụ không nhận vai\\story.audio_quality.json",
+    "source_quality_passed": true
+  },
+  "target": {
+    "integrated_lufs": -16.0,
+    "true_peak_dbtp": -1.5
+  },
+  "measured": {
+    "integrated_lufs": -16.54,
+    "true_peak_dbtp": -1.8,
+    "loudness_range_lu": 2.4
+  },
+  "duration": {
+    "container_seconds": 2319.25,
+    "video_seconds": 2319.25,
+    "audio_seconds": 2319.232,
+    "delta_seconds": 0.018000000000029104,
+    "video_start_seconds": 0.0,
+    "audio_start_seconds": 0.0,
+    "start_delta_seconds": 0.0
+  },
+  "video_stream": {
+    "index": 0,
+    "codec_name": "h264",
+    "profile": "High",
+    "codec_type": "video",
+    "width": 3840,
+    "height": 2160,
+    "sample_aspect_ratio": "1:1",
+    "display_aspect_ratio": "16:9",
+    "pix_fmt": "yuv420p",
+    "level": 51,
+    "color_range": "tv",
+    "color_space": "bt709",
+    "color_transfer": "bt709",
+    "color_primaries": "bt709",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "start_time": "0.000000",
+    "duration": "2319.250000",
+    "bit_rate": "7855606"
+  },
+  "audio_stream": {
+    "index": 1,
+    "codec_name": "aac",
+    "profile": "LC",
+    "codec_type": "audio",
+    "sample_rate": "48000",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "r_frame_rate": "0/0",
+    "avg_frame_rate": "0/0",
+    "start_time": "0.000000",
+    "duration": "2319.232000",
+    "bit_rate": "192562"
+  },
+  "subtitle": {
+    "present": true,
+    "timing_ok": true,
+    "line_length_ok": false,
+    "max_end_seconds": 2310.266,
+    "long_lines": [
+      "Xin chào các bạn. Hôm nay, chúng ta bắt đầu một series mang tên Nhân vật phụ không nhận vai. Bạn đã bao giờ tự hỏi, nếu một người được sinh ra chỉ để trở thành vật cản trên đường đến hạnh phúc của người khác, liệu người ấy có quyền bước ra khỏi câu chuyện không? Lâm An Nhiên từng nghĩ điều tuyệt vời nhất đời mình là được một người đàn ông yêu thương. Cho đến đêm cô phát hiện, mọi lựa chọn của mình dường như đã được viết sẵn trên giấy. Đây là tập một: Chữ ký bị bỏ trống.",
+      "Mười một giờ bốn mươi phút đêm. Trên tầng hai mươi ba của một tòa nhà văn phòng, Lâm An Nhiên đứng trước cửa kính, nhìn thành phố như nhìn một tấm vải đen rắc đầy kim tuyến. Cô vừa hoàn tất cuộc kiểm tra cuối cùng cho bộ sưu tập Sắc Trời. Sáng mai, nó sẽ chính thức ra mắt. Sáu tháng qua, cô đã thương lượng với nhà cung cấp, tìm người sửa từng đường may lỗi và thức khuya cân lại ngân sách. Người có tên trên sân khấu ngày mai, tuy nhiên, lại là một người khác.",
+      "Em đừng giận. Minh Châu là gương mặt của thương hiệu. Cô ấy xuất hiện sẽ tốt cho truyền thông hơn.",
+      "Trịnh Khải, vị hôn phu của An Nhiên, đặt một cốc cà phê bên cạnh bàn phím cô. Anh có gương mặt đẹp, giọng nói đủ dịu dàng để khiến những yêu cầu vô lý nghe giống sự quan tâm. Anh định vuốt tóc cô, nhưng cô quay lại nhìn bảng tiến độ.",
+      "Em không cần lên sân khấu, Khải. Em cần biên bản nghiệm thu của lô khăn. Chúng ta nhận được quá nhiều mẫu lệch màu. Đừng đưa chữ ký của em vào hồ sơ khi em chưa kiểm.",
+      "Anh nói câu ấy như kết thúc một cuộc trò chuyện. Điện thoại rung. Anh liếc màn hình rồi đứng dậy, viện cớ còn cuộc họp. Trước khi đi, anh nhắc cô ngủ sớm. An Nhiên nhìn cốc cà phê nguội dần. Cô từng vui vì nghĩ mình được thấu hiểu. Gần đây, cô phát hiện mọi lời an ủi của anh đều có chung tác dụng: khiến cô ngừng đặt câu hỏi.",
+      "Cô thu dọn tài liệu. Một chiếc phong bì màu kem nằm giữa tập bảng màu và cuốn lịch để bàn. Không có tên người gửi. Bên trong là một cuốn sách bìa xanh đậm, dày bằng hai đốt ngón tay, không đề tên tác giả. Tựa sách in chìm: Trời xanh dành cho em.",
+      "An Nhiên nghĩ đây là tài liệu quảng cáo ai đó gửi nhầm. Cô mở trang đầu. Nữ chính của câu chuyện tên Tống Minh Châu, một nhà thiết kế trẻ xuất thân bình thường, dịu dàng, tài năng. Nam chính là Trịnh Khải, người thừa kế tập đoàn thời trang. Hai người gặp nhau trong một buổi trình diễn. Giữa họ có một trở ngại: vị hôn thê kiêu kỳ của Khải, Lâm An Nhiên.",
+      "Cô bật cười. Một trò đùa quá đắt tiền. Nhưng khi lật sang trang tiếp theo, tiếng cười biến mất. Trên giấy là câu nói Khải vừa nói lúc nãy, nguyên văn, kể cả hai tiếng ngày mai ở cuối. Tác giả còn miêu tả cốc cà phê để bên tay phải của vị hôn thê, chiếc nhẫn bạc trơn trên ngón giữa và một vết mực trên cổ tay áo trắng. An Nhiên kéo tay áo lên. Vết mực vẫn còn.",
+      "Cô đọc đến trang bốn mươi bảy. Bối cảnh là buổi ra mắt Sắc Trời vào ngày mai. An Nhiên được yêu cầu ký biên bản chấp thuận lô khăn chưa kiểm. Cô đồng ý vì sợ Khải buồn. Khi khách hàng phát hiện sản phẩm không đúng màu đã đặt, một email do chính cô gửi trước đó bị đưa lên mạng dưới dạng cắt ghép. Trong truyện, cô nổi giận với Minh Châu trước ống kính. Đoạn phim trở thành bằng chứng về tính đố kỵ. Khải bảo vệ Minh Châu. Còn cô phải chịu trách nhiệm cho khoản hàng tồn và những hợp đồng đã ký.",
+      "Trang kế tiếp ghi rằng An Nhiên, sau khi bị hủy hôn, tìm cách giành lại Khải. Vì thế, cô mất cả nguồn tiền cuối cùng. Tác giả dành một đoạn ngắn cho cảnh cô đứng bên ngoài lễ cưới của hai người, trong chiếc váy không còn vừa. Sau đó, tên cô biến mất.",
+      "An Nhiên dò từng dòng đến cuối. Một đời người được tóm gọn bằng câu: Cuối cùng, cô cũng hiểu rằng tình yêu không thể cưỡng cầu. Cô ngồi im, hai lòng bàn tay lạnh buốt. Điều làm cô đau nhất không phải việc Khải yêu một người khác. Đó là cách cuốn sách không hề tò mò sau khi mất tất cả, cô sẽ sống ra sao.",
+      "Đúng lúc ấy, màn hình máy tính hiện một thông báo. Khải gửi hồ sơ nghiệm thu, hẹn ký trước chín giờ sáng. Từng tên tệp giống như trang bốn mươi bảy. Cô lấy điện thoại chụp lại trang sách. Trong ảnh, những dòng chữ biến thành những vệt xám nhòe. Chỉ có tờ giấy thật giữ được nội dung. Cô thử chép tay. Chữ trên sổ của cô không biến mất. Cô gạch dưới một câu: An Nhiên ký vì không muốn Khải thất vọng.",
+      "Cô đóng cuốn sách, cất vào túi. Sau đó cô mở tin nhắn trả lời, lần đầu tiên trong nhiều năm không nghĩ trước xem người yêu sẽ cảm thấy thế nào.",
+      "Sáng hôm sau, An Nhiên tỉnh dậy trước tiếng chuông báo thức. Cô nằm nhìn vệt nắng trên tường cho tới khi nhận ra mình vẫn sống. Căn hộ cô thuê có hai phòng nhỏ, một ban công đủ đặt máy giặt và chiếc bàn gỗ cũ do mẹ để lại. Trong góc phòng là máy may, những cuộn vải mẫu và một chiếc thùng giấy đựng tất cả các bản rập cô từng thiết kế rồi bỏ dở.",
+      "Cô không sinh ra trong gia đình giàu có. Cha mẹ cô có một tiệm may áo dài nhỏ. Sau khi cha mất, mẹ đã bán tiệm để chữa bệnh và để lại cho con gái một khoản tiền tiết kiệm khiêm tốn. Lúc mới vào ngành thời trang, An Nhiên từng muốn tạo một thương hiệu riêng: đồ mặc đi làm phù hợp vóc dáng phụ nữ Việt Nam, bền, sửa được và không cần thay mới chỉ vì một đường khóa hỏng. Mỗi lần cô đem bản thiết kế cho Khải xem, anh đều nói ý tưởng đáng yêu, nhưng chưa phải lúc. Cô cần học thêm, cần nguồn lực, cần đi cùng anh trước.",
+      "Thế rồi hết tháng này sang tháng khác, cô sửa bảng dự toán cho thương hiệu của anh, giúp anh dẹp những khúc mắc với nhà xưởng, bỏ những cuối tuần của mình để giải quyết công việc mà không có quyền ký quyết định cuối. Khi đính hôn, cô tưởng cuối cùng những nỗ lực ấy đã trở thành một mái nhà chung. Cuốn sách lại gọi tất cả điều đó là sự bám víu.",
+      "An Nhiên mở ứng dụng ngân hàng, lập một bảng chi phí cho ba tháng tới. Tiền thuê, sinh hoạt, khoản giữ phòng, vật tư mẫu. Cô có đủ dự phòng để sống giản dị vài tháng, không đủ để thuê cửa hàng đẹp hay nhập cả kho hàng. Không có phép màu nào khiến cô trở nên giàu có trong một đêm. Cô cũng không muốn đặt tương lai lên một món đầu cơ. Cô mở thùng bản rập. Bản áo khoác đầu tiên còn có ghi chú của mẹ: khi người mặc giơ tay, nách không được kéo lên.",
+      "Cô chạm ngón tay lên nét chữ đã phai. Chẳng có ai trả lời. Nhưng lần đầu tiên, trong căn phòng còn nguyên những đồ đạc cũ, cô thấy mình không hoàn toàn trống tay.",
+      "Trước khi rời nhà, cô lại mở cuốn sách. Trang bốn mươi bảy không còn nguyên vẹn. Dòng chữ An Nhiên ký vì không muốn Khải thất vọng xuất hiện một vết trắng đúng vị trí chữ ký. Phần còn lại vẫn hiện. Một câu sau đó thay đổi: Khải sẽ tìm cách đưa hồ sơ tới tận tay cô trong buổi lễ. Cô hiểu cuốn sách không bất động. Nó đang tìm đường khác về cùng một kết cục."
+    ],
+    "auto_wrapped": true
+  },
+  "visual_samples": [
+    {
+      "reference": "cover.png",
+      "reference_sha256": "f75706c19eb4cdc4441a67542c80dbe6b43ed5672701a106b382e13e82a49dfb",
+      "timestamp_seconds": 4.5,
+      "ssim": 0.996015,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s01.png",
+      "reference_sha256": "f75706c19eb4cdc4441a67542c80dbe6b43ed5672701a106b382e13e82a49dfb",
+      "timestamp_seconds": 23.5365,
+      "ssim": 0.986195,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s02.png",
+      "reference_sha256": "349a01039d226d373c091f35ee4c9b779ca8d71b543329959b9926380b266c38",
+      "timestamp_seconds": 155.4175,
+      "ssim": 0.992378,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s03.png",
+      "reference_sha256": "f1aa57a0cb867e079349db12f101431237647047ee39fee8e182a9d2cb69de94",
+      "timestamp_seconds": 388.44399999999996,
+      "ssim": 0.994277,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s04.png",
+      "reference_sha256": "fb853a0546a64129cfa591c91f2350322e09c3120bff9ef52e10d3397d987dfe",
+      "timestamp_seconds": 608.435,
+      "ssim": 0.99611,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s05.png",
+      "reference_sha256": "65e4dde7fa8d68498770228fb1a96342d5372e869eee6f7abab57cf4ae842f1d",
+      "timestamp_seconds": 788.855,
+      "ssim": 0.984313,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s06.png",
+      "reference_sha256": "8d3e7b24f6d2533da43c18b1b9266ab6473d8833e37560d175a10043e27e2f3d",
+      "timestamp_seconds": 982.5715,
+      "ssim": 0.993037,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s07.png",
+      "reference_sha256": "0ec421e817ef7f7d76ab58087b4987ba135f23013a384d558753df98147c419e",
+      "timestamp_seconds": 1216.3825,
+      "ssim": 0.988402,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s08.png",
+      "reference_sha256": "d58b4e4f136be3b3cc73f127e41c4e3d18e576e7bcaf5e3d485a5653552ad452",
+      "timestamp_seconds": 1457.694,
+      "ssim": 0.992865,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s09.png",
+      "reference_sha256": "8a463dd80ebd320617158fb9609be2739effe2f23a9cf97858fc05e72d4a2769",
+      "timestamp_seconds": 1698.2714999999998,
+      "ssim": 0.989777,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s10.png",
+      "reference_sha256": "4c0e1c0bbb287f0ab52ce238b685283eb0b24ac6fbe348722012a17b68c6ea81",
+      "timestamp_seconds": 1922.675,
+      "ssim": 0.990472,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s11.png",
+      "reference_sha256": "2bfab006f7fe6f4d3b102bfa96de82493289c4237a09e228eb5af5df957b1921",
+      "timestamp_seconds": 2156.6949999999997,
+      "ssim": 0.992127,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "s12.png",
+      "reference_sha256": "ce9abc30201c9c23dde2956c3e754bf07536731d993b2b4d554c33b076584360",
+      "timestamp_seconds": 2296.0245,
+      "ssim": 0.990631,
+      "return_code": 0,
+      "error": ""
+    },
+    {
+      "reference": "outro.png",
+      "reference_sha256": "ce9abc30201c9c23dde2956c3e754bf07536731d993b2b4d554c33b076584360",
+      "timestamp_seconds": 2314.765979,
+      "ssim": 0.995812,
+      "return_code": 0,
+      "error": ""
+    }
+  ],
+  "black_segments": [],
+  "decode_errors": "",
+  "checks": {
+    "integrated_loudness": true,
+    "true_peak": true,
+    "av_duration_sync": true,
+    "resolution": true,
+    "square_pixels": true,
+    "frame_rate": true,
+    "video_codec": true,
+    "pixel_format": true,
+    "bt709_color": true,
+    "audio_codec": true,
+    "audio_sample_rate": true,
+    "audio_channels": true,
+    "faststart": true,
+    "non_negative_start": true,
+    "decode": true,
+    "black_frames": true,
+    "subtitle_timing": true,
+    "subtitle_line_length": true,
+    "visual_ssim": true
+  },
+  "passed": true
+}

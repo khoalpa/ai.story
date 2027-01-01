@@ -6,7 +6,6 @@ import pytest
 
 from studio.package_snapshot import plan_package_snapshot, publish_package_snapshot
 from studio.summary_workflow import summary_manifest_issues
-from studio.workflow_package import inspect_directory
 
 
 def test_legacy_story_snapshot_refuses_unsupported_source(tmp_path: Path) -> None:

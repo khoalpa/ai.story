@@ -13,8 +13,9 @@ from audio.adapters.tts_core import (
     resolve_vieneu_model_name,
 )
 from audio.asset_profile_utils import load_asset_profile_manifest
+from audio.asset_profiles import preset_paths
 from audio.bgm_config_schema import BgmConfigSchema, load_bgm_config_schema
-from audio.paths import ASSETS_ROOT, DEFAULT_BGM_DIR, PACKAGE_PROFILE_ROOT
+from audio.paths import DEFAULT_ABBR_MAP, DEFAULT_BGM_DIR, PACKAGE_PROFILE_ROOT
 from audio.profile_manifest_schema import (
     ProfileManifestSchema,
     load_profile_manifest_schema,
@@ -36,7 +37,7 @@ PROFILE_CONFIG_DEFAULTS: dict[str, Any] = {
     "bgm": None,
     "bgmdir": DEFAULT_BGM_DIR_STR,
     "bgm_config": None,
-    "abbr_map": str(ASSETS_ROOT / "abbreviation_map.json"),
+    "abbr_map": str(DEFAULT_ABBR_MAP),
     "tts_provider": DEFAULT_TTS_PROVIDER,
     "voice_narrator": DEFAULT_VOICE_NARRATOR,
     "voice_female": DEFAULT_VOICE_FEMALE,
@@ -144,6 +145,9 @@ class ProfileConfig:
         object.__setattr__(self, "bgmdir", _normalize_required_string(self.bgmdir, "bgmdir"))
         object.__setattr__(self, "bgm_config", _normalize_optional_string(self.bgm_config))
         object.__setattr__(self, "abbr_map", _normalize_required_string(self.abbr_map, "abbr_map"))
+        paths = preset_paths(self.profile_root, self.asset_profile, self.bgmdir, self.bgm_config, self.abbr_map)
+        for key, value in zip(("bgmdir", "bgm_config", "abbr_map"), paths):
+            object.__setattr__(self, key, value)
         object.__setattr__(self, "tts_provider", normalize_tts_provider(self.tts_provider))
         object.__setattr__(self, "voice_narrator", _normalize_required_string(self.voice_narrator, "voice_narrator"))
         object.__setattr__(self, "voice_female", _normalize_required_string(self.voice_female, "voice_female"))
@@ -250,28 +254,24 @@ class ProfileConfig:
             manifest_schema = load_profile_manifest_schema(manifest_path, expected_profile_id=self.asset_profile)
             bgm_config_path = manifest_schema.resolve_bgm_config_path(profile_dir)
             bgm_dir = manifest_schema.resolve_bgm_dir_path(profile_dir) or (profile_dir / "bgm")
-            if bgm_config_path is not None:
-                bgm_schema = load_bgm_config_schema(bgm_config_path)
-                bgm_dir = bgm_schema.resolve_base_dir(bgm_config_path)
-            if not bgm_dir.is_dir():
-                raise FileNotFoundError(f"Profile BGM directory does not exist: {bgm_dir}")
         else:
             bgm_dir = Path(self.bgmdir)
 
-        if self.bgm_config and profile_dir is not None:
+        if self.bgm_config:
             explicit = Path(self.bgm_config)
-            if not explicit.is_absolute() and not explicit.exists():
-                candidate = profile_dir / explicit
-                if candidate.exists():
-                    bgm_config_path = candidate.resolve()
-            elif explicit.exists():
-                bgm_config_path = explicit.resolve()
-            else:
-                bgm_config_path = explicit
+            if profile_dir and not explicit.is_absolute() and not explicit.exists():
+                explicit = profile_dir / explicit
+            bgm_config_path = explicit.resolve()
 
-        if bgm_config_path is not None and bgm_schema is None and bgm_config_path.is_file():
+        if bgm_config_path is not None and (profile_dir or bgm_config_path.is_file()):
             bgm_schema = load_bgm_config_schema(bgm_config_path)
             bgm_dir = bgm_schema.resolve_base_dir(bgm_config_path)
+
+        if profile_dir and Path(self.bgmdir).resolve() != profile_dir.resolve() / "bgm":
+            custom = Path(self.bgmdir)
+            bgm_dir = custom if custom.is_absolute() or custom.exists() else profile_dir / custom
+        if profile_dir and not bgm_dir.is_dir():
+            raise FileNotFoundError(f"Profile BGM directory does not exist: {bgm_dir}")
 
         return ResolvedProfileConfig(
             profile_dir=profile_dir,

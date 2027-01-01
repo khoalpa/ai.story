@@ -178,7 +178,7 @@ def test_intro_and_outro_cards_are_not_reported_as_story_zones(tmp_path: Path) -
     assert "outro_card" not in report.missing_zones
     assert [(asset.path.name, asset.role, asset.zone) for asset in report.assets] == [
         ("opening.png", "scene", "opening"),
-        ("outro.png", "outro card", None),
+        # The disabled end screen must not appear as a scene.
     ]
     assert not any("intro_card" in warning or "outro_card" in warning for warning in report.warnings)
 

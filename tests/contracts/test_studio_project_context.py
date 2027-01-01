@@ -40,6 +40,40 @@ def test_portrait_project_defaults_follow_current_video_aspect(tmp_path: Path) -
     assert defaults["video_output_input"].endswith("video_portrait.mp4")
 
 
+def test_audio_output_navigation(tmp_path: Path) -> None:
+    from streamlit.testing.v1 import AppTest
+
+    other = tmp_path / "[TDK-02] Tây Du Ký"
+    other.mkdir()
+    app = AppTest.from_string("""
+import streamlit as st
+from audio.gui.settings import _render_output_dir
+from studio.project_context import apply_project_directory
+if st.checkbox("Overview"):
+    apply_project_directory(st.session_state, st.session_state.target)
+else:
+    _render_output_dir(st.selectbox("Preset default", ["output", "alternate"]))
+""", default_timeout=30)
+    app.session_state.target = str(tmp_path)
+    assert app.run().text_input[0].value == "output"
+    app.checkbox[0].check().run()
+    app.checkbox[0].uncheck().run()
+    assert app.text_input[0].value == str(tmp_path)
+    app.text_input[0].input("custom").run()
+    app.selectbox[0].select("alternate").run()
+    app.checkbox[0].check().run()
+    app.checkbox[0].uncheck().run()
+    assert app.text_input[0].value == "custom"
+    app.button[0].click().run()
+    assert app.text_input[0].value == str(tmp_path)
+    app.text_input[0].input("custom").run()
+    app.session_state.target = str(other)
+    app.checkbox[0].check().run()
+    app.checkbox[0].uncheck().run()
+    assert app.text_input[0].value == str(other)
+    assert not app.exception
+
+
 def test_apply_project_directory_updates_state_atomically(tmp_path: Path) -> None:
     state: dict[str, object] = {"video_aspect": "9x16", "unrelated": "keep"}
     selected = apply_project_directory(state, tmp_path)
@@ -90,7 +124,7 @@ def test_story_directory_picker_is_separate_from_shared_project_root() -> None:
     assert "STORY_DIRECTORY_WIDGET_KEY" in picker
     assert "apply_project_directory" not in picker
 
-    workspace = Path("studio/story_studio.py").read_text(encoding="utf-8")
+    workspace = Path("studio/story_package_source.py").read_text(encoding="utf-8")
     assert 'key="story_choose_package_directory"' in workspace
     assert "on_click=choose_story_directory" in workspace
 

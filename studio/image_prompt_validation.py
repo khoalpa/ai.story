@@ -306,9 +306,9 @@ def render_image_prompt_plan(plan: Mapping[str, Any], *, root: Path | None = Non
     raw_assets = plan.get("assets")
     assets: list[Any] = raw_assets if isinstance(raw_assets, list) else []
     left, middle, right = st.columns(3)
-    left.metric("Asset", len(assets))
+    left.metric("Tài nguyên", len(assets))
     middle.metric("Nhân vật khóa", len(plan.get("character_locks", [])) if isinstance(plan.get("character_locks"), list) else 0)
-    right.metric("Mode", str(plan.get("image_mode") or "—"))
+    right.metric("Chế độ", str(plan.get("image_mode") or "—"))
     st.dataframe([
         {"ID": row.get("asset_id"), "Tệp": row.get("basename"), "Vai trò": row.get("role"),
          "Script": ", ".join(str(value) for value in row.get("source_script_ids", [])),

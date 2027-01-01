@@ -18,4 +18,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Streamlit must finish registering dialog fragments after a successful run.
+    exit_code = main()
+    if exit_code:
+        raise SystemExit(exit_code)

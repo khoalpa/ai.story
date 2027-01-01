@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
@@ -38,6 +38,9 @@ from audio.adapters.wav_analysis import (
 )
 from audio.logging_utils import finish_cli_progress, get_logger, render_cli_progress
 from audio.pipeline.segment_planner import Segment
+
+from .ffmpeg_progress import format_hms as format_hms
+from .ffmpeg_progress import run_ffmpeg_with_progress as run_ffmpeg_with_progress
 
 INTERMEDIATE_PCM_CODEC = "pcm_f32le"
 DEFAULT_OUTPUT_CHANNELS = 2
@@ -254,6 +257,10 @@ class FfmpegMixConfig:
     enable_bgm_ducking: bool = True
     quality_gate: bool = True
     pacing_preset: str = DEFAULT_PACING_PRESET
+    story_settings: dict | None = None
+    intro_clip_fades_ms: tuple[int, int] = (0, 0)
+    outro_clip_fades_ms: tuple[int, int] = (0, 0)
+    coverage: dict = field(default_factory=dict, init=False)
 
 
 def get_audio_duration_seconds(audio_path: Path, ffprobe_exe: str) -> Optional[float]:
@@ -304,6 +311,7 @@ def write_audio_quality_report(
     expected_channels: int,
     segment_files: Optional[list[Path]] = None,
     mix_segments: Optional[List[Segment]] = None,
+    coverage: Optional[dict] = None,
     bgm_ducking_enabled: bool = True,
     pacing_preset: str = DEFAULT_PACING_PRESET,
     boundary_measurements: Optional[list[dict]] = None,
@@ -402,6 +410,7 @@ def write_audio_quality_report(
             "measurements": segment_measurements,
         },
         "mix": {
+            **(coverage or {}),
             "bgm_ducking_enabled": bool(bgm_ducking_enabled),
             "maximum_bgm_gain_db": max(bgm_gains) if bgm_gains else None,
             "maximum_ambience_gain_db": max(ambience_gains) if ambience_gains else None,
@@ -438,90 +447,6 @@ def resolve_audio_clip_path(file_name: Optional[str], bgm_dir: Path, out_dir: Pa
         if cand_out.is_file():
             return cand_out.resolve()
     return None
-
-
-def _hhmmss_to_seconds(ts: str) -> float:
-    ts = ts.strip()
-    if not ts:
-        return 0.0
-    if "." in ts:
-        hms, frac = ts.split(".", 1)
-        frac_s = float("0." + "".join(ch for ch in frac if ch.isdigit()))
-    else:
-        hms, frac_s = ts, 0.0
-    parts = hms.split(":")
-    if len(parts) != 3:
-        return 0.0
-    h, m, s = parts
-    return int(h) * 3600 + int(m) * 60 + int(s) + frac_s
-
-
-def format_hms(seconds: float) -> str:
-    seconds = max(0.0, seconds)
-    h = int(seconds // 3600)
-    m = int((seconds % 3600) // 60)
-    s = int(seconds % 60)
-    return f"{h:d}:{m:02d}:{s:02d}" if h > 0 else f"{m:d}:{s:02d}"
-
-
-def run_ffmpeg_with_progress(cmd, total_seconds: float, label: str = "[FFMPEG]", progress_callback: Optional[Callable[[dict], None]] = None):
-    total_seconds = max(0.001, float(total_seconds))
-    is_tty = bool(getattr(sys.stdout, "isatty", lambda: False)())
-    proc = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
-        universal_newlines=True,
-    )
-    last_pct = -1
-    captured_tail = []
-    last_len = 0
-
-    def _render_progress_line(msg: str, endline: bool = False) -> None:
-        nonlocal last_len
-        rendered = render_cli_progress(label, msg) if is_tty else False
-        if not rendered:
-            if endline:
-                logger.info(msg)
-            return
-        last_len = len(msg)
-        if endline:
-            finish_cli_progress()
-            last_len = 0
-
-    for raw in proc.stdout:
-        line = (raw or "").strip()
-        if not line:
-            continue
-        captured_tail.append(line)
-        if len(captured_tail) > 50:
-            captured_tail.pop(0)
-        if "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        if k.strip() == "out_time":
-            out_sec = _hhmmss_to_seconds(v.strip())
-            pct = int(min(100.0, (out_sec / total_seconds) * 100.0))
-            if pct != last_pct:
-                _render_progress_line(f"{label} {pct:3d}% ({format_hms(out_sec)})", endline=False)
-                if progress_callback:
-                    progress_callback({"label": label, "seconds": out_sec, "total_seconds": total_seconds, "percent": pct})
-                last_pct = pct
-        elif k.strip() == "progress" and v.strip() == "end":
-            break
-
-    rc = proc.wait()
-    if rc != 0:
-        if is_tty:
-            _render_progress_line("", endline=True)
-        tail = "\n".join(captured_tail[-20:])
-        raise RuntimeError(f"ffmpeg error (rc={rc}). Last output:\n{tail}")
-    _render_progress_line(f"{label} 100% ({format_hms(total_seconds)})", endline=True)
-    if progress_callback:
-        progress_callback({"label": label, "seconds": total_seconds, "total_seconds": total_seconds, "percent": 100})
-
 
 
 def ffmpeg_mix_audio(
@@ -563,8 +488,19 @@ def ffmpeg_mix_audio(
         def prepare_clip_for_concat(src_path: Path, tag: str, gain_db: float) -> Path:
             prepared = temp_dir / f"{tag}.wav"
             cmd = [mix_config.ffmpeg_exe, "-y", "-i", str(src_path)]
-            if abs(float(gain_db)) >= 1e-9:
-                cmd.extend(["-filter:a", f"volume={float(gain_db)}dB"])
+            filters = [f"volume={float(gain_db)}dB"] if gain_db else []
+            fades = mix_config.intro_clip_fades_ms if tag == "intro_clip" else mix_config.outro_clip_fades_ms
+            if any(fades):
+                duration = get_audio_duration_seconds(src_path, mix_config.ffprobe_exe)
+                if not duration:
+                    raise ValueError(f"Cannot measure {tag}: {src_path}")
+                fade_in, fade_out = (min(duration, ms / 1000) for ms in fades)
+                if fade_in:
+                    filters.append(f"afade=t=in:st=0:d={fade_in:.6f}")
+                if fade_out:
+                    filters.append(f"afade=t=out:st={duration - fade_out:.6f}:d={fade_out:.6f}")
+            if filters:
+                cmd.extend(["-filter:a", ",".join(filters)])
             cmd.extend(["-ac", str(output_channels), "-ar", str(sample_rate), "-acodec", INTERMEDIATE_PCM_CODEC, str(prepared)])
             run_ff(cmd)
             return prepared
@@ -604,13 +540,16 @@ def ffmpeg_mix_audio(
             dur = get_audio_duration_seconds(piece, mix_config.ffprobe_exe) or 0.0
             return piece, dur, bool(seg.text.strip())
     
+        from audio.profile_story import Soundtrack
+        soundtrack = Soundtrack(mix_config.story_settings, bgm_dir)
+
         def bgm_context_key(seg: Segment) -> tuple:
             bgm_name = (seg.bgm or "").strip().lower()
             bgm_gain = float(seg.bgm_gain_db) if seg.bgm_gain_db is not None else -18.0
             ambience_name = (seg.ambience or "").strip().lower()
             ambience_gain = float(seg.ambience_gain_db) if seg.ambience_gain_db is not None else -24.0
             zone = (seg.zone or "").strip().lower()
-            return zone, bgm_name, round(bgm_gain, 4), ambience_name, round(ambience_gain, 4)
+            return ("" if soundtrack.settings else zone), bgm_name, round(bgm_gain, 4), ambience_name, round(ambience_gain, 4)
     
         def resolve_bgm_path(seg: Segment) -> Optional[Path]:
             raw = (seg.bgm or "").strip()
@@ -626,6 +565,11 @@ def ffmpeg_mix_audio(
             cand = bgm_dir / raw
             return cand if cand.is_file() else None
     
+        # Overlap only the two music streams. Voice and subtitle clocks stay continuous.
+        covered = {"bgm": 0.0, "ambience": 0.0}
+        previous_music = None
+        continuing_music = False
+
         def finalize_block(
             block_idx: int,
             piece_paths: List[Path],
@@ -654,11 +598,19 @@ def ffmpeg_mix_audio(
                 return dry_block, block_dur
             has_bgm = bool(block_bgm_path and block_bgm_path.is_file())
             has_ambience = bool(block_ambience_path and block_ambience_path.is_file())
+            if has_bgm:
+                covered["bgm"] += block_dur
+            if has_ambience:
+                covered["ambience"] += block_dur
             if not has_bgm and not has_ambience:
                 return dry_block, block_dur
             mixed_block = temp_dir / f"block_{block_idx:03d}_mixed.wav"
             fade_in = max(0.0, float(mix_config.bgm_fade_in_default))
             fade_out = max(0.0, min(float(mix_config.bgm_fade_out_default), block_dur))
+            overlap = min(block_dur, float((soundtrack.settings or {}).get("crossfade", 0)))
+            blend = bool(previous_music and has_bgm and overlap)
+            if continuing_music:
+                fade_out = 0.0
             fade_out_start = max(0.0, block_dur - fade_out)
             input_args = [mix_config.ffmpeg_exe, "-y", "-i", str(dry_block)]
             filter_parts = []
@@ -672,18 +624,32 @@ def ffmpeg_mix_audio(
             if has_bgm:
                 input_args.extend(["-stream_loop", "-1", "-i", str(block_bgm_path)])
                 bgm_chain = [f"volume={float(block_bgm_gain_db)}dB"]
-                if fade_in > 0:
+                if blend:
+                    old_path, old_gain, offset = previous_music
+                    input_args.extend(["-stream_loop", "-1", "-i", str(old_path)])
+                    filter_parts.append(
+                        f"[{input_idx + 1}:a]atrim=start={offset:.6f}:duration={overlap:.6f},"
+                        f"asetpts=PTS-STARTPTS,volume={old_gain}dB,afade=t=out:d={overlap:.6f}[old]"
+                    )
+                    filter_parts.append(
+                        f"[{input_idx}:a]volume={block_bgm_gain_db}dB,afade=t=in:d={overlap:.6f}[new]"
+                    )
+                    filter_parts.append("[new][old]amix=inputs=2:duration=first:normalize=0[blend]")
+                    input_idx += 1
+                    bgm_chain = ["anull"]
+                elif fade_in > 0:
                     bgm_chain.append(f"afade=t=in:st=0:d={fade_in:.3f}")
                 if fade_out > 0 and block_dur > 0:
                     bgm_chain.append(f"afade=t=out:st={fade_out_start:.3f}:d={fade_out:.3f}")
+                source = "[blend]" if blend else f"[{input_idx}:a]"
                 if duck_bgm:
-                    filter_parts.append(f"[{input_idx}:a]{','.join(bgm_chain)}[bgm_raw]")
+                    filter_parts.append(f"{source}{','.join(bgm_chain)}[bgm_raw]")
                     filter_parts.append(
                         "[bgm_raw][voice_sc]sidechaincompress="
                         "threshold=0.05:ratio=6:attack=20:release=400:makeup=1[bgm]"
                     )
                 else:
-                    filter_parts.append(f"[{input_idx}:a]{','.join(bgm_chain)}[bgm]")
+                    filter_parts.append(f"{source}{','.join(bgm_chain)}[bgm]")
                 mix_inputs.append("[bgm]")
                 input_idx += 1
             if has_ambience:
@@ -711,6 +677,7 @@ def ffmpeg_mix_audio(
         intro_clip_path = resolve_audio_clip_path(mix_config.intro_clip_file, bgm_dir, out_file.parent)
         outro_clip_path = resolve_audio_clip_path(mix_config.outro_clip_file, bgm_dir, out_file.parent)
     
+        intro_dur = outro_dur = 0.0
         if intro_clip_path:
             prepared_intro = prepare_clip_for_concat(intro_clip_path, "intro_clip", mix_config.intro_clip_gain_db)
             intro_dur = get_audio_duration_seconds(prepared_intro, mix_config.ffprobe_exe) or 0.0
@@ -766,6 +733,7 @@ def ffmpeg_mix_audio(
                 trailing_silence = 0.0
                 if has_text and pacing_preset != PACING_PRESET_OFF:
                     leading_silence, trailing_silence = measure_wav_edge_silence(piece_path)
+                soundtrack.apply(seg, piece_dur)
                 seg_key = bgm_context_key(seg)
                 if current_block_key is None:
                     block_idx += 1
@@ -775,7 +743,14 @@ def ffmpeg_mix_audio(
                     current_block_ambience_path = resolve_ambience_path(seg)
                     current_block_ambience_gain_db = float(seg.ambience_gain_db) if seg.ambience_gain_db is not None else -24.0
                 elif seg_key != current_block_key:
+                    continuing_music = bool(
+                        soundtrack.settings and soundtrack.settings.get("crossfade")
+                        and current_block_bgm_path and resolve_bgm_path(seg)
+                    )
+                    old_music = (current_block_bgm_path, current_block_bgm_gain_db, current_block_elapsed)
                     flush_current_block()
+                    previous_music = old_music if continuing_music else None
+                    continuing_music = False
                     current_block_key = seg_key
                     block_idx += 1
                     current_block_bgm_path = resolve_bgm_path(seg)
@@ -830,6 +805,11 @@ def ffmpeg_mix_audio(
                 f.write(x + "\n")
     
         total_seconds = current_time
+        mix_config.coverage = {
+            f"{name}_coverage_percent": round(100 * seconds / total_seconds, 2)
+            for name, seconds in covered.items() if total_seconds > 0
+        }
+        mix_config.coverage.update(intro_seconds=intro_dur, outro_seconds=outro_dur)
         pre_fx_wav = temp_dir / "story_pre_fx.wav"
         cmd_concat_final = [
             mix_config.ffmpeg_exe, "-y",
@@ -880,6 +860,7 @@ def ffmpeg_mix_audio(
                     if segment.text.strip()
                 ],
                 mix_segments=segments,
+                coverage=mix_config.coverage,
                 bgm_ducking_enabled=mix_config.enable_bgm_ducking,
                 pacing_preset=pacing_preset,
                 boundary_measurements=boundary_measurements,

@@ -54,7 +54,6 @@ def render_safe_exit() -> bool:
         )
         return True
 
-    st.sidebar.divider()
     if not bool(state.get(EXIT_PENDING_KEY)):
         st.sidebar.button(
             "Thoát ứng dụng",

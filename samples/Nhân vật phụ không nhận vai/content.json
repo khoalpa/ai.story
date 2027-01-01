@@ -1,0 +1,1418 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "package_type": "STORY",
+  "title": "Nhân vật phụ không nhận vai — Tập 1: Chữ ký bị bỏ trống",
+  "logline": "Nhận ra mình chỉ là nữ phụ chịu lỗi cho một câu chuyện tình định sẵn, An Nhiên từ chối chữ ký, hủy hôn và bắt đầu sự nghiệp độc lập; hai cuốn tiểu thuyết cho thấy việc cô thoát vai có thể ép một người khác gánh thay.",
+  "genre": "Ngôn tình nữ cường, xuyên sách, thương chiến, kỳ ảo tâm lý",
+  "audience": "ADULT_STANDARD",
+  "duration_target_minutes": 35,
+  "characters": [
+    {
+      "id": "an_nhien",
+      "name": "Lâm An Nhiên",
+      "role": "Nữ chính mới, 28 tuổi, chuyên viên kiểm soát dự án và nhà thiết kế độc lập. Muốn tự lập, phải bỏ thói quen xin phép người khác để được công nhận.",
+      "identity_lock": "Vietnamese woman age 28, oval face, defined cheekbones, brown almond eyes, small beauty mark under her left eye, straight dark shoulder-length center-parted hair, warm natural skin, ivory button-up blouse, dark teal high-waisted trousers, plain silver ring on right middle finger. Preserve facial identity from canonical PNG. Adult fashion-editorial styling: naturally feminine silhouette, balanced natural proportions unchanged from FRONT; refined fitted ivory button-up blouse in opaque soft silk-cotton, defined waist of the same dark teal high-waisted tailored trousers; relaxed collar only as consistent with the FRONT, modest professional coverage, poised confidence. No change of face, age, hair, body type, garment color, ring or accessory."
+    },
+    {
+      "id": "trinh_khai",
+      "name": "Trịnh Khải",
+      "role": "Nam chính nguyên tác, 32 tuổi, người điều hành dự án thời trang và vị hôn phu cũ; ưu tiên danh tiếng và mặc định An Nhiên sẽ nhượng bộ.",
+      "identity_lock": "Vietnamese man age 32, angular handsome clean-shaven face, dark eyes, thick eyebrows, neatly side-parted short black hair, navy suit, white open-collar shirt, no tie, steel watch, cool controlled expression. Preserve identity from canonical PNG."
+    },
+    {
+      "id": "minh_chau",
+      "name": "Tống Minh Châu",
+      "role": "Nữ chính nguyên tác, 26 tuổi, nhà thiết kế; có tài năng và biết trước một phần cốt truyện, muốn tránh gánh vai bị bỏ trống.",
+      "identity_lock": "Vietnamese woman age 26, softly rounded heart-shaped face, brown eyes, long chestnut-black softly waved side-parted hair, pearl stud earrings, pale sky-blue tailored blazer over ivory top. From event onward faint circular mark in left palm only where shown. Preserve identity from canonical PNG. Adult fashion-editorial styling: natural feminine silhouette and proportions unchanged from FRONT, elegant tailored pale sky-blue blazer with refined waist shaping over the same opaque ivory top and pearl studs; natural drape and poised composure, modest professional coverage. No change of face, age, hair, body type, wardrobe or mark."
+    }
+  ],
+  "story_beats": [
+    {
+      "beat_id": "b01",
+      "zone": "GREETING",
+      "summary": "Lời chào — An Nhiên stands before the city window holding a closed dark-blue novel, her silhouette reflected but face visible.",
+      "cause": "Giới thiệu nghịch lý người sống bị đặt vào vai nữ phụ.",
+      "consequence": "Đặt câu hỏi về quyền tự quyết."
+    },
+    {
+      "beat_id": "b02",
+      "zone": "OPENING",
+      "summary": "Cuốn sách ở trang bốn mươi bảy — At a solitary office desk, An Nhiên opens a mysterious dark-blue book and compares its page with a coffee cup and the ink stain on her cuff.",
+      "cause": "Cuốn sách dự báo thất bại và chữ ký ép buộc.",
+      "consequence": "An Nhiên gửi tin từ chối ký."
+    },
+    {
+      "beat_id": "b03",
+      "zone": "INTRODUCTION",
+      "summary": "Cái giá của một chỗ đứng — In her modest apartment, An Nhiên kneels beside an open cardboard box of old paper patterns, with a worn wooden sewing table and machine nearby.",
+      "cause": "Cô nhớ kỹ năng và dự định từng bỏ dở.",
+      "consequence": "Tự lập ngân sách và nguyên tắc chống lại kịch bản."
+    },
+    {
+      "beat_id": "b04",
+      "zone": "DEVELOPMENT",
+      "summary": "Cuộc gặp trước lễ ra mắt — Inside a private corporate meeting room, Khải faces An Nhiên across a table with a binder and unsigned acceptance form.",
+      "cause": "Khải muốn chữ ký của An Nhiên dù kiểm định chưa xong.",
+      "consequence": "Cô từ chối, gửi báo cáo đúng tình trạng."
+    },
+    {
+      "beat_id": "b05",
+      "zone": "DEVELOPMENT",
+      "summary": "Mẫu thử không nằm trong kế hoạch — An Nhiên sits at a street-cafe window looking at her phone beside a hand-drawn jacket pattern and a glass of water.",
+      "cause": "Cô chọn tiếp tục công việc có trách nhiệm và mở lối riêng.",
+      "consequence": "Xưởng đồng ý hẹn trao đổi mẫu nhỏ."
+    },
+    {
+      "beat_id": "b06",
+      "zone": "DEVELOPMENT",
+      "summary": "Một đoạn phim chưa được quay — At the fashion exhibition, Minh Châu holds a pale-blue silk scarf and An Nhiên speaks calmly while an unattended camera in the far background points toward the event zone.",
+      "cause": "Cuốn sách chờ một cảnh xô xát để bôi nhọ cô.",
+      "consequence": "Cô không tranh cãi trước ống kính; cảnh đã định không xảy ra."
+    },
+    {
+      "beat_id": "b07",
+      "zone": "DEVELOPMENT",
+      "summary": "Căn phòng thiếu một nhân chứng — An Nhiên points toward her laptop during a small conference; the incomplete printed message lies in a white envelope beside it. Khải and Minh Châu listen anxiously.",
+      "cause": "Bản thư bị cắt đặt trách nhiệm lên cô.",
+      "consequence": "Thư gốc chứng minh cảnh báo tồn tại; câu hỏi về nguồn bản chụp còn mở."
+    },
+    {
+      "beat_id": "b08",
+      "zone": "CLIMAX",
+      "summary": "Chữ ký bị bỏ trống — Close conference-room tableau, An Nhiên sets a pen down beside a blank signature line, Khải sits at head of meeting table and Minh Châu watches.",
+      "cause": "Áp lực trước khách hàng buộc cô lựa chọn giữa sự thật và bảo vệ Khải.",
+      "consequence": "Thông báo được sửa, chữ ký nhận lỗi sai bị bỏ trống."
+    },
+    {
+      "beat_id": "b09",
+      "zone": "FALLING",
+      "summary": "Không còn là người nhà — In an unfurnished model apartment with bridge view, An Nhiên puts an engagement ring box on a coffee table while Khải stands across from her.",
+      "cause": "Cô hiểu người yêu kỳ vọng mình gánh thiệt hại.",
+      "consequence": "Hủy hôn, giữ bàn giao công việc và chi phí đúng phạm vi."
+    },
+    {
+      "beat_id": "b10",
+      "zone": "ENDING",
+      "summary": "Một đơn hàng của riêng mình — In her modest home workshop three weeks later, An Nhiên looks at her phone with quiet joy beside a cream-gray jacket sample on a clothing rack and handwritten notebook.",
+      "cause": "Cô làm mẫu nhỏ, nhận góp ý và đặt đơn thử bằng năng lực của mình.",
+      "consequence": "Có đơn đặt thử đầu tiên; lợi nhuận chưa được xác nhận."
+    },
+    {
+      "beat_id": "b11",
+      "zone": "ENDING",
+      "summary": "Người biết trước câu chuyện — Two women sit facing each other at the small wooden worktable while the blue and white mysterious books lie open side by side. Rain streaks the window; Minh Châu shows a faint circular mark on her left palm.",
+      "cause": "Minh Châu cho biết cuốn sách của cô cũng dự báo biến cố và một vai trò bỏ trống.",
+      "consequence": "Cả hai chọn so sánh sự kiện thật; sách phát hiện hai người bất đồng với vai."
+    },
+    {
+      "beat_id": "b12",
+      "zone": "FAREWELL",
+      "summary": "Lời chào cuối tập — Symbolic closing image: the two women sit together at a desk with books and a new notebook, looking toward a rain-lit open window as if the next chapter is uncertain.",
+      "cause": "Hai người từ chối nhận vai thay nhau.",
+      "consequence": "Mở tuyến điều tra quy tắc thế giới và sự nghiệp độc lập cho tập hai."
+    }
+  ],
+  "script": [
+    {
+      "utterance_id": "u001",
+      "speaker": "Dẫn truyện",
+      "text": "Xin chào các bạn. Hôm nay, chúng ta bắt đầu một series mang tên Nhân vật phụ không nhận vai. Bạn đã bao giờ tự hỏi, nếu một người được sinh ra chỉ để trở thành vật cản trên đường đến hạnh phúc của người khác, liệu người ấy có quyền bước ra khỏi câu chuyện không? Lâm An Nhiên từng nghĩ điều tuyệt vời nhất đời mình là được một người đàn ông yêu thương. Cho đến đêm cô phát hiện, mọi lựa chọn của mình dường như đã được viết sẵn trên giấy. Đây là tập một: Chữ ký bị bỏ trống.",
+      "zone": "GREETING"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker": "Dẫn truyện",
+      "text": "Mười một giờ bốn mươi phút đêm. Trên tầng hai mươi ba của một tòa nhà văn phòng, Lâm An Nhiên đứng trước cửa kính, nhìn thành phố như nhìn một tấm vải đen rắc đầy kim tuyến. Cô vừa hoàn tất cuộc kiểm tra cuối cùng cho bộ sưu tập Sắc Trời. Sáng mai, nó sẽ chính thức ra mắt. Sáu tháng qua, cô đã thương lượng với nhà cung cấp, tìm người sửa từng đường may lỗi và thức khuya cân lại ngân sách. Người có tên trên sân khấu ngày mai, tuy nhiên, lại là một người khác.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker": "Khải",
+      "text": "Em đừng giận. Minh Châu là gương mặt của thương hiệu. Cô ấy xuất hiện sẽ tốt cho truyền thông hơn.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker": "Dẫn truyện",
+      "text": "Trịnh Khải, vị hôn phu của An Nhiên, đặt một cốc cà phê bên cạnh bàn phím cô. Anh có gương mặt đẹp, giọng nói đủ dịu dàng để khiến những yêu cầu vô lý nghe giống sự quan tâm. Anh định vuốt tóc cô, nhưng cô quay lại nhìn bảng tiến độ.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker": "An Nhiên",
+      "text": "Em không cần lên sân khấu, Khải. Em cần biên bản nghiệm thu của lô khăn. Chúng ta nhận được quá nhiều mẫu lệch màu. Đừng đưa chữ ký của em vào hồ sơ khi em chưa kiểm.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker": "Khải",
+      "text": "Anh biết em cẩn thận. Chỉ còn việc nhỏ thôi. Ngày mai sẽ ổn cả.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker": "Dẫn truyện",
+      "text": "Anh nói câu ấy như kết thúc một cuộc trò chuyện. Điện thoại rung. Anh liếc màn hình rồi đứng dậy, viện cớ còn cuộc họp. Trước khi đi, anh nhắc cô ngủ sớm. An Nhiên nhìn cốc cà phê nguội dần. Cô từng vui vì nghĩ mình được thấu hiểu. Gần đây, cô phát hiện mọi lời an ủi của anh đều có chung tác dụng: khiến cô ngừng đặt câu hỏi.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker": "Dẫn truyện",
+      "text": "Cô thu dọn tài liệu. Một chiếc phong bì màu kem nằm giữa tập bảng màu và cuốn lịch để bàn. Không có tên người gửi. Bên trong là một cuốn sách bìa xanh đậm, dày bằng hai đốt ngón tay, không đề tên tác giả. Tựa sách in chìm: Trời xanh dành cho em.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nghĩ đây là tài liệu quảng cáo ai đó gửi nhầm. Cô mở trang đầu. Nữ chính của câu chuyện tên Tống Minh Châu, một nhà thiết kế trẻ xuất thân bình thường, dịu dàng, tài năng. Nam chính là Trịnh Khải, người thừa kế tập đoàn thời trang. Hai người gặp nhau trong một buổi trình diễn. Giữa họ có một trở ngại: vị hôn thê kiêu kỳ của Khải, Lâm An Nhiên.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker": "Dẫn truyện",
+      "text": "Cô bật cười. Một trò đùa quá đắt tiền. Nhưng khi lật sang trang tiếp theo, tiếng cười biến mất. Trên giấy là câu nói Khải vừa nói lúc nãy, nguyên văn, kể cả hai tiếng ngày mai ở cuối. Tác giả còn miêu tả cốc cà phê để bên tay phải của vị hôn thê, chiếc nhẫn bạc trơn trên ngón giữa và một vết mực trên cổ tay áo trắng. An Nhiên kéo tay áo lên. Vết mực vẫn còn.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đọc đến trang bốn mươi bảy. Bối cảnh là buổi ra mắt Sắc Trời vào ngày mai. An Nhiên được yêu cầu ký biên bản chấp thuận lô khăn chưa kiểm. Cô đồng ý vì sợ Khải buồn. Khi khách hàng phát hiện sản phẩm không đúng màu đã đặt, một email do chính cô gửi trước đó bị đưa lên mạng dưới dạng cắt ghép. Trong truyện, cô nổi giận với Minh Châu trước ống kính. Đoạn phim trở thành bằng chứng về tính đố kỵ. Khải bảo vệ Minh Châu. Còn cô phải chịu trách nhiệm cho khoản hàng tồn và những hợp đồng đã ký.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker": "Dẫn truyện",
+      "text": "Trang kế tiếp ghi rằng An Nhiên, sau khi bị hủy hôn, tìm cách giành lại Khải. Vì thế, cô mất cả nguồn tiền cuối cùng. Tác giả dành một đoạn ngắn cho cảnh cô đứng bên ngoài lễ cưới của hai người, trong chiếc váy không còn vừa. Sau đó, tên cô biến mất.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên dò từng dòng đến cuối. Một đời người được tóm gọn bằng câu: Cuối cùng, cô cũng hiểu rằng tình yêu không thể cưỡng cầu. Cô ngồi im, hai lòng bàn tay lạnh buốt. Điều làm cô đau nhất không phải việc Khải yêu một người khác. Đó là cách cuốn sách không hề tò mò sau khi mất tất cả, cô sẽ sống ra sao.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker": "An Nhiên",
+      "text": "Nếu đây là truyện, tại sao mình phải diễn theo?",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker": "Dẫn truyện",
+      "text": "Đúng lúc ấy, màn hình máy tính hiện một thông báo. Khải gửi hồ sơ nghiệm thu, hẹn ký trước chín giờ sáng. Từng tên tệp giống như trang bốn mươi bảy. Cô lấy điện thoại chụp lại trang sách. Trong ảnh, những dòng chữ biến thành những vệt xám nhòe. Chỉ có tờ giấy thật giữ được nội dung. Cô thử chép tay. Chữ trên sổ của cô không biến mất. Cô gạch dưới một câu: An Nhiên ký vì không muốn Khải thất vọng.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đóng cuốn sách, cất vào túi. Sau đó cô mở tin nhắn trả lời, lần đầu tiên trong nhiều năm không nghĩ trước xem người yêu sẽ cảm thấy thế nào.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker": "An Nhiên",
+      "text": "Em chưa nghiệm thu. Em không ký.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker": "Dẫn truyện",
+      "text": "Một tiếng rất nhỏ vang lên từ chiếc túi, như tiếng sợi chỉ bị kéo đứt.",
+      "zone": "OPENING"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker": "Dẫn truyện",
+      "text": "Sáng hôm sau, An Nhiên tỉnh dậy trước tiếng chuông báo thức. Cô nằm nhìn vệt nắng trên tường cho tới khi nhận ra mình vẫn sống. Căn hộ cô thuê có hai phòng nhỏ, một ban công đủ đặt máy giặt và chiếc bàn gỗ cũ do mẹ để lại. Trong góc phòng là máy may, những cuộn vải mẫu và một chiếc thùng giấy đựng tất cả các bản rập cô từng thiết kế rồi bỏ dở.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker": "Dẫn truyện",
+      "text": "Cô không sinh ra trong gia đình giàu có. Cha mẹ cô có một tiệm may áo dài nhỏ. Sau khi cha mất, mẹ đã bán tiệm để chữa bệnh và để lại cho con gái một khoản tiền tiết kiệm khiêm tốn. Lúc mới vào ngành thời trang, An Nhiên từng muốn tạo một thương hiệu riêng: đồ mặc đi làm phù hợp vóc dáng phụ nữ Việt Nam, bền, sửa được và không cần thay mới chỉ vì một đường khóa hỏng. Mỗi lần cô đem bản thiết kế cho Khải xem, anh đều nói ý tưởng đáng yêu, nhưng chưa phải lúc. Cô cần học thêm, cần nguồn lực, cần đi cùng anh trước.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker": "Dẫn truyện",
+      "text": "Thế rồi hết tháng này sang tháng khác, cô sửa bảng dự toán cho thương hiệu của anh, giúp anh dẹp những khúc mắc với nhà xưởng, bỏ những cuối tuần của mình để giải quyết công việc mà không có quyền ký quyết định cuối. Khi đính hôn, cô tưởng cuối cùng những nỗ lực ấy đã trở thành một mái nhà chung. Cuốn sách lại gọi tất cả điều đó là sự bám víu.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên mở ứng dụng ngân hàng, lập một bảng chi phí cho ba tháng tới. Tiền thuê, sinh hoạt, khoản giữ phòng, vật tư mẫu. Cô có đủ dự phòng để sống giản dị vài tháng, không đủ để thuê cửa hàng đẹp hay nhập cả kho hàng. Không có phép màu nào khiến cô trở nên giàu có trong một đêm. Cô cũng không muốn đặt tương lai lên một món đầu cơ. Cô mở thùng bản rập. Bản áo khoác đầu tiên còn có ghi chú của mẹ: khi người mặc giơ tay, nách không được kéo lên.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker": "An Nhiên",
+      "text": "Mẹ ơi, con đã đi một vòng rất xa.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker": "Dẫn truyện",
+      "text": "Cô chạm ngón tay lên nét chữ đã phai. Chẳng có ai trả lời. Nhưng lần đầu tiên, trong căn phòng còn nguyên những đồ đạc cũ, cô thấy mình không hoàn toàn trống tay.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker": "Dẫn truyện",
+      "text": "Trước khi rời nhà, cô lại mở cuốn sách. Trang bốn mươi bảy không còn nguyên vẹn. Dòng chữ An Nhiên ký vì không muốn Khải thất vọng xuất hiện một vết trắng đúng vị trí chữ ký. Phần còn lại vẫn hiện. Một câu sau đó thay đổi: Khải sẽ tìm cách đưa hồ sơ tới tận tay cô trong buổi lễ. Cô hiểu cuốn sách không bất động. Nó đang tìm đường khác về cùng một kết cục.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên tự đặt ba nguyên tắc. Thứ nhất, chỉ coi thông tin trong sách là cảnh báo, không phải sự thật đã xảy ra. Thứ hai, giữ chứng từ về công việc và chỉ dùng những chứng từ cô có quyền lưu. Thứ ba, không trừng phạt ai vì một hành vi họ chưa làm. Cô ghi vào sổ tay rồi bỏ cuốn sách trong ngăn túi khóa kéo.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker": "Dẫn truyện",
+      "text": "Khi tới văn phòng, Minh Châu đang đứng trước gương thử chiếc áo khoác màu xanh nhạt. Cô có mái tóc dài uốn mềm, khuôn mặt sáng, đeo đôi khuyên tai ngọc trai nhỏ. Phải thừa nhận Minh Châu làm người ta dễ mến. Ở các buổi trình diễn, cô nhớ tên cả những nhân viên chạy việc. Một lần An Nhiên bị đau dạ dày, cô đã để phần bánh mì bên bàn.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker": "Minh Châu",
+      "text": "Chị Nhiên, tối qua anh Khải bảo chị không được khỏe. Hôm nay chị đừng làm quá sức nhé.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u029",
+      "speaker": "An Nhiên",
+      "text": "Cảm ơn em. Mẫu em đang mặc là mẫu số ba phải không? Cổ tay đẹp hơn bản trước rồi.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u030",
+      "speaker": "Minh Châu",
+      "text": "Vâng. Em sửa theo góp ý của chị đấy.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u031",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên gật đầu. Câu chuyện đã định hai người là đối thủ. Cô không định góp sức hoàn thành vai trò ấy. Cô kéo ghế, hỏi Minh Châu về lô khăn. Minh Châu thoáng khựng, nói rằng phía kho đã thông báo xử lý xong. An Nhiên đề nghị xem số lượng mẫu đã thay.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u032",
+      "speaker": "Minh Châu",
+      "text": "Em tưởng chuyện đó anh Khải đã trao đổi với chị rồi.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u033",
+      "speaker": "Dẫn truyện",
+      "text": "Những lời này bình thường đến mức không thể gọi là âm mưu. Nhưng An Nhiên nhận ra một khoảng trống trong cách công việc được giao: Minh Châu nghĩ cô đã duyệt, Khải nghĩ cô sẽ duyệt, kho đang chờ giấy có chữ ký. Chỉ duy nhất cô chưa đưa ra quyết định. Thế mà người khác đã vận hành như thể quyết định đó được đưa ra rồi.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u034",
+      "speaker": "An Nhiên",
+      "text": "Được. Vậy chị sẽ đề nghị họ gửi biên bản chính thức. Em đừng thông báo với truyền thông rằng toàn bộ sản phẩm đã sẵn sàng trước khi có kết luận.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u035",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu nhìn cô một lát rồi gật đầu. Khi bước ra ngoài, An Nhiên mới phát hiện đồng hồ đã gần chín giờ. Cô nhận được một cuộc gọi từ Khải. Anh muốn gặp riêng.",
+      "zone": "INTRODUCTION"
+    },
+    {
+      "utterance_id": "u036",
+      "speaker": "Dẫn truyện",
+      "text": "Phòng họp ở tầng hai mươi ba được đặt tên theo mùa. Khải chọn phòng Mùa Hạ vì nó nằm cuối hành lang, khuất khỏi khu chuẩn bị sự kiện. Anh đã thay bộ vest xanh than, bên cạnh là bản hồ sơ có kẹp giấy màu vàng. Anh kéo ghế cho cô.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u037",
+      "speaker": "Khải",
+      "text": "Anh nhận tin nhắn của em. Anh hiểu em khó tính vì muốn tốt cho dự án. Nhưng nếu em trì hoãn, cả buổi họp báo sẽ bị ảnh hưởng. Có những chuyện quản lý phải linh hoạt.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u038",
+      "speaker": "An Nhiên",
+      "text": "Ai có thẩm quyền quyết định xuất hàng nếu nghiệm thu chưa xong?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u039",
+      "speaker": "Khải",
+      "text": "Anh có.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u040",
+      "speaker": "An Nhiên",
+      "text": "Vậy anh ký quyết định xuất hàng. Em có thể cung cấp kết quả kiểm mẫu, chứ không xác nhận toàn bộ.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u041",
+      "speaker": "Dẫn truyện",
+      "text": "Anh cười, như thể cô vừa nói một điều trẻ con.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u042",
+      "speaker": "Khải",
+      "text": "Em đang là người phụ trách kiểm soát dự án. Chữ ký của em chứng minh quy trình đã hoàn thành. Anh không thể làm thay em.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u043",
+      "speaker": "An Nhiên",
+      "text": "Khi quy trình hoàn thành, em sẽ ký.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u044",
+      "speaker": "Dẫn truyện",
+      "text": "Anh tựa lưng ra sau. Nụ cười mỏng dần.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u045",
+      "speaker": "Khải",
+      "text": "Anh không nói chuyện với em như một nhân viên. Anh nói với em như người sắp cưới em. Em thật sự muốn ngày vui của chúng ta bị ảnh hưởng bởi vài chiếc khăn?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u046",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên đã nghe câu hỏi tương tự nhiều lần. Cô từng nhượng bộ vì sợ bị đánh giá là lạnh lùng. Lần này cô không trả lời ngay. Cô nhìn ngón tay anh đặt trên bìa hồ sơ, rồi nhìn chỗ ký dưới cùng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u047",
+      "speaker": "An Nhiên",
+      "text": "Hôn lễ của chúng ta không phải biện pháp đảm bảo chất lượng hàng hóa.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u048",
+      "speaker": "Dẫn truyện",
+      "text": "Khải sững người. Anh đứng dậy, bước tới cửa kính rồi quay lại. Anh nhắc đến căn hộ hai người đang định mua, những buổi gặp gia đình đã lên lịch. Cô hiểu anh chưa hề đe dọa, nhưng vô hình trung mọi thứ quý giá với cô đang được đặt ở một phía của cán cân. Phía còn lại chỉ là tên của cô trên một tờ giấy. Anh tin cô sẽ chọn như lần trước.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u049",
+      "speaker": "An Nhiên",
+      "text": "Em cần thấy lô hàng đã được cách ly và kiểm tra xong. Nếu không, hồ sơ này phải ghi rõ chưa nghiệm thu.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u050",
+      "speaker": "Dẫn truyện",
+      "text": "Khải hạ giọng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u051",
+      "speaker": "Khải",
+      "text": "Em làm anh thất vọng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u052",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên im lặng vài giây. Trong cổ họng cô có một cảm giác nghẹn rất quen thuộc. Cô hít thở, nhìn vào tập giấy và nhận ra cảm giác ấy không phải tín hiệu rằng mình đang sai. Nó chỉ là thói quen đau đớn mỗi khi làm anh không hài lòng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u053",
+      "speaker": "An Nhiên",
+      "text": "Em tiếc vì anh cảm thấy như vậy. Nhưng không ký.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u054",
+      "speaker": "Dẫn truyện",
+      "text": "Cô rời phòng, cầm theo bản ghi kết quả kiểm mẫu của chính mình. Qua cửa kính, cô thấy một đoàn nhân viên đang đẩy giá áo về phía hội trường. Mọi thứ tiếp tục trôi. Không có tia sét, không có tiếng chuông báo thua cuộc. Cô lấy cuốn sách ra. Một dòng mới xuất hiện ngay dưới vết trắng: Trong cơn bực tức, An Nhiên đem hồ sơ đi, quyết tâm phá hỏng buổi ra mắt.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u055",
+      "speaker": "An Nhiên",
+      "text": "Không. Tôi đem hồ sơ đi để báo cáo tình trạng thật.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u056",
+      "speaker": "Dẫn truyện",
+      "text": "Cô nói nhỏ như đang đối thoại với một người ngồi cạnh. Từ trong đường rãnh gáy sách, một mảnh giấy nhỏ rơi ra. Trên đó chỉ có một hình tròn rỗng. Mép giấy còn mới, không giống phần giấy của các trang khác. Cô cất nó vào phong bì mà không biết vì sao mình có cảm giác đã từng nhìn thấy biểu tượng ấy.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u057",
+      "speaker": "Dẫn truyện",
+      "text": "Trong thang máy, An Nhiên soạn thư cho bộ phận quản lý chất lượng, sao gửi người phụ trách sự kiện và Khải. Nội dung ngắn gọn: sáu mẫu đã được kiểm, ba mẫu không đạt màu đối chiếu, phần còn lại chưa được kiểm; không có căn cứ xác nhận toàn bộ lô đã đạt. Đề nghị giữ lô đó khỏi khu giao hàng và chỉ trưng bày các mẫu đạt.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u058",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đọc lại từng câu. Không mỉa mai Minh Châu, không phê phán Khải. Chỉ tình trạng, giới hạn và phương án. Cô nhấn gửi.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u059",
+      "speaker": "Dẫn truyện",
+      "text": "Lần này cuốn sách ở trong túi không phát ra tiếng động. Nhưng khi cô đi qua sảnh sáng rực, màn hình lớn đang chiếu hình ảnh Minh Châu cùng Khải. Hai người đẹp như một cặp đôi được chọn sẵn. Tấm kính phản chiếu An Nhiên chỉ là một bóng người áo trắng đứng bên lề.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u060",
+      "speaker": "Dẫn truyện",
+      "text": "Cô bước tiếp. Bóng người dịch chuyển ra khỏi khung màn hình.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u061",
+      "speaker": "Dẫn truyện",
+      "text": "Trong lúc nhân viên chuẩn bị sân khấu, An Nhiên nhận được phản hồi từ bộ phận chất lượng. Họ xác nhận sẽ giữ lại lô đang tranh chấp để kiểm lại. Cô không ăn mừng. Đó mới chỉ là một quyết định tạm thời, không phải bằng chứng rằng mọi người sẽ đứng về phía cô.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u062",
+      "speaker": "Dẫn truyện",
+      "text": "Còn bốn mươi phút trước giờ khai mạc. Cô xuống tầng trệt, ra quán cà phê nhìn sang phố. Trên điện thoại vẫn còn thư của một xưởng nhỏ từng hợp tác với cô, nói rằng họ có thể nhận một số lượng mẫu thử ít nếu bản rập sẵn và khách tự chịu chi phí vải. Cô đã lưu bức thư ấy từ ba tháng trước, dưới danh mục đọc sau.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u063",
+      "speaker": "Dẫn truyện",
+      "text": "Cô mở bản rập áo khoác của mình, đối chiếu kích thước và gửi lời hỏi về chi phí làm mẫu. Cô nói rõ đây là một dự án cá nhân, chưa đặt hàng, không dùng tên hoặc tài sản của công ty. Cô muốn làm hai mẫu theo kích thước khác nhau, thử độ bền đường may rồi mới xem khách hàng có thực sự cần không.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u064",
+      "speaker": "Dẫn truyện",
+      "text": "Chưa đầy năm phút, người phụ trách xưởng trả lời rằng có thể hẹn buổi chiều hôm sau. An Nhiên cảm ơn. Khi chuẩn bị cất điện thoại, cô nhận một thông báo khác: thư mời gặp nhà đầu tư bên lề sự kiện. Người nhận là Khải, Minh Châu và cô, nhưng ghi rõ cô phụ trách trình bày phần vận hành. Cô nhớ nội dung cuốn sách, trong đó nữ phụ chỉ được gọi khi có trục trặc.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u065",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đã định từ chối mọi thứ liên quan tới buổi lễ. Tuy nhiên, một phản ứng cực đoan cũng có thể đẩy cô về đúng khuôn mẫu trong truyện: bỏ việc giữa chừng, để sự cố dồn lên những nhân viên khác và biến mình thành kẻ vô trách nhiệm. Cô vẫn còn là người làm việc cho công ty, ít nhất cho đến khi hoàn tất việc bàn giao. Cô có trách nhiệm trình bày đúng dữ liệu mình quản lý, không phải bảo vệ bằng mọi giá lời hứa của người khác.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u066",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên gọi lại cho ban tổ chức, xin xác nhận thời điểm và danh sách tài liệu cần mang. Sau đó cô trở lại hội trường. Gần cửa, Minh Châu đang thử thẻ đeo có ghi chức danh. Khi thấy An Nhiên, cô tiến tới.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u067",
+      "speaker": "Minh Châu",
+      "text": "Chị vừa yêu cầu giữ lô khăn?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u068",
+      "speaker": "An Nhiên",
+      "text": "Đúng. Các mẫu đạt vẫn được dùng. Bộ phận chất lượng đang kiểm nốt lô còn lại.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u069",
+      "speaker": "Minh Châu",
+      "text": "Em sợ các khách đã đăng ký sẽ nghĩ bên em đổi ý. Chiều nay em còn phỏng vấn một tạp chí.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u070",
+      "speaker": "An Nhiên",
+      "text": "Em có thể nói số lượng giao hàng sẽ được xác nhận sau bước kiểm định. Điều đó không làm mất giá trị thiết kế của em.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u071",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu cúi mắt.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u072",
+      "speaker": "Minh Châu",
+      "text": "Chị luôn có cách nói đúng. Hồi mới vào đây, em cũng muốn được như chị.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u073",
+      "speaker": "An Nhiên",
+      "text": "Em không cần giống chị. Chỉ cần nói điều em biết chắc.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u074",
+      "speaker": "Dẫn truyện",
+      "text": "Một khoảng lặng lướt qua giữa hai người. Minh Châu có vẻ muốn nói thêm, nhưng tiếng gọi từ khu trang điểm vang lên. Cô quay đi. An Nhiên nhìn thấy trên lòng bàn tay của Minh Châu có một vết hằn hình tròn. Có thể đó chỉ là dấu của một chiếc nhẫn cô đã tháo. Cũng có thể không.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u075",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên không hỏi. Cô không muốn biến sự nghi ngờ thành phán quyết. Trước hết, cô cần giữ mình khỏi cơn lũ đang đến.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u076",
+      "speaker": "Dẫn truyện",
+      "text": "Lễ ra mắt bắt đầu bằng một vệt sáng xanh chạy dọc sân khấu. Khải xuất hiện, nói về hành trình đưa thời trang Việt Nam tới những khách hàng đòi hỏi cao hơn. Minh Châu kể về cảm hứng từ buổi chiều sau mưa. Các tràng vỗ tay nối tiếp nhau. An Nhiên đứng sau tấm rèm, thích thú nhận ra những chiếc áo khoác cuối cùng thực sự đẹp. Cô từng chỉnh lại tỷ lệ vai, đề nghị đổi lớp lót, nhưng vẻ rạng rỡ của Minh Châu trên sân khấu cũng là kết quả của nhiều tháng làm việc thật. Một câu chuyện công bằng không cần phủ nhận năng lực người khác để khẳng định công sức của mình.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u077",
+      "speaker": "Dẫn truyện",
+      "text": "Khách mời di chuyển tới khu trải nghiệm. An Nhiên hỗ trợ một nhân viên hướng dẫn cách tra mã màu. Cô nhận được kết quả kiểm bổ sung: lô khăn có nhiều sai lệch hơn dự kiến. Bộ phận chất lượng đề nghị dừng giao và chuẩn bị phương án hoàn tiền hoặc đổi hàng cho khách đã đặt. Cô chuyển dữ liệu vào báo cáo. Khi ngẩng lên, một người quay phim đang hướng ống kính về phía cô.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u078",
+      "speaker": "Dẫn truyện",
+      "text": "Trong túi, cuốn sách đột nhiên nặng như một cục đá. Cô rút nó ra sau tấm rèm. Trang bốn mươi tám hiện thêm dòng mới: Minh Châu tiến đến xin lỗi. An Nhiên, mất bình tĩnh trước mặt truyền thông, giật lấy chiếc khăn khỏi tay cô và ném xuống đất. Một đoạn video dài mười hai giây lập tức lan truyền.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u079",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên đóng sách. Cô nhìn quanh. Ống kính máy quay vẫn nhẫn nại bám theo khu trải nghiệm. Minh Châu đang cầm một chiếc khăn màu xanh, đi về phía cô.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u080",
+      "speaker": "Minh Châu",
+      "text": "Chị Nhiên, chị nghe em nói một chút được không? Em vừa mới biết lô hàng có vấn đề. Em thật sự xin lỗi nếu chị bị khó xử vì em.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u081",
+      "speaker": "Dẫn truyện",
+      "text": "Mấy người gần đó chậm bước. Người quay phim dịch sang một bên. An Nhiên biết chỉ cần nói một câu nặng lời, phần tiếp theo của câu chuyện sẽ dễ dàng tự dựng lên.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u082",
+      "speaker": "An Nhiên",
+      "text": "Em không cần xin lỗi chị vì điều em không trực tiếp quyết định. Việc kiểm sản phẩm đã có bộ phận phụ trách. Nếu có thông tin mới, chị sẽ báo cho mọi người cùng biết.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u083",
+      "speaker": "Minh Châu",
+      "text": "Em sợ chị nghĩ em cố lấy công sức của chị.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u084",
+      "speaker": "An Nhiên",
+      "text": "Chuyện ghi nhận đóng góp nên nói ở cuộc họp dự án. Chỗ này không thích hợp.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u085",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu cắn nhẹ môi. Có lẽ cô đang tổn thương thật. Cũng có lẽ cô biết trước người quay phim đang ở đâu. An Nhiên không thể biết chắc. Cô bước sang một bên, chỉ vào khu trưng bày.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u086",
+      "speaker": "An Nhiên",
+      "text": "Chiếc khăn em đang cầm là mẫu đạt đã được đánh dấu. Em có thể tiếp tục giới thiệu mẫu này. Đừng nhận thêm lời hứa giao hàng nếu chưa có lịch xác nhận.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u087",
+      "speaker": "Dẫn truyện",
+      "text": "Cô không giật lấy chiếc khăn. Cô không quát tháo. Cô cũng không tỏ ra rộng lượng tới mức tự nhận trách nhiệm thay ai. Người quay phim chờ một lúc rồi chuyển sang nhóm khách khác. Minh Châu vẫn đứng đó, hai tay giữ tấm lụa nhẹ.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u088",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên bước vào hành lang. Cô mở sách và thấy đoạn văn vừa đọc đã bị gạch ngang bằng một đường mực đen. Dòng chữ mới hình thành chậm chạp: An Nhiên tìm cách hủy hoại danh tiếng Tống Minh Châu bằng phương thức khác.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u089",
+      "speaker": "Dẫn truyện",
+      "text": "Lần đầu tiên, An Nhiên thấy giận cuốn sách hơn giận tất cả những người trong đó. Cô không muốn hủy hoại ai. Nhưng dù làm gì, người kể chuyện vẫn cố tìm một động cơ xấu cho cô. Cô hình dung một đứa bé bị dán nhãn hư hỏng. Khi nó tranh phần đồ chơi thì bị gọi ích kỷ. Khi nhường phần đồ chơi thì bị gọi giả vờ. Nếu nó khóc, nó đang ăn vạ. Nếu im lặng, nó đang bất mãn. Người ta đã chọn kết luận trước khi nhìn hành động.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u090",
+      "speaker": "Dẫn truyện",
+      "text": "Cô lấy bút, viết lên mảnh giấy rời: Động cơ của tôi do tôi quyết định. Sau đó cô gấp giấy lại. Điều kỳ lạ là những dòng trên trang bốn mươi tám không biến mất. Cuốn sách không chịu chấp nhận lời cải chính.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u091",
+      "speaker": "Dẫn truyện",
+      "text": "Điện thoại rung. Khải gửi một tin nhắn: Sau lễ ra mắt, đến phòng hội thảo nhỏ. Có vấn đề từ nhóm truyền thông. Lần này anh không thêm biểu tượng trái tim như thường lệ. An Nhiên đọc xong, không trả lời ngay. Cô lấy một ly nước và ngồi xuống cạnh cửa sổ. Mọi người vẫn phải làm những việc bình thường ngay cả khi thế giới có thể là một cuốn sách. Hôm nay cô chưa ăn gì ngoài nửa lát bánh mì. Cô ăn nốt phần còn lại trước khi quay lại.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u092",
+      "speaker": "Dẫn truyện",
+      "text": "Đến lúc ấy, cô phát hiện có một chi tiết đã đổi. Trong sách, đoạn phim phải xuất hiện lúc gần trưa. Nhưng ngoài đời, sự kiện ấy không xảy ra. Cuốn sách chỉ có thể sửa những dòng chưa thành hiện thực. Nó không trực tiếp điều khiển đôi tay cô. Mà nếu nó muốn đẩy cô về vai phản diện, có lẽ nó phải dựa vào những người khác, vào sự trùng hợp, hoặc vào chính thói quen của cô. Điều đó có nghĩa cô có một cơ hội, dù chưa biết cơ hội ấy lớn tới đâu.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u093",
+      "speaker": "Dẫn truyện",
+      "text": "Sau buổi lễ, An Nhiên đến phòng hội thảo nhỏ. Trên bàn có ba cốc nước, một màn hình đang mở bản dự thảo thông báo. Khải đứng cạnh cửa. Anh nói một khách hàng lớn vừa yêu cầu giải thích vì bên bán trước đó đã cam kết màu khăn đúng mẫu. Công việc không còn là một cuộc tranh luận nội bộ; nhóm truyền thông đang đề nghị xử lý công khai trước khi tin đồn lan rộng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u094",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nhìn màn hình. Dự thảo có dòng: Do sai sót trong khâu kiểm soát, người phụ trách dự án đã không kịp phát hiện vấn đề. Tên cô chưa được viết ra. Nhưng bên dưới có chỗ dành cho lời xác nhận của người phụ trách.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u095",
+      "speaker": "Khải",
+      "text": "Anh không yêu cầu em nhận hết lỗi. Chúng ta cần một lời giải thích đơn giản. Sau khi sự việc lắng xuống, anh sẽ điều chỉnh vị trí công tác cho em.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u096",
+      "speaker": "An Nhiên",
+      "text": "Điều chỉnh thế nào?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u097",
+      "speaker": "Khải",
+      "text": "Em vẫn sẽ là người nhà. Nếu không muốn làm việc ở đây nữa, anh có thể sắp xếp cho em phụ trách một nhãn hàng nhỏ hơn.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u098",
+      "speaker": "Dẫn truyện",
+      "text": "Anh đã bỏ qua câu hỏi cô đặt ra. Cô kéo ghế, giở bản ghi kết quả kiểm. Cô nói mình có thể xác nhận khâu kiểm phát hiện sai lệch trước khi sự kiện bắt đầu. Việc công bố lịch giao hàng là một quyết định khác, thuộc phạm vi mà cô không quản lý. Nếu công ty muốn nói về trách nhiệm của bộ phận kiểm soát, cần đánh giá toàn bộ quy trình một cách đầy đủ.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u099",
+      "speaker": "Dẫn truyện",
+      "text": "Khải nhìn về phía cửa, hỏi tại sao Minh Châu chưa đến. Chỉ ít giây sau, Minh Châu bước vào. Cô đặt một phong bì màu trắng trước mặt An Nhiên.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u100",
+      "speaker": "Minh Châu",
+      "text": "Em không muốn chị phải chịu phần lỗi không phải của mình. Nhưng hôm qua em nhận được một bản tổng hợp nói bên kiểm soát đã hoàn tất. Em dựa vào đó để trả lời khách. Em không biết nó sai.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker": "Dẫn truyện",
+      "text": "Trong phong bì là bản in email của An Nhiên gửi nhóm vận hành chiều hôm trước. Dòng tiêu đề và chữ ký ở cuối là của cô. Nội dung được tô vàng: lô khăn đã qua kiểm mẫu. Nhưng ngay sau đó là phần trống. An Nhiên nhìn nó vài giây rồi bật máy tính.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker": "An Nhiên",
+      "text": "Mail em nhận được là bản chuyển tiếp hay do ai in?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker": "Minh Châu",
+      "text": "Em chưa mở mail gốc. Tối qua bộ phận truyền thông gửi ảnh chụp trong nhóm riêng.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker": "An Nhiên",
+      "text": "Vậy mình không nên dùng ảnh chụp làm kết luận.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker": "Dẫn truyện",
+      "text": "Cô mở thư đã gửi trong tài khoản công việc. Email gốc viết: lô khăn đã qua kiểm mẫu bước đầu, chưa đủ căn cứ nghiệm thu, đề nghị chưa cam kết giao hàng. Cụm giữa đã bị cắt. Bản in trong phong bì không chứng minh ai cắt nó. Nó chỉ chứng minh rằng thông tin Minh Châu nhận được không đầy đủ. An Nhiên yêu cầu lưu lại bản gốc trong hệ thống để bộ phận có thẩm quyền kiểm tra.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker": "Dẫn truyện",
+      "text": "Khải bước tới gần màn hình, chăm chú đọc. Trong một thoáng, cô thấy sự bối rối trên mặt anh. Có lẽ anh thực sự không biết ảnh chụp bị cắt. Nhưng phản ứng tiếp theo khiến cô hiểu điểm quan trọng nhất không phải anh có biết hay không.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker": "Khải",
+      "text": "Nếu chúng ta công bố chi tiết như vậy, mọi người sẽ truy xem ai gửi bản chụp. Minh Châu đang có hợp đồng truyền thông. Cô ấy không thể bị kéo vào một cuộc tranh cãi.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u108",
+      "speaker": "An Nhiên",
+      "text": "Vậy em thì có thể?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u109",
+      "speaker": "Dẫn truyện",
+      "text": "Câu hỏi không lớn tiếng. Khải nhìn cô như thể cô vừa phá vỡ một điều hiển nhiên. Minh Châu đưa tay chạm vào mép phong bì.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u110",
+      "speaker": "Minh Châu",
+      "text": "Em cũng không muốn chị gặp chuyện.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u111",
+      "speaker": "An Nhiên",
+      "text": "Thế thì mình cùng nói đúng phần thông tin của mỗi người. Em chưa đọc thư gốc, có thể xác nhận như vậy. Chị đã gửi thư cảnh báo, chị xác nhận như vậy. Công ty đang kiểm tra nguồn gây hiểu nhầm. Không cần quy kết vội.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u112",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu im lặng. Cô liếc nhìn Khải. An Nhiên nhìn động tác nhỏ ấy, bỗng nhớ tới những lần chính mình cũng liếc về phía anh trước khi trả lời. Chỉ cần sống đủ lâu trong một câu chuyện được viết để xoay quanh một người, ai cũng học cách chờ người ấy cho phép.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u113",
+      "speaker": "Dẫn truyện",
+      "text": "Khải yêu cầu tạm nghỉ mười phút. Anh ra ngoài gọi điện. Minh Châu ngồi lại. Trên bàn, một chiếc khuyên tai ngọc trai cô vừa tháo rơi xuống cạnh ly nước. An Nhiên nhặt giúp, đặt vào lòng bàn tay cô. Ngay lúc ấy cô thấy vết hằn hình tròn rõ hơn, ở giữa lòng bàn tay trái.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u114",
+      "speaker": "An Nhiên",
+      "text": "Tay em bị sao vậy?",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u115",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu nắm tay lại.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u116",
+      "speaker": "Minh Châu",
+      "text": "Không có gì. Em cầm đạo cụ lâu quá.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u117",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên không hỏi nữa. Khi Minh Châu ra ngoài, cô lấy cuốn sách. Trang năm mươi hai có một dòng mới: Nữ phụ sẽ phải xuất hiện trước nhà đầu tư để thừa nhận sai sót. Phía dưới là một khoảng trắng chưa có chữ. Cô nhìn xuống bàn tay mình. Không có dấu hình tròn nào. Mảnh giấy rơi ra từ gáy sách vẫn nằm trong túi. Cô bắt đầu nghi ngờ cuốn sách dành cho mình chưa chắc là cuốn duy nhất.",
+      "zone": "DEVELOPMENT"
+    },
+    {
+      "utterance_id": "u118",
+      "speaker": "Dẫn truyện",
+      "text": "Bốn giờ chiều. Ánh nắng cuối ngày tràn vào căn phòng hội nghị, nơi nhóm điều hành và đại diện khách hàng đang chờ giải trình. An Nhiên bước vào với chiếc cặp tài liệu màu đen. Trong cặp là báo cáo kiểm mẫu, lịch sử trao đổi do cô phụ trách, và bản ghi việc bộ phận chất lượng dừng giao hàng. Cô không mang cuốn sách ra trước mặt bất kỳ ai.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u119",
+      "speaker": "Dẫn truyện",
+      "text": "Khải ngồi đầu bàn. Minh Châu ngồi bên phải anh, áo xanh nhạt ngay ngắn, gương mặt có vẻ mệt. Người phụ trách điều phối mời An Nhiên trình bày. Cô bắt đầu bằng điều đã chắc chắn: một phần mẫu qua kiểm nhưng tỷ lệ lệch màu không phù hợp để nghiệm thu cả lô. Cô chỉ rõ thời điểm gửi cảnh báo, thời điểm giữ hàng và những dữ liệu còn thiếu. Cô đề nghị khách hàng được nhận thông tin về các tùy chọn xử lý thay vì chờ một lịch giao chắc chắn không thể xác nhận.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u120",
+      "speaker": "Dẫn truyện",
+      "text": "Một người hỏi có phải thương hiệu đã cố đưa sản phẩm lỗi ra thị trường không. An Nhiên đáp rằng hiện có sai lệch giữa lịch trình truyền thông và trạng thái kiểm định; cô không có bằng chứng để kết luận về ý đồ của bất kỳ cá nhân nào. Người khác hỏi ai phải chịu thiệt hại. Cô nói việc đó cần dựa trên hợp đồng, thẩm quyền và kết quả rà soát, không thể chỉ dựa vào một đoạn email.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u121",
+      "speaker": "Dẫn truyện",
+      "text": "Khải chuyển sang trình bày phương án khắc phục. Anh giữ được giọng điềm tĩnh. Công ty sẽ liên hệ lại khách đã đặt, điều chỉnh lịch và ưu tiên hoàn tiền nếu khách không muốn chờ. Sau đó anh đặt trước mặt An Nhiên một bản thông báo đã sửa. Tờ giấy không còn ghi tên cô, nhưng ở cuối vẫn có lời xác nhận rằng người phụ trách đã không hoàn thành bước kiểm cần thiết đúng hạn.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u122",
+      "speaker": "Khải",
+      "text": "Nhiên, em đọc và ký đi. Sau đó chúng ta tập trung khắc phục.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u123",
+      "speaker": "Dẫn truyện",
+      "text": "Mọi người nhìn về phía cô. Âm thanh máy điều hòa bỗng trở nên rất rõ. Cô từng luôn tự hào vì có thể tháo gỡ một cuộc họp bế tắc. Chỉ cần đặt bút, cô sẽ giúp Khải nói xong phần còn lại. Sự kiện có thể khép lại. Nhưng sự thuận lợi sẽ được mua bằng một lời xác nhận không đúng.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u124",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên đặt cây bút bên cạnh tờ giấy.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u125",
+      "speaker": "An Nhiên",
+      "text": "Em xác nhận những gì trong báo cáo mình vừa trình bày. Còn câu này chưa phản ánh đúng nguyên nhân. Em đề nghị sửa thành: Công ty đang rà soát sự chênh lệch giữa thông tin truyền thông và kết quả nghiệm thu. Trong khi rà soát, lô hàng đã được tạm dừng giao.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u126",
+      "speaker": "Dẫn truyện",
+      "text": "Khải hít sâu.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u127",
+      "speaker": "Khải",
+      "text": "Em có hiểu mọi người không có thời gian cho chuyện riêng của em không?",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u128",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nhận ra sự căng thẳng lan trên bàn họp. Cô có thể nổi giận vì bị biến thành người đem chuyện riêng tư vào công việc. Cô cũng có thể mở phong bì, buộc Minh Châu nói ai đã gửi bản chụp email. Cú trả đũa ấy có sức hấp dẫn mãnh liệt; chỉ một phút, có lẽ cán cân thương hại sẽ đổi phía. Nhưng cô không biết toàn bộ đường đi của bức ảnh. Cô chỉ biết những gì có thể kiểm tra.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u129",
+      "speaker": "An Nhiên",
+      "text": "Đúng, đây không phải chuyện riêng. Vì vậy em đang yêu cầu biên bản ghi đúng nội dung.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u130",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đẩy bản email toàn văn lên bàn, cùng xác nhận của bộ phận chất lượng. Cô đề nghị người điều phối đọc cả câu bị cắt, không chỉ phần in đậm. Người điều phối đọc chậm. Không khí trong phòng thay đổi. Bản cảnh báo đã có từ trước khi sự kiện diễn ra. Vấn đề không thể được giải quyết bằng cách tuyên bố cô kiểm hàng muộn.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u131",
+      "speaker": "Dẫn truyện",
+      "text": "Một đại diện khách hàng nói họ không quan tâm chuyện tình cảm của đội ngũ. Họ cần biết mình sẽ nhận hàng đạt chuẩn hay được hoàn lại tiền. Người điều phối đề nghị sửa bản thông báo như An Nhiên đã nêu và tổ chức rà soát quy trình nội bộ. Khải không thuận lòng ngay, nhưng cuộc họp đang có người ngoài. Anh không thể vừa tuyên bố minh bạch vừa từ chối một cách diễn đạt chính xác hơn.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u132",
+      "speaker": "Dẫn truyện",
+      "text": "Tờ giấy mới được đưa tới. An Nhiên đọc, xác nhận phần trình bày về dữ liệu của mình. Chỗ ký nhận lỗi cũ vẫn bỏ trống. Không phải vì cô phủi bỏ trách nhiệm. Vì công ty không còn căn cứ yêu cầu cô nhận phần trách nhiệm ấy.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u133",
+      "speaker": "Dẫn truyện",
+      "text": "Cô nhìn Khải. Anh tránh ánh mắt cô. Vào khoảnh khắc ấy, cô hiểu một điều xót xa: anh không nhất thiết mong cô gặp bất hạnh. Có lẽ anh còn tin rằng về sau sẽ bù đắp cho cô. Nhưng khi buộc phải lựa chọn giữa việc bảo vệ hình ảnh của mình và để cô được đối xử công bằng, anh đã đặt kỳ vọng nhượng bộ lên vai cô.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u134",
+      "speaker": "Dẫn truyện",
+      "text": "Đó cũng là lúc cô không còn muốn cưới anh.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u135",
+      "speaker": "Dẫn truyện",
+      "text": "Sau cuộc họp, cô đưa bản báo cáo vào thư mục dự án theo quy trình nội bộ, đề nghị xác nhận việc bàn giao trách nhiệm xử lý kể từ hôm sau. Rồi cô trở lại hành lang. Cuốn sách trong túi nóng lên như một vật vừa phơi dưới nắng. Trang năm mươi hai trống nửa dưới. Dòng chữ Nữ phụ sẽ thừa nhận sai sót bị tách ra thành từng vết mực nhòe dọc mép giấy. Cô lật trang năm mươi ba. Trắng. Trang năm mươi bốn. Trắng.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u136",
+      "speaker": "An Nhiên",
+      "text": "Tốt.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u137",
+      "speaker": "Dẫn truyện",
+      "text": "Cô không biết thế nào là thắng một cuốn sách. Nhưng ít nhất, ngày hôm nay không kết thúc như nó muốn.",
+      "zone": "CLIMAX"
+    },
+    {
+      "utterance_id": "u138",
+      "speaker": "Dẫn truyện",
+      "text": "Khải đợi cô ở căn hộ mẫu mà hai người định mua sau lễ cưới. Đây là nơi anh từng dẫn cô đến vào một chiều cuối tuần. Cửa kính nhìn ra cây cầu, ban công đủ rộng cho một bộ bàn ghế, nhà bếp có chiếc đảo bằng đá sáng. Trên chiếc bàn trong phòng khách còn mẫu giấy hẹn làm thủ tục, vẫn chưa ký. An Nhiên đến để nói chuyện lần cuối về lời hứa giữa hai người, không phải để xem nhà.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u139",
+      "speaker": "Khải",
+      "text": "Anh nghĩ chúng ta cần bình tĩnh. Em làm chuyện hôm nay vì bực Minh Châu, đúng không?",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u140",
+      "speaker": "An Nhiên",
+      "text": "Không.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u141",
+      "speaker": "Khải",
+      "text": "Anh không có gì với cô ấy. Em biết mọi thứ trong công ty đều liên quan tới lợi ích chung. Anh đối xử với em khác vì em là người anh tin nhất.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u142",
+      "speaker": "An Nhiên",
+      "text": "Anh tin em sẽ chịu phần thiệt nhất. Hai điều đó không giống nhau.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u143",
+      "speaker": "Dẫn truyện",
+      "text": "Khải đi qua phòng khách. Anh tháo đồng hồ rồi lại đeo vào, một thói quen xuất hiện mỗi khi không tìm được từ thích hợp.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u144",
+      "speaker": "Khải",
+      "text": "Em muốn gì? Anh xin lỗi vì câu anh nói trong phòng họp. Anh có thể đề nghị ban điều hành ghi nhận phần đóng góp của em. Anh cũng sẽ xem lại thưởng dự án. Chúng ta không cần biến một ngày khó khăn thành chuyện chia tay.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u145",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nhìn căn hộ. Một phần trong cô rất muốn nghe tiếp. Cô từng tưởng tượng một đứa trẻ chạy từ phòng ngủ ra ban công, tưởng tượng những bữa sáng cuối tuần, hai người bàn xem trồng cây gì. Những hình ảnh ấy đẹp thật. Chúng thuộc về một người từng đặt hạnh phúc của mình vào cách một người khác đối xử với cô. Từ bỏ chúng đau hơn cô tưởng. Cô không thể chỉ quay đầu rồi lập tức trở thành một nữ cường lạnh lùng như trên mạng.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u146",
+      "speaker": "An Nhiên",
+      "text": "Khải, em không muốn chúng ta kết hôn nữa.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u147",
+      "speaker": "Dẫn truyện",
+      "text": "Anh nhìn cô rất lâu, có vẻ chờ cô rút lại câu nói.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u148",
+      "speaker": "Khải",
+      "text": "Em sẽ hối hận. Bên ngoài không dễ như em nghĩ. Em có thể giỏi chuyên môn, nhưng mở một công ty khác hẳn với làm một dự án. Em định làm gì khi không còn nguồn lực của anh?",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u149",
+      "speaker": "An Nhiên",
+      "text": "Em chưa biết hết. Em có một kế hoạch nhỏ. Em sẽ thử và chịu kết quả của nó.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u150",
+      "speaker": "Khải",
+      "text": "Chỉ vì một tờ giấy?",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u151",
+      "speaker": "An Nhiên",
+      "text": "Vì em đã nhìn thấy chúng ta đứng trên hai phía của tờ giấy đó.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u152",
+      "speaker": "Dẫn truyện",
+      "text": "Cô lấy chiếc nhẫn đính hôn trong túi. Nó không phải chiếc nhẫn bạc của mẹ cô. Đó là một viên đá nhỏ đính trên vòng vàng trắng, được Khải trao một năm trước. Cô đặt hộp nhẫn lên bàn, không ném, không làm xước, không biến nó thành biểu tượng của sự sỉ nhục. Cô nói sẽ trao đổi các khoản chi chung, quà tặng và việc hủy những lịch hẹn đã đặt một cách rõ ràng. Công việc ở công ty cũng sẽ được giải quyết theo hợp đồng và quy trình bàn giao. Cô không muốn lợi dụng cuộc chia tay để phá tài sản hoặc bí mật kinh doanh của ai.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u153",
+      "speaker": "Dẫn truyện",
+      "text": "Khải hỏi liệu cô có người khác không. Cô lắc đầu. Anh có vẻ không hiểu được tại sao một phụ nữ có thể rời khỏi anh khi chưa có người đàn ông tốt hơn chờ cô ở ngoài cửa.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u154",
+      "speaker": "An Nhiên",
+      "text": "Không có người mới. Em chỉ không muốn là người cũ nữa.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u155",
+      "speaker": "Dẫn truyện",
+      "text": "Khi cô đi tới cửa, Khải không giữ lại. Anh vẫn còn tự tin có thể đợi cô nguôi giận. An Nhiên bước ra hành lang, bấm nút thang máy. Cô nhìn số tầng thay đổi trên bảng điện tử. Đột nhiên nước mắt rơi xuống. Cô không ngăn được, cũng không cố ngăn. Người ta không cần ghét hết những gì đã từng đẹp mới có thể rời đi.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u156",
+      "speaker": "Dẫn truyện",
+      "text": "Trên đường về, cô mua một phần cơm nóng ở quán quen. Chị bán hàng hỏi cô sao hôm nay trông buồn thế. Cô nói vừa kết thúc một việc rất quan trọng. Chị bán hàng múc thêm thìa canh, bảo cô về ăn cho đỡ đói. Không ai ngoài câu chuyện tình của Khải và Minh Châu nghĩ rằng Lâm An Nhiên đã mất vai trò trong thế giới.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u157",
+      "speaker": "Dẫn truyện",
+      "text": "Về tới nhà, cô cởi chiếc áo khoác, rửa mặt rồi mở hộp cơm. Cô ăn chậm từng miếng. Cuốn sách được đặt trên bàn, bất động. Những trang trắng bắt đầu từ sau cuộc họp, kéo dài đến tận cuối. Nhưng trang đầu vẫn còn nguyên, như một lời nhắc rằng cuộc sống cũ chưa tan biến hết. Cô đã bỏ một vị trí trong kịch bản, chứ chưa thể bỏ tất cả hậu quả của những năm mình đã sống.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u158",
+      "speaker": "Dẫn truyện",
+      "text": "Cô gửi thư đề nghị bàn giao công việc và một cuộc hẹn chính thức để thống nhất bước chuyển tiếp. Sau đó cô xóa thư nháp dài mấy trang có đầy lời trách móc Khải. Cô không cần gửi một bài luận để người vừa chia tay hiểu mọi nỗi buồn của mình ngay lập tức. Cô mở lại danh sách chi phí, điều chỉnh khoản tiền dự kiến dành cho căn hộ. Bảng tính vẫn chưa đủ đẹp. Nhưng ít nhất từng con số là cái cô có thể tự kiểm tra.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u159",
+      "speaker": "Dẫn truyện",
+      "text": "Đêm đó, cuốn sách không viết thêm một chữ nào.",
+      "zone": "FALLING"
+    },
+    {
+      "utterance_id": "u160",
+      "speaker": "Dẫn truyện",
+      "text": "Ba tuần sau, An Nhiên đang đứng trước chiếc gương nhỏ ở nhà. Cô mặc mẫu áo khoác do mình thiết kế, màu kem xám, hai bên sườn có đường may cho phép nới nhẹ khi cần. Chiếc áo chưa hoàn hảo. Một bên vai hơi căng, túi bên phải sâu hơn bên trái vài milimét. Cô đánh dấu những chỗ cần sửa bằng bút phấn.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u161",
+      "speaker": "Dẫn truyện",
+      "text": "Ba tuần ấy không hề giống một đoạn phim tua nhanh thành công. Cô hoàn thành phần bàn giao trong phạm vi công việc. Công ty xác nhận phần trách nhiệm cần rà soát không thuộc riêng khâu kiểm mẫu, và cô rời dự án mà không ký vào lời nhận lỗi cũ. Việc hủy hôn cũng khiến cô chịu một phần chi phí đã phát sinh. Một người quen bảo cô bỏ cả một tương lai tốt đẹp chỉ để tự chuốc vất vả. Một nhà cung cấp từ chối làm việc với lượng nhỏ. Hai người cô từng nghĩ chắc chắn sẽ mua áo chỉ bảo mẫu đẹp rồi im lặng. Chẳng có khoản tiền bất ngờ nào xuất hiện trong tài khoản.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u162",
+      "speaker": "Dẫn truyện",
+      "text": "Cô đã dự tính làm mười mẫu nhưng sau khi tính lại chi phí, chỉ làm hai. Cô mượn một chiếc giá treo đồ từ người quen, dùng căn phòng nhỏ làm nơi thử mẫu theo lịch. Cô còn giữ khoảng thời gian dành cho những công việc tự do để trang trải sinh hoạt. Cô không đặt toàn bộ dự phòng vào một quyết định duy nhất. Việc cô muốn xây dựng không phải một thương hiệu nổi tiếng ngay lập tức, mà là bằng chứng rằng có người cần sản phẩm do chính cô làm ra.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u163",
+      "speaker": "Dẫn truyện",
+      "text": "Một tuần trước, cô đăng hình mẫu áo lên một nhóm nhỏ của những người thích tự sửa quần áo. Cô viết rằng áo đang trong giai đoạn thử, không hứa chất lượng đã hoàn hảo, chỉ nhận ý kiến và hẹn thử nếu phù hợp. Không có lời kể về hôn phu cũ. Không có màn tuyên bố lột xác. Bài đăng nhận được vài câu hỏi về kích thước và khả năng thay đổi đường may. Một người hỏi liệu túi có đủ để đựng một chiếc điện thoại lớn không. Cô nhận ra mình đã quá quen nghe nhận xét về vẻ ngoài của một sản phẩm mà quên hỏi người mặc dùng nó như thế nào.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u164",
+      "speaker": "Dẫn truyện",
+      "text": "Người khách đầu tiên tới vào một chiều trời oi. Cô ấy thử mẫu áo, giơ hai tay lên, ngồi xuống ghế rồi đứng dậy. Sau cùng, cô ấy đề nghị chỉnh tay áo ngắn hơn một chút. Cô ấy muốn biết nếu dùng một thời gian đường lót bị rách thì có sửa được không. An Nhiên giải thích các lựa chọn sửa, cách kiểm tra kích thước, thời gian dự kiến và chi phí. Hai người thống nhất một đơn đặt thử. Khi vị khách chuyển tiền đặt cọc, điện thoại của An Nhiên hiện một con số nhỏ.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u165",
+      "speaker": "Dẫn truyện",
+      "text": "Cô nhìn nó rất lâu. Chính xác thì khoản tiền ấy chưa phải lợi nhuận. Cô còn phải dùng một phần trả xưởng, mua phụ liệu, hoàn thành sản phẩm đúng lời hẹn. Vậy mà cô cảm thấy vui đến mức muốn gọi cho mẹ, dù biết không còn số điện thoại nào để gọi.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u166",
+      "speaker": "An Nhiên",
+      "text": "Mẹ xem này. Có người muốn mặc chiếc áo của con.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u167",
+      "speaker": "Dẫn truyện",
+      "text": "Cô bật cười, áp má lên chiếc bàn gỗ. Không phải vì một đơn hàng có thể làm cô giàu ngay. Vì đây là lần đầu tiên một khách hàng chọn sản phẩm của cô, bằng chính tên cô, không phải vì cô là vị hôn thê của ai.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u168",
+      "speaker": "Dẫn truyện",
+      "text": "Buổi tối, cô tạo một cuốn sổ mới cho dự án, đặt tên là Khoảng Trống. Tên ấy nghe không giống một thương hiệu thời trang hào nhoáng, nhưng cô thích ý nghĩa của nó. Một chỗ chưa được lấp đầy không nhất thiết là khuyết điểm. Có thể nó chỉ đang chờ người có quyền quyết định đặt điều gì vào đó.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u169",
+      "speaker": "Dẫn truyện",
+      "text": "Cô lấy cuốn tiểu thuyết bìa xanh từ ngăn kéo, mở trang cuối. Lần này trên nền giấy trắng có một hàng chữ rất nhỏ, không còn kiểu chữ in cũ. Nó trông như được ai đó vừa viết bằng bút mực.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u170",
+      "speaker": "Dẫn truyện",
+      "text": "Nhân vật Lâm An Nhiên đã rời khỏi tuyến sự kiện chính.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u171",
+      "speaker": "Dẫn truyện",
+      "text": "Cô định cười. Nhưng hàng chữ tiếp theo từ từ hằn lên, như nước thấm qua giấy.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u172",
+      "speaker": "Dẫn truyện",
+      "text": "Hệ quả chưa xác định.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u173",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên đặt cuốn sách xuống. Cô nhìn chiếc áo đang treo cạnh bàn, rồi nhìn sổ Khoảng Trống. Cô không biết cuộc sống của một người rời khỏi tuyến sự kiện chính sẽ ra sao. Trước đây, sự bất định khiến cô muốn bám chặt lấy Khải. Bây giờ, cô nhận ra một tương lai chưa được bảo đảm vẫn có thể là một tương lai đáng chọn.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u174",
+      "speaker": "Dẫn truyện",
+      "text": "Cô khép cuốn sách lại và viết lịch hẹn giao áo vào cuốn sổ của mình.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u175",
+      "speaker": "Dẫn truyện",
+      "text": "Ngày hôm sau, trời đổ mưa. An Nhiên đang dọn bàn làm việc sau khi nhắn xưởng lịch thử sửa tay áo thì chuông cửa vang lên. Cô không có lịch hẹn khách vào giờ này. Qua mắt thần, cô nhìn thấy Tống Minh Châu. Mái tóc dài của cô ấy hơi ướt. Chiếc áo khoác xanh nhạt có một vệt nước ở vai. Trên tay cô ôm một vật bọc trong khăn vải.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u176",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên mở cửa nhưng đứng ở ngưỡng.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u177",
+      "speaker": "An Nhiên",
+      "text": "Em cần gì?",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u178",
+      "speaker": "Minh Châu",
+      "text": "Em đã hỏi người làm cùng chị trước đây. Em xin lỗi vì tới mà không báo. Em chỉ muốn nói chuyện riêng.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u179",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên cân nhắc vài giây rồi mời cô vào. Cô kéo một chiếc ghế cạnh bàn, rót nước. Minh Châu nhìn chiếc áo khoác thử trên giá.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u180",
+      "speaker": "Minh Châu",
+      "text": "Đẹp thật. Chị tự làm à?",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u181",
+      "speaker": "An Nhiên",
+      "text": "Chị tự thiết kế. Có xưởng làm mẫu thử.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u182",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu gật đầu, đặt vật bọc vải xuống bàn. Cô nhìn An Nhiên, như người đang đứng ở một mép vực cần tin tưởng ai đó đủ để bước qua.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u183",
+      "speaker": "Minh Châu",
+      "text": "Em biết hôm ấy chị đã không ký. Chị có biết chuyện gì xảy ra sau đó ở công ty không?",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u184",
+      "speaker": "An Nhiên",
+      "text": "Chị chỉ nhận những phần liên quan đến bàn giao.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u185",
+      "speaker": "Minh Châu",
+      "text": "Họ vẫn tìm người chịu trách nhiệm. Lần này không thể lấy chị làm lý do đơn giản nữa. Có người bảo em phải đứng lên nói lời xin lỗi thay cả bộ phận, vì em là gương mặt có công chúng biết. Khải nói em cứ nghe theo anh ấy, sau này anh ấy sẽ bù cho em.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u186",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên chợt nhớ lời xin lỗi trong phòng họp. Một kịch bản đã mất nhân vật phụ vẫn có thể tìm nhân vật phụ mới. Cô nhìn Minh Châu. Người trước mặt không còn giống một nàng công chúa được mọi thử thách phục vụ cho tình yêu. Cô ấy cũng đang bị yêu cầu chứng minh rằng mình xứng đáng được giúp đỡ.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u187",
+      "speaker": "An Nhiên",
+      "text": "Em có thể không ký.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u188",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu lắc đầu rất nhẹ.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u189",
+      "speaker": "Minh Châu",
+      "text": "Không đơn giản vậy đâu chị.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u190",
+      "speaker": "Dẫn truyện",
+      "text": "Cô tháo lớp khăn vải. Bên trong là một cuốn sách bìa màu trắng, dày gần bằng cuốn của An Nhiên. Ở góc bìa có một vòng tròn rỗng được in chìm. Minh Châu mở tới trang đánh dấu. Những hàng chữ miêu tả một phụ nữ áo trắng đứng trước phòng họp, từ chối ký.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u191",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nhận ra từng chi tiết. Cô nhìn mép giấy, rồi nhìn bàn tay trái của Minh Châu. Dấu tròn vẫn còn đó, nhạt nhưng có thật.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u192",
+      "speaker": "Minh Châu",
+      "text": "Em đã đọc chương này từ trước buổi lễ. Trong sách của em, chị phải nổi giận và bỏ đi. Em nghĩ nếu em chủ động đến xin lỗi, mọi thứ sẽ tốt hơn. Nhưng trong cuốn của em, kết cục vẫn cứ là chị nhận lỗi. Cho đến lúc chị bỏ cây bút xuống.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u193",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên không vội tin tất cả những gì cô nghe. Cô mở ngăn kéo, lấy cuốn sách bìa xanh ra. Minh Châu nhìn thấy nó, hai tay buông xuống. Trong khoảnh khắc ấy, cả hai hiểu vì sao người còn lại lại có những hành động khó lý giải.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u194",
+      "speaker": "Minh Châu",
+      "text": "Chị cũng có một cuốn?",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u195",
+      "speaker": "An Nhiên",
+      "text": "Phải.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u196",
+      "speaker": "Dẫn truyện",
+      "text": "Hai cuốn sách nằm cạnh nhau. Bìa xanh và bìa trắng. Cùng một biểu tượng vòng tròn ở trang lót, nhưng hai phiên bản kể câu chuyện khác nhau. An Nhiên viết vào sổ riêng một điều cần kiểm tra: những cuốn sách xuất hiện trước một lựa chọn, không ai biết người gửi.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u197",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu lật trang kế tiếp. Ở đầu trang có một dòng chữ mà cô đã khoanh lại.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u198",
+      "speaker": "Minh Châu",
+      "text": "Chị đọc đi.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u199",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên đọc: Khi nhân vật phụ tự rời khỏi câu chuyện, người tiếp theo phải hoàn thành vai trò bỏ trống.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u200",
+      "speaker": "Dẫn truyện",
+      "text": "Cô thấy lạnh ở đầu ngón tay. Rời khỏi vai phản diện không có nghĩa vai phản diện đã biến mất. Có thứ gì đó đang cố giữ cấu trúc câu chuyện, bằng cách chuyển gánh nặng từ người này sang người khác.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker": "Minh Châu",
+      "text": "Chị nghĩ nếu em làm theo cuốn của em, chị có quay lại như trước không?",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker": "An Nhiên",
+      "text": "Chị không biết. Và chị sẽ không quay lại chỉ để kiểm tra điều đó.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu kéo ghế sát vào bàn, như thể muốn nhìn câu trả lời trên trang giấy.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker": "Minh Châu",
+      "text": "Em sợ.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên nhìn người mà cuốn sách từng bảo cô phải căm ghét. Cô chưa biết có thể tin Minh Châu đến đâu. Cô không biết nữ chính đã chọn giúp tác giả hay chỉ đang chống lại một kết cục khác. Nhưng cô biết mình có thể đưa ra lời đề nghị không bắt ai gánh vai của ai.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u206",
+      "speaker": "An Nhiên",
+      "text": "Nếu em muốn, chúng ta có thể so những điều hai cuốn sách đã viết với những việc thực sự xảy ra. Không cần hứa làm bạn, cũng không cần hứa tin nhau vô điều kiện.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u207",
+      "speaker": "Dẫn truyện",
+      "text": "Minh Châu im lặng rồi gật đầu. Bên ngoài cửa sổ, mưa vẫn gõ lên kính. An Nhiên mở cuốn sổ Khoảng Trống sang trang mới, ghi ngày, thời điểm và tên hai người. Cô viết ở đầu trang một câu: Không ai có nghĩa vụ trở thành nhân vật phụ để người khác được hạnh phúc.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u208",
+      "speaker": "Dẫn truyện",
+      "text": "Ngay khi cô đặt dấu chấm, cả hai cuốn sách đồng loạt rung nhẹ. Trên trang giấy trắng, một dòng mực mới xuất hiện.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u209",
+      "speaker": "Dẫn truyện",
+      "text": "Đã phát hiện hai nhân vật không còn đồng thuận với vai trò.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u210",
+      "speaker": "Dẫn truyện",
+      "text": "An Nhiên và Minh Châu nhìn nhau. Không một ai biết thứ gì đang viết dòng chữ đó.",
+      "zone": "ENDING"
+    },
+    {
+      "utterance_id": "u211",
+      "speaker": "Dẫn truyện",
+      "text": "Vậy là An Nhiên đã từ chối chữ ký định sẵn, bước ra khỏi một mối quan hệ không còn công bằng và bắt đầu nhận đơn hàng đầu tiên của mình. Nhưng cô cũng phát hiện sự tự do của mình có thể đẩy một người khác vào chiếc bẫy tương tự. Hai cuốn sách, hai câu chuyện, hai người phụ nữ vốn được định là đối thủ. Liệu họ có thực sự được quyền chọn lấy cuộc đời mình? Ai, hoặc điều gì, đang cố giữ nguyên kết cục? Cảm ơn các bạn đã lắng nghe tập một của Nhân vật phụ không nhận vai. Hẹn gặp lại trong tập hai.",
+      "zone": "FAREWELL"
+    }
+  ],
+  "continuity": {
+    "timeline": [
+      "Ngày 0 lúc 23:40 phát hiện sách tại văn phòng.",
+      "Ngày 1 sáng từ chối ký, gần trưa diễn ra lễ ra mắt.",
+      "Ngày 1 chiều kiểm thư gốc, họp 16:00, tối hủy hôn.",
+      "Ngày 22 nhận đơn đặt thử, ngày 23 Minh Châu mang sách trắng tới."
+    ],
+    "props": [
+      "An Nhiên giữ cuốn xanh và nhẫn bạc; trả nhẫn đính hôn cho Khải.",
+      "Minh Châu sở hữu cuốn trắng; vết tròn ở lòng bàn tay trái.",
+      "Email đầy đủ lưu hệ thống công việc; bản in bị cắt chỉ là bằng chứng thiếu thông tin.",
+      "Bản rập của mẹ và sổ Khoảng Trống thuộc An Nhiên."
+    ],
+    "knowledge": [
+      "An Nhiên biết cuốn xanh trước sự kiện; không biết tác giả, không mặc định Minh Châu có lỗi; ngày 23 thấy cuốn trắng.",
+      "Minh Châu biết cuốn trắng trước lễ ra mắt, chỉ ngày 23 xác nhận An Nhiên có cuốn khác.",
+      "Khải không được xác nhận biết sách; không gán ý đồ gian lận hay biết email bị cắt."
+    ],
+    "canon": [
+      "Thế giới giả tưởng hiện đại tại một thành phố Việt Nam không định danh; các cá nhân, tổ chức và sản phẩm đều hư cấu.",
+      "An Nhiên 28 tuổi; Khải 32; Minh Châu 26. Ngoại hình khóa theo ba PNG FRONT, mặt, tóc, trang phục và phụ kiện khóa mô tả.",
+      "An Nhiên là người phụ trách kiểm soát dự án Sắc Trời; đã cảnh báo sai lệch trước sự kiện, không ký nhận lỗi sai, sau đó bàn giao; hủy hôn với Khải.",
+      "Mẹ An Nhiên đã mất; để lại bàn gỗ, bản rập, nhẫn bạc; nhẫn bạc vẫn thuộc An Nhiên, nhẫn đính hôn trả Khải.",
+      "Cuốn tiểu thuyết bìa xanh xuất hiện đêm trước ra mắt; ảnh chụp trang bị nhòe nhưng chữ chép tay giữ được. Chữ có thể đổi khi lựa chọn khác; sự kiện đã xảy ra không được chứng minh có thể sửa ngược.",
+      "Cuốn bìa trắng của Minh Châu cũng dự báo sự kiện; dấu tròn rỗng có trên giấy rơi từ bìa xanh và ở lòng bàn tay trái Minh Châu, không xuất hiện trên tay An Nhiên. Chưa biết tác giả hay cơ chế.",
+      "Ba tuần sau, An Nhiên nhận một đơn đặt thử có đặt cọc; dự án cá nhân tên Khoảng Trống, chưa chứng minh lợi nhuận; không được dùng tài sản công ty.",
+      "Hai phụ nữ cùng so sánh sách, đồng ý kiểm tình tiết bằng sự kiện thực; cả hai sách hiện dòng phát hiện hai người không đồng thuận vai trò."
+    ]
+  },
+  "novelty": {
+    "decision": "PASS",
+    "reference_count": 17,
+    "evidence": "MODEL_REVIEW against accessible studio_catalog.json snapshots 2026-11-08 (reported 16 story records) and 2026-11-13 (one new story entry), also considered names/premises of later known catalog stories. Cô Em Gái Mưa Của Chồng Tôi focuses on marital boundaries; Ngày tôi trả lại chìa khóa focuses on divorce and Nhà Mở vocational education. This series instead has an adverse prewritten book, dynamic blank pages, evidence-based refusal, independent garment microbusiness, and a two-book antagonist-role transfer cliffhanger. No exact title/premise/payoff match. Review limited to available historical catalog, not a global originality search."
+  }
+}

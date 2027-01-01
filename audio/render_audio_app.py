@@ -16,12 +16,14 @@ from audio.adapters.tts_core import (
     resolve_vieneu_model_for_runtime,
     resolve_vieneu_model_name,
     resolve_vieneu_runtime_backend,
+    resolve_vieneu_runtime_device,
     warmup_vieneu_engine,
 )
+from audio.asset_profiles import preset_paths
 from audio.exceptions import ValidationError
 from audio.handoff import write_video_handoff
 from audio.logging_utils import get_logger
-from audio.paths import ASSETS_ROOT, DEFAULT_BGM_DIR, PACKAGE_PROFILE_ROOT
+from audio.paths import DEFAULT_ABBR_MAP, DEFAULT_BGM_DIR, PACKAGE_PROFILE_ROOT
 from audio.render_events import (
     AppDebugSavedEvent,
     AppPathsResolvedEvent,
@@ -94,7 +96,7 @@ REQUEST_DEFAULTS: dict[str, Any] = {
     "voice_en_narrator_speed": 0,
     "voice_en_female_speed": 0,
     "voice_en_male_speed": 0,
-    "abbr_map": str(ASSETS_ROOT / "abbreviation_map.json"),
+    "abbr_map": str(DEFAULT_ABBR_MAP),
     "bgm_config": None,
     "sentiment_tone": False,
     "validate_only": False,
@@ -205,6 +207,9 @@ class RenderAudioAppRequest:
         object.__setattr__(self, "voice_en_male_speed", int(self.voice_en_male_speed))
         object.__setattr__(self, "abbr_map", self._normalize_required_string(self.abbr_map, "abbr_map"))
         object.__setattr__(self, "bgm_config", self._normalize_optional_string(self.bgm_config))
+        paths = preset_paths(self.profile_root, self.asset_profile, self.bgmdir, self.bgm_config, self.abbr_map)
+        for key, value in zip(("bgmdir", "bgm_config", "abbr_map"), paths):
+            object.__setattr__(self, key, value)
         object.__setattr__(self, "sentiment_tone", bool(self.sentiment_tone))
         object.__setattr__(self, "validate_only", bool(self.validate_only))
         object.__setattr__(self, "debug", bool(self.debug))
@@ -375,8 +380,8 @@ def create_default_app_request(input_path: Path, output_dir: Path) -> RenderAudi
     return RenderAudioAppRequest.from_mapping({"input_path": input_path, "output_dir": output_dir})
 
 
-def validate_only_script(input_path: Path) -> tuple[int, tuple[str, ...], int]:
-    result = validate_script(load_validation_lines(input_path))
+def validate_only_script(input_path: Path, *, package_type: str = "STORY") -> tuple[int, tuple[str, ...], int]:
+    result = validate_script(load_validation_lines(input_path), package_type=package_type)
     if result.ok:
         return 0, (), len(result.warnings)
     errors = tuple(f"line {issue.line_no}: {issue.message}" for issue in result.errors)
@@ -393,11 +398,12 @@ def run_render_audio_app(
     ffmpeg_exe: str,
     ffprobe_exe: str,
     event_sink: RenderEventSink | None = None,
+    package_type: str = "STORY",
 ) -> RenderAudioAppResult:
     if not request.input_path.is_file():
         raise FileNotFoundError(f"Input file not found: {request.input_path}")
 
-    exit_code, validate_errors, warnings_count = validate_only_script(request.input_path)
+    exit_code, validate_errors, warnings_count = validate_only_script(request.input_path, package_type=package_type)
     emit_render_event(
         event_sink,
         AppValidationCompletedEvent(
@@ -567,7 +573,7 @@ def run_render_audio_app(
             "VieNeu runtime resolved | mode=%s | resolved runtime model=%s | device=%s | backend=%s",
             request.vieneu_mode,
             resolved_runtime_model,
-            request.vieneu_device,
+            resolve_vieneu_runtime_device(request.vieneu_device),
             resolved_runtime_backend,
         )
         warmup_vieneu_engine(

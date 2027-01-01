@@ -6,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from video.scene_timeline import build_scene_segments, build_story_scene_timeline, resolve_slideshow_timeline_mode
+from video.scene_timeline import (
+    build_scene_segments,
+    build_story_scene_timeline,
+    resolve_slideshow_timeline_mode,
+)
 from video.validation import collect_scene_images
 
 
@@ -113,6 +117,12 @@ def test_numbered_images_follow_srt_and_outro_uses_audio_tail(tmp_path: Path) ->
         ("outro.png", 49.65, 58.65),
     ]
     assert build(65)[-1].start == 56
+    subtitle.with_suffix(".audio_quality.json").write_text(
+        '{"duration":{"output_seconds":65},"mix":{"intro_seconds":9,"outro_seconds":15.35}}',
+        encoding="utf-8",
+    )
+    assert (build(65)[-1].start, build(65)[-1].end) == (49.65, 65)
+    assert build(66)[-1].start == 57
     (scenes / "s02.png").rename(scenes / "s03.png")
     with pytest.raises(ValueError, match="contiguous scene numbers"):
         build(53)
@@ -156,7 +166,8 @@ def test_scene_preview_uses_numbered_images_when_detected_plan_has_no_story(tmp_
     ]
 
 
-def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", ["1.1.1", "1.1.6"])
+def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path, version: str) -> None:
     from video.environment_overlays import build_environment_segments
     from video.gui.tabs import _autodetect_story_json
 
@@ -169,7 +180,7 @@ def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path)
     boundary = narration.index("Đường")
     plan = tmp_path / "visual_plan.json"
     plan.write_text(json.dumps({
-        "prompt_version": "1.1.1",
+        "prompt_version": version,
         "narration_sha256": sha256(raw).hexdigest(),
         "scenes": [
             {"scene_id": "s01", "narration_start": 0, "narration_end": boundary},
@@ -186,6 +197,11 @@ def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path)
     )
     subtitle.write_text(srt, encoding="utf-8")
 
+    from video.scene_timeline import discover_scene_inputs
+
+    audio = tmp_path / "story.wav"
+    assert discover_scene_inputs(audio, None, None) == (content, plan)
+    assert _autodetect_story_json({"input_root": tmp_path / "other"}, audio) == content
     assert _autodetect_story_json({"input_root": tmp_path}, None) == content
     assert resolve_slideshow_timeline_mode("auto", plan) == "scene"
     assert build_environment_segments(timeline_json=content, subtitle=subtitle) == []
@@ -200,5 +216,22 @@ def test_unified_summary_scene_spans_can_cover_multiple_srt_cues(tmp_path: Path)
         ("s01.png", 0.25, 2.125), ("s02.png", 2.125, 3.0),
     ]
     subtitle.write_text(srt.replace("Đường Tăng.", "Wrong cue."), encoding="utf-8")
-    with pytest.raises(ValueError, match="scene s02 to SRT cue 3"):
+    with pytest.raises(ValueError, match="cảnh s02 với đoạn SRT số 3"):
         build()
+
+
+@pytest.mark.parametrize("missing", ["content.json", "visual_plan.json", "narration.txt"])
+def test_missing_summary_inputs_report_filename(tmp_path: Path, missing: str) -> None:
+    content = tmp_path / "content.json"
+    content.touch()
+    plan = tmp_path / "visual_plan.json"
+    plan.write_text('{"scenes": [], "narration_sha256": "abc"}', encoding="utf-8")
+    (tmp_path / "narration.txt").touch()
+    (tmp_path / missing).unlink()
+    subtitle = tmp_path / "story.srt"
+    subtitle.write_text("1\n00:00:00,100 --> 00:00:01,000\nTest\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=missing):
+        build_story_scene_timeline(
+            timeline_json=content, visual_plan_json=plan, subtitle=subtitle, scenes_dir=tmp_path,
+            cover=None, cover_duration=0, outro=None, outro_duration=0, audio_duration=1,
+        )

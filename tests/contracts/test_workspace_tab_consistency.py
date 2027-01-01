@@ -8,7 +8,7 @@ from video.gui.view_registry import VIDEO_VIEW_SPECS, normalize_video_view_id
 COMMON_VIEW_IDS = ("inputs", "test", "doctor", "run", "results_logs", "history")
 COMMON_VIEW_LABELS = {
     "inputs": "Đầu vào",
-    "run": "Render",
+    "run": "Kết xuất",
     "doctor": "Kiểm tra",
     "test": None,
     "results_logs": "Kết quả & nhật ký",
@@ -112,7 +112,7 @@ def test_each_top_level_tab_has_a_consistent_intro() -> None:
     audio_tabs = Path("audio/gui/tabs.py").read_text(encoding="utf-8")
     video_tabs = Path("video/gui/tabs.py").read_text(encoding="utf-8")
 
-    shared_labels = ("Đầu vào", "Kiểm tra hệ thống", "Render", "Kết quả & nhật ký", "Lịch sử")
+    shared_labels = ("Đầu vào", "Kiểm tra hệ thống", "Kết xuất", "Kết quả & nhật ký", "Lịch sử")
     for label in shared_labels:
         assert f'st.subheader("{label}")' in audio_tabs
         assert f'st.subheader("{label}")' in video_tabs
@@ -124,5 +124,5 @@ def test_audio_input_and_project_tool_tabs_follow_user_workflow() -> None:
     workspace = Path("audio/gui/workspace.py").read_text(encoding="utf-8")
     project_tools = Path("audio/gui/project_tools.py").read_text(encoding="utf-8")
 
-    assert 'st.tabs(["Plain Script", "Canonical JSON", "Raw Text"])' in workspace
-    assert 'st.tabs(["QA / Release", "Cleanup", "Models"])' in project_tools
+    assert 'st.tabs(["Kịch bản văn bản", "JSON chuẩn", "Văn bản gốc"])' in workspace
+    assert 'st.tabs(["Kiểm định và phát hành", "Dọn dẹp", "Mô hình"])' in project_tools

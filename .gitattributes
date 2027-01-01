@@ -1,3 +1,5 @@
 # Keep release-pinned prompt bytes stable across platforms.
 /prompts/story_prompt_v5.2.2.txt text eol=lf
 /prompts/story_prompt_v5.2.2_quickstart.txt text eol=lf
+samples/Nhân[[:space:]]vật[[:space:]]phụ[[:space:]]không[[:space:]]nhận[[:space:]]vai/story.wav filter=lfs diff=lfs merge=lfs -text
+samples/Nhân[[:space:]]vật[[:space:]]phụ[[:space:]]không[[:space:]]nhận[[:space:]]vai/video_landscape.mp4.part* filter=lfs diff=lfs merge=lfs -text

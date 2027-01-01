@@ -17,6 +17,7 @@ from studio.prompt_contract import (  # noqa: E402
     load_prompt_contract,
 )
 from studio.summary_prompt_contract import (  # noqa: E402
+    SUPPORTED_SUMMARY_PROMPT_FILENAMES,
     current_summary_prompt_path,
     discover_summary_prompts,
 )
@@ -33,8 +34,9 @@ def verify(sample: Path | None = None, expected_sha256: str | None = None) -> di
     candidates = (discover_canonical_prompts(directory), discover_summary_prompts(directory))
     shipped = {path for path in directory.rglob("*.txt")}
     active = {path for family in candidates for path in family}
-    if any(len(family) != 1 for family in candidates) or shipped != active:
-        return {"status": "FAIL", "errors": ["Ship one Story prompt and one Summary prompt only"]}
+    if (len(candidates[0]) != 1 or not candidates[1] or shipped != active
+            or tuple(p.name for p in candidates[1]) != SUPPORTED_SUMMARY_PROMPT_FILENAMES):
+        return {"status": "FAIL", "errors": ["Expected one Story prompt, one active Summary prompt and pinned Summary archives"]}
     story = load_prompt_contract(candidates[0][0]).path
     summary = current_summary_prompt_path(directory)
     versions = {}
@@ -50,6 +52,12 @@ def verify(sample: Path | None = None, expected_sha256: str | None = None) -> di
         "status": "NOT_EXECUTED", "reason": "No Summary reference ZIP selected",
     }
     errors = []
+    preset_source = (ROOT / "audio/preset_bundle.py").read_text(encoding="utf-8")
+    prompt_text = summary.read_text(encoding="utf-8-sig")
+    embedded = prompt_text.partition("BEGIN_PRESET_BUNDLE_PYTHON\n")[2].partition(
+        "END_PRESET_BUNDLE_PYTHON")[0]
+    if embedded.strip() != preset_source.strip():
+        errors.append("Summary preset validator differs from Audio Studio")
     if sample is not None:
         reference = {"status": "FAIL", "archive": str(sample)}
         try:
@@ -59,7 +67,8 @@ def verify(sample: Path | None = None, expected_sha256: str | None = None) -> di
             if expected_sha256 is not None and digest != expected_sha256.lower():
                 raise ValueError("Summary reference SHA-256 mismatch")
             members = read_archive(archive)
-            package, errors = inspect_unified(members, "SUMMARY")
+            package, sample_errors = inspect_unified(members, "SUMMARY")
+            errors.extend(sample_errors)
             if package.get("stage") != 1:
                 errors.append("Expected a Summary Stage 1 reference ZIP")
             reference.update(

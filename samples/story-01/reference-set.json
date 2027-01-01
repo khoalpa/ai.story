@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "set_id": "story-01",
+  "title": "STORY-01 / STORY",
+  "prompt_version": "1.0.0",
+  "tags": [
+    "story"
+  ],
+  "packages": {
+    "STAGE1": "stage1.zip"
+  },
+  "package_type": "STORY"
+}

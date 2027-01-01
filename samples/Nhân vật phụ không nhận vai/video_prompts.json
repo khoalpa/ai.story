@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "rendered_media": false,
+  "items": [
+    {
+      "scene_id": "s01",
+      "prompt": "An Nhiên stands before the city window holding a closed dark-blue novel, her silhouette reflected but face visible. She looks calmly toward camera, book held across her body. Symbolic cover; late-night city. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 24.96,
+      "start_seconds": 0.0,
+      "end_seconds": 24.96
+    },
+    {
+      "scene_id": "s02",
+      "prompt": "At a solitary office desk, An Nhiên opens a mysterious dark-blue book and compares its page with a coffee cup and the ink stain on her cuff. She holds open the book, astonished, looking down at the page. Day 0, 23:40, office at night. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 215.28,
+      "start_seconds": 24.96,
+      "end_seconds": 240.24
+    },
+    {
+      "scene_id": "s03",
+      "prompt": "In her modest apartment, An Nhiên kneels beside an open cardboard box of old paper patterns, with a worn wooden sewing table and machine nearby. She touches her mother’s handwritten pattern with tender resolve. Day 1, early morning. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 214.8,
+      "start_seconds": 240.24,
+      "end_seconds": 455.04
+    },
+    {
+      "scene_id": "s04",
+      "prompt": "Inside a private corporate meeting room, Khải faces An Nhiên across a table with a binder and unsigned acceptance form. An Nhiên leaves the pen on the table and calmly meets Khải’s gaze; Khải holds the folder. Day 1, morning, before launch. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 185.52,
+      "start_seconds": 455.04,
+      "end_seconds": 640.56
+    },
+    {
+      "scene_id": "s05",
+      "prompt": "An Nhiên sits at a street-cafe window looking at her phone beside a hand-drawn jacket pattern and a glass of water. She sends an independent sample inquiry, looking focused rather than angry. Day 1, late morning, forty minutes before the launch. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 146.16,
+      "start_seconds": 640.56,
+      "end_seconds": 786.72
+    },
+    {
+      "scene_id": "s06",
+      "prompt": "At the fashion exhibition, Minh Châu holds a pale-blue silk scarf and An Nhiên speaks calmly while an unattended camera in the far background points toward the event zone. An Nhiên gestures gently toward the product display; Minh Châu keeps the scarf in her hands. Day 1, launch midday. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 224.4,
+      "start_seconds": 786.72,
+      "end_seconds": 1011.12
+    },
+    {
+      "scene_id": "s07",
+      "prompt": "An Nhiên points toward her laptop during a small conference; the incomplete printed message lies in a white envelope beside it. Khải and Minh Châu listen anxiously. She contrasts the full original message with an incomplete printout, avoiding accusation. Day 1, early afternoon. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 220.08,
+      "start_seconds": 1011.12,
+      "end_seconds": 1231.2
+    },
+    {
+      "scene_id": "s08",
+      "prompt": "Close conference-room tableau, An Nhiên sets a pen down beside a blank signature line, Khải sits at head of meeting table and Minh Châu watches. An Nhiên refuses to endorse inaccurate wording and presents a report. Day 1, 16:00, late golden light. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 240.72,
+      "start_seconds": 1231.2,
+      "end_seconds": 1471.92
+    },
+    {
+      "scene_id": "s09",
+      "prompt": "In an unfurnished model apartment with bridge view, An Nhiên puts an engagement ring box on a coffee table while Khải stands across from her. She releases the open ring box, expression sad yet resolute. Day 1, evening after the meeting. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 219.6,
+      "start_seconds": 1471.92,
+      "end_seconds": 1691.52
+    },
+    {
+      "scene_id": "s10",
+      "prompt": "In her modest home workshop three weeks later, An Nhiên looks at her phone with quiet joy beside a cream-gray jacket sample on a clothing rack and handwritten notebook. She holds a phone close, smiling at the first deposit, without showing its exact amount. Day 22, late afternoon. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 203.76,
+      "start_seconds": 1691.52,
+      "end_seconds": 1895.28
+    },
+    {
+      "scene_id": "s11",
+      "prompt": "Two women sit facing each other at the small wooden worktable while the blue and white mysterious books lie open side by side. Rain streaks the window; Minh Châu shows a faint circular mark on her left palm. They compare the two books; An Nhiên listens with cautious resolve and Minh Châu is frightened. Day 23, rainy afternoon. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 227.28,
+      "start_seconds": 1895.28,
+      "end_seconds": 2122.56
+    },
+    {
+      "scene_id": "s12",
+      "prompt": "Symbolic closing image: the two women sit together at a desk with books and a new notebook, looking toward a rain-lit open window as if the next chapter is uncertain. Quiet alliance begins; they sit alongside each other rather than opposed. Symbolic outro, rainy late afternoon. Slow subtle cinematic motion, no scene transition, no generated narration or speech, preserve all locked elements; duration is the estimated narration span, not actual video output.",
+      "duration_seconds": 27.12,
+      "start_seconds": 2122.56,
+      "end_seconds": 2149.68
+    }
+  ]
+}

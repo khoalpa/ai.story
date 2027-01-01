@@ -193,7 +193,7 @@ def _render_scenes(report: Mapping[str, Any]) -> None:
     cols[0].metric("Điểm", f"{float(selected.get('scene_quality_score') or 0):.1f}/10")
     cols[1].metric("Mục bắt đầu", selected.get("item_start", "—"))
     cols[2].metric("Mục kết thúc", selected.get("item_end", "—"))
-    cols[3].metric("Material delta", len(selected.get("material_delta_ids", [])))
+    cols[3].metric("Thay đổi đáng kể", len(selected.get("material_delta_ids", [])))
 
 
 def _render_gates(report: Mapping[str, Any]) -> None:
@@ -504,7 +504,7 @@ def _render_lineage_rebuild(report: Mapping[str, Any], root: Path) -> None:
             st.markdown("##### Tải file ZIP")
             st.caption("Tải riêng một checkpoint để gửi hoặc lưu trữ; không ghi file vào thư mục dự án.")
             archive_name = st.selectbox(
-                "Checkpoint", tuple(result.archives), index=len(result.archives) - 1,
+                "Mốc lưu", tuple(result.archives), index=len(result.archives) - 1,
                 key=f"{key_prefix}_download_name",
             )
             st.download_button(
@@ -535,7 +535,7 @@ def render_story_validation_report(
         )
         columns = st.columns(7 if contract_diagnostics else 6)
         columns[0].metric("Trạng thái", effective_status)
-        columns[1].metric("Stage", report.get("stage", "—"))
+        columns[1].metric("Giai đoạn", report.get("stage", "—"))
         columns[2].metric(
             "Khai báo đạt" if contract_diagnostics else "Kiểm tra đạt",
             f"{passed}/{len(checks)}",
@@ -605,7 +605,7 @@ def render_story_validation_workspace(*, embedded: bool = False) -> None:
 
     if not embedded:
         st.set_page_config(page_title="Story Validation", page_icon=":material/rule:", layout="wide")
-    st.header("Story Validation")
+    st.header("Kiểm định truyện")
     st.caption("Đọc validation_report.json prompt v5 hoặc v4 legacy theo hướng ưu tiên mức độ sẵn sàng và nội dung cần sửa.")
     st.html(
         """<style>

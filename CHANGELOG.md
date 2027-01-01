@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.3
+
+- Limit fixed slideshows to the measured audio duration when matching is enabled.
+- Align Summary v1.1.7 script and preset checks with Audio Studio.
+- Verify bundled modules and prompts before publishing the wheel.
+
+## 0.2.2
+
+- Normalize mixed still dimensions and pixel formats before FFmpeg concatenation.
+- Include source SHA-256 in SSIM results and show failing scene timestamps in Video Studio.
+- Register Story and two Summary regression packages and check both music presets at -6 dB.
+- Extract FFmpeg progress reporting and voice selection from the mixer and settings modules.
+
+## 0.2.1
+
+- Validate legacy Summary packages using the pinned pre-1.1.4 schema.
+- Recognize summary_manifest.json during CLI build and automatic audit.
+- Load Video Studio package paths before sidebar widgets are instantiated.
+- Set the default master voice speed adjustment to +10%.
+- Keep font licenses outside the subtitle renderer's font search directory.
+
 ## 0.2.0
 
 - Bundles Story prompt v1.0.3 and Summary prompt v1.0.2.

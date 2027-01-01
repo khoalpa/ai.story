@@ -43,9 +43,7 @@ def test_checksum_file_must_not_contain_duplicate_entries(unified_reference: Ref
 @pytest.fixture
 def unified_reference(tmp_path: Path) -> ReferenceDataset:
     samples = Path(__file__).resolve().parents[2] / "samples"
-    archive = next(samples.glob("[[]ST01-0102] */stage1.zip"), None)
-    if archive is None:
-        pytest.skip("Unified Story Stage 1 reference ZIP is absent")
+    archive = samples / "story-01" / "stage1.zip"
     root = tmp_path / "reference"
     root.mkdir()
     raw = archive.read_bytes()

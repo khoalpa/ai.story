@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "mode": "SERIES",
+  "series_title": "Nhân vật phụ không nhận vai",
+  "episode_number": 1,
+  "episode_title": "Chữ ký bị bỏ trống",
+  "canon": [
+    "Thế giới giả tưởng hiện đại tại một thành phố Việt Nam không định danh; các cá nhân, tổ chức và sản phẩm đều hư cấu.",
+    "An Nhiên 28 tuổi; Khải 32; Minh Châu 26. Ngoại hình khóa theo ba PNG FRONT, mặt, tóc, trang phục và phụ kiện khóa mô tả.",
+    "An Nhiên là người phụ trách kiểm soát dự án Sắc Trời; đã cảnh báo sai lệch trước sự kiện, không ký nhận lỗi sai, sau đó bàn giao; hủy hôn với Khải.",
+    "Mẹ An Nhiên đã mất; để lại bàn gỗ, bản rập, nhẫn bạc; nhẫn bạc vẫn thuộc An Nhiên, nhẫn đính hôn trả Khải.",
+    "Cuốn tiểu thuyết bìa xanh xuất hiện đêm trước ra mắt; ảnh chụp trang bị nhòe nhưng chữ chép tay giữ được. Chữ có thể đổi khi lựa chọn khác; sự kiện đã xảy ra không được chứng minh có thể sửa ngược.",
+    "Cuốn bìa trắng của Minh Châu cũng dự báo sự kiện; dấu tròn rỗng có trên giấy rơi từ bìa xanh và ở lòng bàn tay trái Minh Châu, không xuất hiện trên tay An Nhiên. Chưa biết tác giả hay cơ chế.",
+    "Ba tuần sau, An Nhiên nhận một đơn đặt thử có đặt cọc; dự án cá nhân tên Khoảng Trống, chưa chứng minh lợi nhuận; không được dùng tài sản công ty.",
+    "Hai phụ nữ cùng so sánh sách, đồng ý kiểm tình tiết bằng sự kiện thực; cả hai sách hiện dòng phát hiện hai người không đồng thuận vai trò."
+  ],
+  "open_threads": [
+    "Ai gửi hai cuốn sách và vì sao biểu tượng vòng tròn xuất hiện?",
+    "Cuốn sách dự báo hay cưỡng ép thông qua lựa chọn con người?",
+    "Vai trò bỏ trống có chuyển sang Minh Châu không?",
+    "Ai đã chuyển tiếp email bị cắt, công ty xử lý thế nào?",
+    "Khoảng Trống có thể sống bằng doanh thu thật hay gặp cản trở khi An Nhiên rời hệ thống của Khải?"
+  ],
+  "next_episode_contract": "Tiếp nối ngày 23, đối chiếu hai cuốn sách bằng thông tin mà mỗi người thực sự biết, không sửa canon tập 1; An Nhiên bảo vệ lựa chọn cá nhân nhưng không cứu Minh Châu bằng cách lại nhận trách nhiệm thay. Dự án Khoảng Trống phải có chi phí, khách hàng và hệ quả thực; chưa coi đơn đặt cọc là lợi nhuận. Bí ẩn mở theo chứng cứ đã gieo, không tiết lộ cơ chế vô cớ."
+}

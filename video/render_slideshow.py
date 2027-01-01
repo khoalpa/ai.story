@@ -18,7 +18,10 @@ from video.ffmpeg_runner import (
 )
 from video.logging_utils import get_logger
 from video.runtime_tools import is_available_tool
-from video.scene_timeline import build_story_scene_timeline, resolve_slideshow_timeline_mode
+from video.scene_timeline import (
+    build_story_scene_timeline,
+    resolve_slideshow_timeline_mode,
+)
 from video.slideshow_concat import (
     append_outro_segment,
     build_slideshow_segments,
@@ -29,6 +32,7 @@ from video.slideshow_concat import (
     estimate_slideshow_duration as estimate_slideshow_duration_core,
 )
 from video.slideshow_concat import write_concat_list as write_concat_list_core
+from video.still_frames import normalize_stills
 from video.subtitle_filters import build_vf_filter
 from video.validation import (
     collect_scene_images,
@@ -94,6 +98,7 @@ def make_slideshow_video(
     environment_global_film_grain: float = 0.0,
     progress_callback: Optional[Callable[[float, str], None]] = None,
     *,
+    outro: Optional[Path] = None,
     timeline_subtitle: Optional[Path] = None,
 ) -> None:
     source_subtitle = timeline_subtitle if timeline_subtitle is not None else subtitle
@@ -102,7 +107,7 @@ def make_slideshow_video(
     resolved_timeline_mode = resolve_slideshow_timeline_mode(timeline_mode, visual_plan_json)
     images = validate_slideshow_inputs(audio, scenes_dir)
     slideshow_cover = resolve_slideshow_cover(cover, scenes_dir, cover_first=cover_first)
-    slideshow_outro = resolve_slideshow_outro(scenes_dir, outro_last=outro_last)
+    slideshow_outro = resolve_slideshow_outro(scenes_dir, outro_last=outro_last, outro=outro)
     if slideshow_cover is not None:
         if slideshow_cover.is_file():
             cover_resolved = slideshow_cover.resolve(strict=False)
@@ -117,8 +122,9 @@ def make_slideshow_video(
                 slideshow_cover,
             )
             slideshow_cover = None
-    if slideshow_outro is not None:
-        outro_resolved = slideshow_outro.resolve(strict=False)
+    selected_outro = outro or slideshow_outro
+    if selected_outro is not None:
+        outro_resolved = selected_outro.resolve(strict=False)
         images = [
             image for image in images if image.resolve(strict=False) != outro_resolved
         ]
@@ -159,7 +165,7 @@ def make_slideshow_video(
             pre_subtitle_fps=config.DEFAULT_FPS,
             pre_subtitle_filters=atmosphere_filters,
         )
-        if resolved_timeline_mode == "scene" and subtitle is None:
+        if resolved_timeline_mode in {"scene", "fixed"} and subtitle is None:
             filters = f"{filters},fps={config.DEFAULT_FPS}"
         return filters
     if resolved_timeline_mode in {"zone", "scene"}:
@@ -189,6 +195,7 @@ def make_slideshow_video(
             segments = append_outro_segment(segments, slideshow_outro, outro_duration)
         expected_out = estimate_zone_duration(segments)
         vf_filter = video_filter(expected_out)
+        frames = tempfile.TemporaryDirectory(prefix="story_frames_")
         tmp_list_path: Optional[Path] = None
         tmp_filter_path: Optional[Path] = None
         try:
@@ -199,8 +206,9 @@ def make_slideshow_video(
             ) as tmp_filter:
                 tmp_filter.write(vf_filter)
                 tmp_filter_path = Path(tmp_filter.name)
+            render_segments = normalize_stills(segments, Path(frames.name), aspect)
             write_timeline_concat_list(
-                segments, tmp_list_path, timeline_fps=config.DEFAULT_FPS if scene_timing else None
+                render_segments, tmp_list_path, timeline_fps=config.DEFAULT_FPS if scene_timing else None
             )
             force_key_frames = ",".join(f"{segment.start:.3f}" for segment in segments)
             cmd = build_slideshow_ffmpeg_cmd(
@@ -229,8 +237,10 @@ def make_slideshow_video(
             )
             run_ffmpeg(cmd, expected_duration_s=expected_out, progress_callback=progress_callback)
         finally:
+            frames.cleanup()
             if tmp_list_path is not None:
                 if config.KEEP_CONCAT_LIST:
+                    write_timeline_concat_list(segments, tmp_list_path, timeline_fps=config.DEFAULT_FPS if scene_timing else None)
                     logger.info("KEEP_CONCAT_LIST=1 -> keeping concat list: %s", tmp_list_path)
                 else:
                     try:
@@ -264,6 +274,7 @@ def make_slideshow_video(
     segments = append_outro_segment(segments, slideshow_outro, outro_duration)
     expected_out = estimate_zone_duration(segments)
     vf_filter = video_filter(expected_out)
+    frames = tempfile.TemporaryDirectory(prefix="story_frames_")
     tmp_list_path: Optional[Path] = None
     tmp_filter_path: Optional[Path] = None
     try:
@@ -274,7 +285,8 @@ def make_slideshow_video(
         ) as tmp_filter:
             tmp_filter.write(vf_filter)
             tmp_filter_path = Path(tmp_filter.name)
-        write_timeline_concat_list(segments, tmp_list_path)
+        render_segments = normalize_stills(segments, Path(frames.name), aspect)
+        write_timeline_concat_list(render_segments, tmp_list_path)
         cmd = build_slideshow_ffmpeg_cmd(
             ffmpeg_base=ffmpeg_base_args(),
             concat_list=tmp_list_path,
@@ -297,11 +309,15 @@ def make_slideshow_video(
             color_range=config.DEFAULT_COLOR_RANGE,
             gop_seconds=config.DEFAULT_GOP_SECONDS,
             force_key_frames=",".join(f"{segment.start:.3f}" for segment in segments),
+            # A final still can emit a full CFR batch past audio EOF despite -shortest.
+            scene_duration=audio_dur if config.SLIDESHOW_MATCH_AUDIO and audio_dur else None,
         )
         run_ffmpeg(cmd, expected_duration_s=expected_out, progress_callback=progress_callback)
     finally:
+        frames.cleanup()
         if tmp_list_path is not None:
             if config.KEEP_CONCAT_LIST:
+                write_timeline_concat_list(segments, tmp_list_path)
                 logger.info("KEEP_CONCAT_LIST=1 -> keeping concat list: %s", tmp_list_path)
             else:
                 try:

@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from audio.adapters import vieneu_rate as _vieneu_rate
+from audio.adapters.vieneu_chunks import join_clips as _join_vieneu_clips
+from audio.adapters.vieneu_chunks import plan_chunks
 from audio.adapters.vieneu_engine_lifecycle import VieneuEngineLifecycle
 from audio.adapters.vieneu_options import (
     DEFAULT_VIENEU_API_BASE,
@@ -257,6 +259,20 @@ def _patch_vieneu_standard_offline_dependencies() -> None:
     global _VIENEU_STANDARD_OFFLINE_PATCHED
     if _VIENEU_STANDARD_OFFLINE_PATCHED:
         return
+
+    # Torchtune 0.6.1 still imports NF4 from its pre-torchao 0.18 path.
+    # Resolve it before NeuCodec imports torchtune to avoid partial imports.
+    import sys
+    from importlib import import_module
+
+    legacy_nf4 = "torchao.dtypes.nf4tensor"
+    try:
+        import_module(legacy_nf4)
+    except ModuleNotFoundError as exc:
+        if exc.name != legacy_nf4:
+            raise
+        nf4 = import_module("torchao.quantization.quantize_.workflows.nf4.nf4_tensor")
+        sys.modules.setdefault(legacy_nf4, nf4)
 
     import neucodec.model as neucodec_model
     import torch
@@ -1285,12 +1301,14 @@ def synthesize_segment_with_vieneu_using_engine(
     temperature = float(vieneu_temperature if vieneu_temperature is not None else 0.7)
 
     try:
-        chunks = [text]
-        if len(text) > max_chars:
-            from vieneu_utils.core_utils import split_text_into_chunks
-
-            chunks = split_text_into_chunks(text, max_chars=max_chars)
+        chunks = plan_chunks(text, max_chars)
         infer_kwargs = {"temperature": temperature, "max_chars": max_chars}
+        try:
+            params = inspect.signature(engine.infer).parameters
+        except (TypeError, ValueError):
+            params = {}
+        if "silence_p" in params:
+            infer_kwargs["silence_p"] = 0.0
         if voice is not None:
             infer_kwargs["voice"] = voice
         clips = [engine.infer(text=chunk, **infer_kwargs) for chunk in chunks]
@@ -1298,9 +1316,7 @@ def synthesize_segment_with_vieneu_using_engine(
             raise TtsError("VieNeu returned empty audio for a speech chunk")
         audio = clips[0]
         if len(clips) > 1:
-            from vieneu_utils.core_utils import join_audio_chunks
-
-            audio = join_audio_chunks(clips, engine.sample_rate, silence_p=0.15)
+            audio = _join_vieneu_clips(chunks, clips, engine.sample_rate)
         engine.save(audio, out_wav)
         apply_vieneu_time_stretch(out_wav, rate=_normalize_vieneu_segment_rate(seg), ffmpeg_exe=ffmpeg_exe)
     except Exception as exc:

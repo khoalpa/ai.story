@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "kind": "audio.video-handoff",
+  "created_at": "2026-12-28T08:33:47.856568+00:00",
+  "producer": "audio",
+  "artifacts": {
+    "audio": {
+      "path": "story.wav",
+      "media_type": "audio/wav",
+      "size_bytes": 667948698,
+      "sha256": "4c4d524523be29ef0b7e24c432a8195bd84abb23b6611b7f896891ed3c22597b"
+    },
+    "subtitle": {
+      "path": "story.srt",
+      "media_type": "text/plain",
+      "size_bytes": 61510,
+      "sha256": "c208b6939321508422b84ecb7dc5eb135840333f18e9af3456a1207fe2473b20"
+    },
+    "quality_report": {
+      "path": "story.audio_quality.json",
+      "media_type": "application/json",
+      "size_bytes": 53017,
+      "sha256": "4be8e8b22ff7c932ec93b4f3907d9179059cb364cf2898d13270508a1eed268d"
+    }
+  }
+}

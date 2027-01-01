@@ -154,7 +154,7 @@ def build_vf_filter(
     sub_esc = escape_subtitle_path(subtitle_for_filter)
 
     sub_font = os.getenv("SUB_FONT", "Playwrite VN").strip() or "Playwrite VN"
-    sub_fontsize = int(os.getenv("SUB_FONT_SIZE", "8"))
+    default_fontsize = 8 if aspect == "9x16" else config.DEFAULT_SUBTITLE_FONT_SIZE
     sub_text_color = os.getenv("SUB_TEXT_COLOR", "#FFFFFF")
     sub_text_opacity = int(os.getenv("SUB_TEXT_OPACITY", "100"))
     sub_outline = int(os.getenv("SUB_OUTLINE", "1"))
@@ -163,8 +163,6 @@ def build_vf_filter(
     sub_background_opacity = int(os.getenv("SUB_BACKGROUND_OPACITY", "50"))
     sub_position = os.getenv("SUB_POSITION", "bottom").strip().lower()
     sub_alignment_override = os.getenv("SUB_ALIGNMENT", "").strip()
-
-    default_fontsize = max(sub_fontsize, 8)
 
     sub_fontsize = int(os.getenv("SUB_FONT_SIZE", str(default_fontsize)))
     play_res_x, play_res_y = subtitle_play_resolution(subtitle)

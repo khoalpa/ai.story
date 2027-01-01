@@ -13,11 +13,11 @@ class ViewSpec:
 VIDEO_VIEW_SPECS = (
     ViewSpec("inputs", "Đầu vào", "Chuẩn bị và kiểm tra tài nguyên dùng để tạo video."),
     ViewSpec("test", "Xem trước", "Đối chiếu đầu vào và xem trước kế hoạch video thực tế."),
-    ViewSpec("doctor", "Kiểm tra", "Kiểm tra runtime, đầu vào và mức sẵn sàng của hình ảnh."),
-    ViewSpec("run", "Render", "Xác thực và render tác vụ video hiện tại."),
+    ViewSpec("doctor", "Kiểm tra", "Kiểm tra môi trường chạy, đầu vào và mức sẵn sàng của hình ảnh."),
+    ViewSpec("run", "Kết xuất", "Xác thực và kết xuất tác vụ video hiện tại."),
     ViewSpec("results_logs", "Kết quả & nhật ký", "Xem video đầu ra và nhật ký chạy gần nhất."),
-    ViewSpec("history", "Lịch sử", "Xem các lần render video trong phiên hiện tại."),
-    ViewSpec("concat", "Ghép clip", "Join numbered video clips into one MP4."),
+    ViewSpec("history", "Lịch sử", "Xem các lần kết xuất video trong phiên hiện tại."),
+    ViewSpec("concat", "Ghép clip", "Ghép các đoạn video đánh số thành một tệp MP4."),
     ViewSpec("models", "Mô hình", "Kiểm tra và bảo trì mô hình video cục bộ."),
 )
 
@@ -39,6 +39,7 @@ _LEGACY_VIEW_IDS = {
     "Xem trước": "test",
     "Kiểm tra": "doctor",
     "Render": "run",
+    "Kết xuất": "run",
     "Kết quả & nhật ký": "results_logs",
     "Lịch sử": "history",
     "Mô hình": "models",

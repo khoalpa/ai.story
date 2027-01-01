@@ -47,7 +47,7 @@ STUDIO_STYLE = """
 
 /* Global rhythm and typography. */
 [data-testid="stMainBlockContainer"] {
-    padding-top: 1.5rem;
+    padding-top: 4rem; /* Leave space for the fixed Streamlit toolbar. */
     padding-bottom: 3rem;
 }
 [data-testid="stMainBlockContainer"] > div {
@@ -455,7 +455,7 @@ hr {
 
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] {
-        padding-top: 1rem;
+        padding-inline: 1rem;
     }
     .story-heading, .sv-heading, .pqr-heading, .sa-heading {
         flex-direction: column;

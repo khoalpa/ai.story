@@ -20,8 +20,9 @@ def main() -> int:
         from audio.app_api import render_audio_workspace
         from studio.navigation import pipeline_step_for_workspace
         from studio.overview import render_overview
+        from studio.project_context import initialize_project_directory
         from studio.prompt_library import render_prompt_library_workspace
-        from studio.safe_exit import render_safe_exit
+        from studio.safe_exit import SESSION_CLOSED_KEY, render_safe_exit
         from studio.story_studio import (
             render_story_studio_navigation,
             render_story_studio_workspace,
@@ -53,11 +54,17 @@ def main() -> int:
 
     from studio.themes.python_theme import render_streamlit
 
-    render_streamlit()
+    def render_system_controls() -> None:
+        st.sidebar.divider()
+        st.sidebar.caption("HỆ THỐNG")
+        render_streamlit()
+        render_safe_exit()
 
     st.title(app_title)
 
-    if render_safe_exit():
+    if st.session_state.get(SESSION_CLOSED_KEY):
+        render_streamlit()
+        render_safe_exit()
         return 0
 
     from studio.prompt_contract import (
@@ -76,6 +83,7 @@ def main() -> int:
         active_prompt = canonical_prompt_path()
         load_prompt_contract(active_prompt)
     except (FileNotFoundError, OSError, UnicodeError, ValueError) as exc:
+        render_system_controls()
         os.environ.pop(PROMPT_FILE_ENV, None)
         st.warning("Không tìm thấy hoặc không thể đọc prompt chuẩn của dự án.")
         st.caption(str(exc))
@@ -121,15 +129,14 @@ def main() -> int:
                 st.rerun()
         return 0
 
-    st.sidebar.caption(f"Prompt · `{active_prompt.name}`")
-
+    initialize_project_directory(st.session_state)
     workspace_labels = {
-        "Overview": "Overview",
-        "Story Studio": "Story Studio",
-        "Summary Studio": "Summary Studio",
-        "Audio Studio": "Audio Studio",
-        "Video Studio": "Video Studio",
-        "Prompt Info": "Prompt Info",
+        "Overview": "Tổng quan",
+        "Story Studio": "Biên tập truyện",
+        "Summary Studio": "Biên tập tóm tắt",
+        "Audio Studio": "Âm thanh",
+        "Video Studio": "Video",
+        "Prompt Info": "Thư viện câu lệnh",
     }
     selected = st.sidebar.radio(
         "Không gian làm việc",
@@ -144,6 +151,10 @@ def main() -> int:
         key="studio_workspace",
         format_func=lambda workspace: workspace_labels[workspace],
     )
+    if selected != "Video Studio":
+        # Other workspaces can recreate Video keys with generic defaults.
+        # Restore the durable project snapshot on the next Video entry.
+        st.session_state.pop("video_project_path_sync_seen", None)
     if selected != "Prompt Info":
         render_pipeline_progress(
             pipeline_step_for_workspace(selected, st.session_state)
@@ -164,10 +175,19 @@ def main() -> int:
     # Give each top-level workspace a stable delta-tree slot. This prevents
     # expanders/dataframes from the previous workspace surviving navigation.
     workspace_slots = {name: st.empty() for name in renderers}
-    with workspace_slots[selected].container():
-        renderers[selected]()
+    if selected in ("Audio Studio", "Video Studio"):
+        st.sidebar.divider()
+        st.sidebar.caption("TÙY CHỌN ÂM THANH" if selected == "Audio Studio" else "TÙY CHỌN VIDEO")
+    try:
+        with workspace_slots[selected].container():
+            renderers[selected]()
+    finally:
+        render_system_controls()
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Streamlit must finish registering dialog fragments after a successful run.
+    exit_code = main()
+    if exit_code:
+        raise SystemExit(exit_code)

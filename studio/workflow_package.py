@@ -66,21 +66,24 @@ V520_GATE_METHODS = {
 }
 
 
-def _required_stage_gates(stage: Any, contract: PromptContract) -> set[str]:
+def _required_stage_gates(stage: Any, version: tuple[int, int, int]) -> set[str]:
     """Return the gates required by the selected prompt revision.
 
     Prompt v5.2.2 revision r3 retired the T5-512 token gate while retaining
     the legacy check identifier for readers that still emit it.
     """
     required = V520_COMMON_GATES | V520_STAGE_GATES.get(stage, set())
-    if contract.version >= (5, 2, 2):
+    if version >= (5, 2, 2):
         required = required - {"IMAGE_PROMPT_T5_TOKENS"}
     return required
 
 
 def required_stage_gate_ids(stage: Any, prompt_version: str) -> set[str]:
     """Return the public, version-aware gate contract used by Studio diagnostics."""
-    return _required_stage_gates(stage, prompt_contract_for_version(prompt_version))
+    # Diagnostics for archived reports need only the gate revision.
+    if prompt_version in {"5.2.0", "5.2.1", "5.2.2"}:
+        return _required_stage_gates(stage, (5, 2, int(prompt_version[-1])))
+    return _required_stage_gates(stage, prompt_contract_for_version(prompt_version).version)
 
 
 def stage_gate_contract_diagnostics(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -355,7 +358,7 @@ def _stage_gate_assessment(members: Mapping[str, bytes], contract: PromptContrac
     if contract.version >= (5, 2, 0):
         manifest = read_json(members.get("manifest.json", b"{}"))
         stage = manifest.get("stage")
-        required = _required_stage_gates(stage, contract)
+        required = _required_stage_gates(stage, contract.version)
         missing = sorted(required - seen)
         if missing:
             unresolved.extend(f"MISSING:{identifier}" for identifier in missing)

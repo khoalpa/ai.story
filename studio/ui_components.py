@@ -6,7 +6,7 @@ from typing import Literal
 
 StatusTone = Literal["neutral", "info", "success", "warning", "error"]
 _STATUS_TONES = {"neutral", "info", "success", "warning", "error"}
-PIPELINE_STEPS = ("Nội dung", "Audio", "Bàn giao", "Video", "Hoàn tất")
+PIPELINE_STEPS = ("Nội dung", "Âm thanh", "Bàn giao", "Video", "Hoàn tất")
 RUN_STATUS_PRESENTATION = {
     "idle": ("Chưa bắt đầu", "neutral"),
     "running": ("Đang xử lý", "info"),

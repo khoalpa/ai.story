@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import zipfile
 from datetime import datetime, timezone
@@ -19,27 +18,32 @@ from studio.studio_core import (
     render_status_dashboard,
 )
 from studio.summary_capabilities import detect_summary_capabilities
-from studio.summary_editing import replace_summary_rows, update_summary_meta
-from studio.summary_exports import affected_artifacts, export_citations
+from studio.summary_editing import update_summary_meta
+from studio.summary_editor_views import (
+    SUMMARY_EDITOR_PENDING_KEY,
+    _render_claims,
+    _render_exports,
+    _render_narration,
+    _render_visual_plan,
+    queue_summary_editor_update,
+)
+from studio.summary_editor_views import (
+    _records as _records,
+)
+from studio.summary_exports import affected_artifacts
 from studio.summary_ingestion import build_summary_draft, extract_source
 from studio.summary_migration import (
     migrate_summary_document,
     normalize_summary_v110_ids,
 )
 from studio.summary_package import (
-    PROJECTION_TARGETS,
-    build_summary_package_bytes,
     canonical_json_bytes,
-    project_summary_artifacts,
 )
 from studio.summary_package_views import render_summary_validation_and_assets
-from studio.summary_preview import estimate_summary_timing, preview_projection_mapping
 from studio.summary_schema import validate_summary_document
 from studio.summary_status import (
     summary_production_status,
 )
-from studio.summary_visual import build_summary_visual_plan, visual_density
-from studio.summary_visual_schema import validate_summary_visual_plan
 from studio.summary_workflow import (
     complete_summary_stage,
     plan_summary_completion,
@@ -55,7 +59,6 @@ from studio.workflow_lineage import build_summary_lineage, render_workflow_linea
 from studio.workflow_presets import apply_workflow_preset, render_workflow_preset
 
 SUMMARY_EDITOR_KEY = "summary_json_editor"
-SUMMARY_EDITOR_PENDING_KEY = "summary_json_editor_pending"
 SUMMARY_STEP_PENDING_KEY = "summary_step_pending"
 SUMMARY_STEPS = ("Nguồn", "Trích xuất", "Nội dung", "Lời đọc & cảnh", "Xuất bản")
 
@@ -83,7 +86,7 @@ def _render_production_status(st: Any, root: Path) -> None:
         st,
         (
             ("Nội dung", status["content"]),
-            ("Projection", status["projection"]),
+            ("Dữ liệu dẫn xuất", status["projection"]),
             ("Media", status["media"]),
             ("Package", status["package"]),
             ("Xuất bản", status["publish"]),
@@ -112,7 +115,7 @@ def _render_summary_lineage(st: Any, root: Path) -> None:
     def open_lineage_target(target: str) -> None:
         queue_summary_step_update(st.session_state, target)
 
-    with st.expander("Workflow lineage", expanded=True):
+    with st.expander("Quan hệ giữa các bước", expanded=True):
         render_workflow_lineage(
             st,
             nodes,
@@ -137,10 +140,6 @@ def _render_summary_catalog(st: Any, root: Path) -> None:
 def _render_validation_and_assets(st: Any, root: Path) -> None:
     """Compatibility wrapper for the extracted package renderer."""
     render_summary_validation_and_assets(st, root)
-
-def queue_summary_editor_update(state: Any, text: str) -> None:
-    """Queue canonical text for the next run, before the editor widget exists."""
-    state[SUMMARY_EDITOR_PENDING_KEY] = text
 
 
 def apply_pending_summary_editor_update(state: Any) -> bool:
@@ -270,12 +269,12 @@ def _render_overview(st: Any, document: Mapping[str, Any]) -> None:
                 "Phong cách", styles, index=styles.index(meta["style"])
             )
             image_mode = st.selectbox(
-                "Image mode",
+                "Chế độ hình ảnh",
                 ("SCENE", "ZONE"),
                 index=0 if meta["image_mode"] == "SCENE" else 1,
             )
             coverage = st.selectbox(
-                "Coverage",
+                "Độ bao phủ",
                 ("FULL_SUMMARY", "KEY_SCENES"),
                 index=0 if meta["coverage"] == "FULL_SUMMARY" else 1,
             )
@@ -305,262 +304,6 @@ def _render_overview(st: Any, document: Mapping[str, Any]) -> None:
                 st.rerun()
 
 
-def _records(value: Any) -> list[dict[str, Any]]:
-    if hasattr(value, "to_dict"):
-        return [dict(row) for row in value.to_dict("records")]
-    return [dict(row) for row in value]
-
-
-def _render_claims(st: Any, document: Mapping[str, Any]) -> None:
-    field = st.selectbox(
-        "Bảng dữ liệu",
-        ("claims", "claim_relations", "numeric_facts", "glossary"),
-        key="summary_editor_table",
-    )
-    edited = st.data_editor(
-        document[field],
-        num_rows="dynamic",
-        hide_index=True,
-        width="stretch",
-        key=f"summary_data_editor_{field}",
-    )
-    if st.button("Áp dụng thay đổi bảng", key=f"summary_apply_{field}"):
-        try:
-            updated = replace_summary_rows(document, field, _records(edited))
-        except (TypeError, ValueError) as exc:
-            st.error(str(exc))
-        else:
-            queue_summary_editor_update(
-                st.session_state, canonical_json_bytes(updated).decode("utf-8")
-            )
-            st.session_state.pop("summary_projection_files", None)
-            st.session_state.pop("summary_package_bytes", None)
-            st.session_state.pop("summary_visual_plan", None)
-            st.rerun()
-
-
-def _render_narration(st: Any, document: Mapping[str, Any]) -> None:
-    rate = st.number_input(
-        "Tốc độ ước tính (từ/phút)",
-        min_value=50,
-        max_value=300,
-        value=150,
-        step=5,
-        key="summary_narration_rate",
-    )
-    timing = estimate_summary_timing(document, rate_per_minute=float(rate))
-    columns = st.columns(4)
-    columns[0].metric("Số từ", timing["word_count"])
-    columns[1].metric("Ước tính", f"{timing['estimated_minutes']:.2f} phút")
-    columns[2].metric(
-        "Mục tiêu",
-        f"{timing['target_minutes']} phút" if timing["target_minutes"] else "—",
-    )
-    columns[3].metric(
-        "Chênh lệch",
-        f"{timing['delta_percent']}%" if timing["delta_percent"] is not None else "—",
-    )
-
-    edited = st.data_editor(
-        document["narration"],
-        num_rows="dynamic",
-        hide_index=True,
-        width="stretch",
-        key="summary_narration_editor",
-    )
-    if st.button("Áp dụng lời đọc", type="primary"):
-        try:
-            updated = replace_summary_rows(document, "narration", _records(edited))
-        except (TypeError, ValueError) as exc:
-            st.error(str(exc))
-        else:
-            invalidated = affected_artifacts(["narration"])
-            st.session_state["summary_invalidated_artifacts"] = invalidated
-            queue_summary_editor_update(
-                st.session_state, canonical_json_bytes(updated).decode("utf-8")
-            )
-            st.session_state.pop("summary_projection_files", None)
-            st.session_state.pop("summary_package_bytes", None)
-            st.session_state.pop("summary_projection_preview", None)
-            st.session_state.pop("summary_visual_plan", None)
-            st.rerun()
-    invalidated = st.session_state.get("summary_invalidated_artifacts", ())
-    if invalidated:
-        render_dependency_notice(st, invalidated)
-
-    if st.button("Preview narration → zone → scene → clip"):
-        try:
-            st.session_state["summary_projection_preview"] = preview_projection_mapping(
-                document
-            )
-        except ValueError as exc:
-            st.error(str(exc))
-    preview = st.session_state.get("summary_projection_preview", [])
-    if preview:
-        st.dataframe(preview, hide_index=True, width="stretch")
-    narration = "\n\n".join(str(row["text"]) for row in document["narration"]) + "\n"
-    st.download_button(
-        "Tải summary_narration.txt",
-        narration.encode("utf-8"),
-        file_name="summary_narration.txt",
-        mime="text/plain",
-    )
-
-
-def _render_visual_plan(st: Any, document: Mapping[str, Any]) -> None:
-    plan = st.session_state.get("summary_visual_plan")
-    if not isinstance(plan, Mapping) or validate_summary_visual_plan(plan, document):
-        plan = build_summary_visual_plan(document)
-        st.session_state["summary_visual_plan"] = plan
-
-    timing = estimate_summary_timing(document)
-    density = visual_density(document, plan, timing["estimated_minutes"])
-    columns = st.columns(3)
-    columns[0].metric("Scenes", density["scene_count"])
-    columns[1].metric("Giây/scene", f"{density['seconds_per_scene']:.1f}")
-    target_density = density["target_density_seconds"]
-    columns[2].metric("Mục tiêu", f"{target_density} giây" if target_density else "—")
-    st.caption(
-        "DATA_CHART phải liên kết ít nhất một numeric_fact_id; các scene khác có thể "
-        "dùng số liệu khi cần."
-    )
-    edited = st.data_editor(
-        plan["scenes"],
-        num_rows="dynamic",
-        hide_index=True,
-        width="stretch",
-        key="summary_visual_scene_editor",
-    )
-    if st.button("Áp dụng Scene plan", type="primary"):
-        candidate = dict(plan)
-        candidate["scenes"] = _records(edited)
-        errors = validate_summary_visual_plan(candidate, document)
-        if errors:
-            st.error(f"Scene plan chưa hợp lệ · {len(errors)} lỗi")
-            for error in errors:
-                st.write(f"- {error}")
-        else:
-            st.session_state["summary_visual_plan"] = candidate
-            st.session_state["summary_invalidated_artifacts"] = affected_artifacts(
-                ["scene"]
-            )
-            st.session_state.pop("summary_projection_files", None)
-            st.session_state.pop("summary_package_bytes", None)
-            st.success(
-                "Đã áp dụng Scene plan; projection và package cũ đã bị vô hiệu hóa."
-            )
-            st.rerun()
-    st.download_button(
-        "Tải summary_visual_plan.json",
-        canonical_json_bytes(plan),
-        file_name="summary_visual_plan.json",
-        mime="application/json",
-    )
-
-
-def _render_exports(st: Any, document: Mapping[str, Any]) -> None:
-    citation_style = st.selectbox(
-        "Kiểu citation",
-        ("MARKDOWN", "APA", "MLA", "CHICAGO", "BIBTEX"),
-        index=0,
-        key="summary_citation_style",
-    )
-    citations = export_citations(document, citation_style)
-    st.code(citations or "Không có nguồn để xuất citation.", language=None)
-    st.download_button(
-        "Tải citation",
-        citations.encode("utf-8"),
-        file_name="summary_citations.bib"
-        if citation_style == "BIBTEX"
-        else "summary_citations.md",
-        mime="text/plain",
-    )
-
-    targets = st.multiselect(
-        "Projection targets",
-        PROJECTION_TARGETS,
-        default=list(PROJECTION_TARGETS),
-        key="summary_projection_targets",
-    )
-    if st.button("Tạo projection", type="primary", disabled=not targets):
-        try:
-            st.session_state["summary_projection_files"] = project_summary_artifacts(
-                document, targets, st.session_state.get("summary_visual_plan")
-            )
-        except ValueError as exc:
-            st.error(str(exc))
-    projected = st.session_state.get("summary_projection_files", {})
-    if projected:
-        st.success(f"Đã tạo {len(projected)} artifact và chạy validator đích.")
-        for name, raw in projected.items():
-            st.download_button(
-                f"Tải {name}",
-                raw,
-                file_name=name,
-                mime="application/json",
-                key=f"summary_download_{name}",
-            )
-
-    st.markdown("#### Ảnh render và kiểm định")
-    landscape_uploads = st.file_uploader(
-        "Ảnh landscape bắt buộc",
-        type=["png"],
-        accept_multiple_files=True,
-        key="summary_landscape_uploads",
-    )
-    portrait_uploads = st.file_uploader(
-        "Ảnh portrait tùy chọn",
-        type=["png"],
-        accept_multiple_files=True,
-        key="summary_portrait_uploads",
-    )
-    review_upload = st.file_uploader(
-        "Media review đã duyệt", type=["json"], key="summary_media_review_upload"
-    )
-    media = {
-        f"{orientation}/{upload.name}": upload.getvalue()
-        for orientation, uploads in (
-            ("landscape", landscape_uploads),
-            ("portrait", portrait_uploads),
-        )
-        for upload in uploads
-    }
-    media_review = None
-    if review_upload is not None:
-        try:
-            media_review = strict_json_bytes(review_upload.getvalue())
-        except (UnicodeError, ValueError, json.JSONDecodeError) as exc:
-            st.error(f"Media review không hợp lệ: {exc}")
-
-    if st.button("Build và audit summary_package.zip", disabled=not targets):
-        try:
-            st.session_state["summary_package_bytes"] = build_summary_package_bytes(
-                document,
-                targets,
-                st.session_state.get("summary_visual_plan"),
-                media=media,
-                media_review=media_review,
-            )
-        except (OSError, ValueError) as exc:
-            st.error(str(exc))
-    package = st.session_state.get("summary_package_bytes")
-    if isinstance(package, bytes):
-        with zipfile.ZipFile(io.BytesIO(package)) as archive:
-            package_status = json.loads(archive.read("summary_manifest.json"))["status"]
-        if package_status == "COMPLETE":
-            st.success("Package COMPLETE: đủ ảnh bắt buộc, review PASS và audit đạt.")
-        else:
-            st.warning(
-                f"Package {package_status}: audit cấu trúc đạt nhưng media chưa hoàn tất."
-            )
-        st.download_button(
-            "Tải summary_package.zip",
-            package,
-            file_name="summary_package.zip",
-            mime="application/zip",
-        )
-
-
 def _render_package_management(st: Any) -> None:
     """Inspect and safely repair/complete the Summary package in the shared project."""
     root = _summary_project_root(st.session_state)
@@ -578,17 +321,17 @@ def _render_package_management(st: Any) -> None:
             st.error(f"Không thể phân tích Summary package: {exc}")
             return
         columns = st.columns(3)
-        columns[0].metric("Stage", plan.get("stage") or "—")
+        columns[0].metric("Giai đoạn", plan.get("stage") or "—")
         columns[1].metric("Trạng thái", plan.get("status") or "—")
-        columns[2].metric("Manifest", "Cần sửa" if manifest_issues else "Đồng bộ")
+        columns[2].metric("Danh mục tệp", "Cần sửa" if manifest_issues else "Đồng bộ")
         if plan["blockers"]:
             st.warning(
-                f"Chưa thể hoàn tất Stage · {len(plan['blockers'])} điều kiện chưa đạt"
+                f"Chưa thể hoàn tất giai đoạn · {len(plan['blockers'])} điều kiện chưa đạt"
             )
             for blocker in plan["blockers"]:
                 st.markdown(f"- {blocker}")
         elif plan["status"] == "COMPLETE":
-            st.success("Stage đã COMPLETE và manifest đang đồng bộ.")
+            st.success("Giai đoạn đã hoàn tất và danh mục tệp đã đồng bộ.")
         else:
             st.success("Tất cả điều kiện đã đạt; có thể hoàn tất Stage.")
         if plan.get("render_plan_sync"):
@@ -623,7 +366,7 @@ def _render_package_management(st: Any) -> None:
             else:
                 st.session_state["summary_package_feedback"] = (
                     "success",
-                    f"Stage đã COMPLETE. Bản sao lưu: {backup}",
+                    f"Giai đoạn đã hoàn tất. Bản sao lưu: {backup}",
                 )
                 st.rerun()
 
@@ -746,8 +489,8 @@ def _render_extraction_step(st: Any) -> None:
 
 
 def _render_advanced_json(st: Any, document: Mapping[str, Any]) -> None:
-    with st.expander("Công cụ nâng cao · Canonical JSON", expanded=False):
-        st.text_area("Canonical JSON", key=SUMMARY_EDITOR_KEY, height=320)
+    with st.expander("Công cụ nâng cao · JSON chuẩn", expanded=False):
+        st.text_area("JSON chuẩn", key=SUMMARY_EDITOR_KEY, height=320)
         st.json(document, expanded=False)
         st.download_button(
             "Tải summary.json",
@@ -768,17 +511,17 @@ def render_summary_studio_workspace(*, embedded: bool = False) -> None:
         pass
     if not embedded:
         st.set_page_config(
-            page_title="Summary Studio", page_icon=":material/summarize:", layout="wide"
+            page_title="Biên tập tóm tắt", page_icon=":material/summarize:", layout="wide"
         )
     render_workspace_header(
         "Tóm tắt",
         "Chuyển tài liệu nguồn thành bản tóm tắt có dẫn chứng và sẵn sàng xuất bản.",
-        eyebrow="Tài liệu → nội dung → package",
+        eyebrow="Tài liệu → nội dung → đóng gói",
     )
     root = _summary_project_root(st.session_state)
     if root is not None and (root / "package.json").is_file():
         mode = st.radio(
-            "Chế độ Summary Studio",
+            "Chế độ biên tập tóm tắt",
             ("Xem gói dự án", "Soạn bản tóm tắt"),
             horizontal=True,
         )
@@ -895,8 +638,8 @@ def render_summary_studio_workspace(*, embedded: bool = False) -> None:
         st.error(f"Summary chưa hợp lệ · {len(errors)} lỗi")
         for error in errors:
             st.write(f"- {error}")
-        with st.expander("Sửa Canonical JSON", expanded=True):
-            st.text_area("Canonical JSON", key=SUMMARY_EDITOR_KEY, height=320)
+        with st.expander("Sửa JSON chuẩn", expanded=True):
+            st.text_area("JSON chuẩn", key=SUMMARY_EDITOR_KEY, height=320)
         return
     st.success("Nội dung hợp lệ và sẵn sàng cho bước hiện tại.")
     if step == "Nội dung":

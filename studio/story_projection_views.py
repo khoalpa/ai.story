@@ -48,10 +48,10 @@ def render_story_draft_projection(st: Any) -> None:
         image_errors = validation["image_errors"]
         video_errors = validation["video_errors"]
         metrics = st.columns(4)
-        metrics[0].metric("Image validator", "PASS" if not image_errors else "FAIL")
-        metrics[1].metric("Video validator", "PASS" if not video_errors else "FAIL")
-        metrics[2].metric("Image assets", len(result["image_plan"].get("assets", [])))
-        metrics[3].metric("Video clips", len(result["video_plan"].get("clips", [])))
+        metrics[0].metric("Kiểm tra ảnh", "PASS" if not image_errors else "FAIL")
+        metrics[1].metric("Kiểm tra video", "PASS" if not video_errors else "FAIL")
+        metrics[2].metric("Tài nguyên ảnh", len(result["image_plan"].get("assets", [])))
+        metrics[3].metric("Đoạn video", len(result["video_plan"].get("clips", [])))
         if image_errors:
             with st.expander(f"Lỗi image plan · {len(image_errors)}", expanded=True):
                 for error in image_errors:

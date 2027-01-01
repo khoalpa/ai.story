@@ -41,3 +41,4 @@ class RenderJobArtifacts:
     out_file: Optional[Path] = None
     srt_path: Optional[Path] = None
     quality_report: Optional[Path] = None
+    mix_coverage: Optional[dict] = None

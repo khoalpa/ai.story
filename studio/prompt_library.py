@@ -229,7 +229,7 @@ def _render_document(document: PromptDocument) -> None:
     if st.session_state.get(module_key) not in labels:
         st.session_state[module_key] = labels[0]
 
-    navigation, reader = st.columns([1, 3], gap="large")
+    navigation, reader = st.container(), st.container()
     with navigation:
         st.markdown("#### Mục lục")
         selected_label = st.selectbox(
@@ -252,9 +252,9 @@ def _render_document(document: PromptDocument) -> None:
 
     with reader:
         query = st.text_input(
-            f"Tìm trong prompt {document.version_label}",
+            f"Tìm trong bộ câu lệnh {document.version_label}",
             key="prompt_library_search",
-            placeholder="Nhập quy tắc, gate hoặc từ khóa…",
+            placeholder="Nhập quy tắc, điều kiện kiểm tra hoặc từ khóa…",
         )
         if query.strip():
             results = search_prompt(document, query)
@@ -506,13 +506,13 @@ def _render_reference_metadata_controls(dataset: ReferenceDataset) -> None:
             )
         form_key = f"reference_metadata_{dataset.directory.resolve()}"
         with st.form(form_key):
-            set_id = st.text_input("Set ID", value=str(metadata.get("set_id") or dataset.set_id))
+            set_id = st.text_input("Mã bộ", value=str(metadata.get("set_id") or dataset.set_id))
             title = st.text_input("Tiêu đề", value=str(metadata.get("title") or dataset.title))
             prompt_version = st.text_input(
                 "Phiên bản prompt", value=str(metadata.get("prompt_version") or dataset.prompt_version)
             )
             raw_tags = metadata.get("tags") or []
-            tags = st.text_input("Tags", value=", ".join(str(tag) for tag in raw_tags))
+            tags = st.text_input("Thẻ", value=", ".join(str(tag) for tag in raw_tags))
             submitted = st.form_submit_button(
                 "Lưu reference-set.json", type="primary", width="stretch"
             )
@@ -561,24 +561,34 @@ def render_prompt_library_workspace(*, embedded: bool = False) -> None:
     if not embedded:
         st.set_page_config(page_title="Thông tin prompt", page_icon=":material/code_blocks:", layout="wide")
     prompt_family = st.radio(
-        "Loại prompt",
+        "Loại câu lệnh",
         ("Story", "Summary"),
         horizontal=True,
         key="prompt_library_family",
+        format_func={"Story": "Truyện", "Summary": "Tóm tắt"}.__getitem__,
     )
     from studio.overview_package import render_package_overview
     from studio.prompt_contract import canonical_prompt_path
     from studio.unified_package import schema_registry
 
+    sources = {}
+    for column, family in zip(st.columns(2), ("Story", "Summary")):
+        try:
+            source = canonical_prompt_path() if family == "Story" else current_summary_prompt_path()
+            contract = load_prompt_contract(source) if family == "Story" else load_summary_prompt_contract(source)
+        except (OSError, ValueError, KeyError) as exc:
+            column.error(f"Không nạp được hợp đồng {family}: {exc}")
+            continue
+        sources[family] = (source, contract.sha256)
+        version = ".".join(map(str, contract.version))
+        family_label = "Truyện" if family == "Story" else "Tóm tắt"
+        column.markdown(f"**{family_label} · v{version}**  \n`{source.name}`")
+
+    if prompt_family not in sources:
+        return
+    path, digest = sources[prompt_family]
     try:
-        if prompt_family == "Summary":
-            path = current_summary_prompt_path()
-            document = load_summary_prompt(path)
-            digest = load_summary_prompt_contract(path).sha256
-        else:
-            path = canonical_prompt_path()
-            document = load_prompt(path)
-            digest = load_prompt_contract(path).sha256
+        document = load_summary_prompt(path) if prompt_family == "Summary" else load_prompt(path)
         schemas = schema_registry(path.read_bytes())
         package_fields = schemas["package.json"]["properties"]
     except (OSError, ValueError, KeyError) as exc:
@@ -586,16 +596,16 @@ def render_prompt_library_workspace(*, embedded: bool = False) -> None:
         return
 
     render_workspace_header(
-        f"Thông tin {prompt_family} prompt",
-        "Tra cứu quy tắc và schema của gói.",
-        eyebrow="Prompt Info",
+        "Câu lệnh biên tập truyện" if prompt_family == "Story" else "Câu lệnh tóm tắt",
+        "Tra cứu quy tắc và cấu trúc của gói.",
+        eyebrow="Thư viện câu lệnh",
         status=f"Đang dùng · {document.version_label}",
         status_tone="success",
     )
     for column, (label, key) in zip(st.columns(3), (
-        ("Prompt payload", "prompt_version"),
-        ("Schema", "schema_version"),
-        ("Contract", "contract_version"),
+        ("Phiên bản dữ liệu", "prompt_version"),
+        ("Cấu trúc", "schema_version"),
+        ("Quy ước", "contract_version"),
     )):
         column.metric(label, package_fields[key]["const"])
     with st.expander("Tệp nguồn"):

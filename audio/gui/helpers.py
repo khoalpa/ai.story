@@ -164,9 +164,9 @@ class ProgressCollector:
             exit_code = payload.get("exit_code", 0)
             self.progress_slot.progress(1.0, text=self._progress_text(1.0, "Validation completed"))
             if exit_code:
-                self.status_slot.error("Validation failed")
+                self.status_slot.error("Kiểm tra không đạt")
             else:
-                self.status_slot.success("Validation passed")
+                self.status_slot.success("Kiểm tra đạt")
         elif event.name == "render.provider.fallback":
             provider = str(payload.get("provider") or "TTS")
             from_mode = str(payload.get("from_mode") or "batch")
@@ -187,8 +187,8 @@ class ProgressCollector:
         if self.current_phase and self.current_phase not in self.completed:
             phase_meta = self.phase_progress.get(self.current_phase, {})
             sub_fraction = 0.08
-            raw_total = phase_meta.get("total")
-            raw_completed = phase_meta.get("completed")
+            raw_total = phase_meta.get("chunk_total") or phase_meta.get("total")
+            raw_completed = phase_meta.get("chunks") if phase_meta.get("chunk_total") else phase_meta.get("completed")
             try:
                 if raw_total not in (None, "", 0):
                     sub_fraction = max(0.0, min(0.999, float(raw_completed or 0) / float(raw_total)))
@@ -213,7 +213,7 @@ class ProgressCollector:
         if self.current_phase:
             details.append(f"phase {self.current_phase}")
         detail_text = " - " + " | ".join(details) if details else ""
-        return f"{self._progress_percent(fraction)}% - {base_text}{eta_text}{detail_text}"
+        return f"{self._progress_percent(fraction)}% phases - {base_text}{eta_text}{detail_text}"
 
     def _eta_text(self, fraction: float) -> str:
         eta_seconds = self._estimate_eta_seconds(fraction)
@@ -221,7 +221,8 @@ class ProgressCollector:
             return ""
         if eta_seconds <= 0.5:
             return " - <1s remaining"
-        return f" - about {self._format_eta(eta_seconds)} remaining"
+        scope = " in TTS" if self.current_phase == "tts" else ""
+        return f" - about {self._format_eta(eta_seconds)} remaining{scope}"
 
     def _estimate_eta_seconds(self, fraction: float) -> float | None:
         bounded = max(0.0, min(1.0, float(fraction or 0.0)))
@@ -230,6 +231,9 @@ class ProgressCollector:
             return 0.0
 
         phase_eta = self._estimate_phase_eta_seconds(now)
+        if self.current_phase == "tts":
+            # Mixing and subtitles do not run at the synthesis rate.
+            return phase_eta
         if phase_eta is not None:
             remaining_phases = len([p for p in PHASE_ORDER if p not in self.completed and p != self.current_phase])
             if remaining_phases <= 0:
@@ -253,8 +257,8 @@ class ProgressCollector:
             return None
 
         progress = None
-        raw_total = meta.get("total")
-        raw_completed = meta.get("completed")
+        raw_total = meta.get("chunk_total") or meta.get("total")
+        raw_completed = meta.get("chunks") if meta.get("chunk_total") else meta.get("completed")
         try:
             if raw_total not in (None, "", 0):
                 progress = float(raw_completed or 0) / float(raw_total)
@@ -265,7 +269,7 @@ class ProgressCollector:
 
         if progress is None:
             return None
-        progress = max(0.0, min(0.999, progress))
+        progress = max(0.0, min(1.0, progress))
         if progress <= 0.01:
             return None
         return max(0.0, elapsed * (1.0 - progress) / progress)
@@ -296,8 +300,17 @@ class ProgressCollector:
         detail = ""
         if meta.get("unit") == "segments" and meta.get("total") not in (None, "", 0):
             detail = f" - {int(meta.get('completed', 0))}/{int(meta.get('total', 0))} segments"
+            if meta.get("chunk_total"):
+                ratio = meta["chunks"] / meta["chunk_total"]
+                detail += f" · TTS {ratio:.0%} ({meta['chunks']}/{meta['chunk_total']} chunks)"
             if meta.get("actual_audio_seconds") is not None:
                 detail += f" - voice generated {self._format_hms(float(meta.get('actual_audio_seconds') or 0))}"
+                seconds = float(meta.get("actual_audio_seconds") or 0)
+                if seconds > 0 and self.current_phase == "tts":
+                    elapsed = time.monotonic() - self.phase_started_at.get("tts", self.started_at)
+                    detail += f" | RTF {elapsed / seconds:.2f}"
+            if meta.get("runtime"):
+                detail += f" | {meta['runtime']}"
         elif meta.get("stage") == "segments" and meta.get("total") not in (None, "", 0):
             detail = f" - {int(meta.get('completed', 0))}/{int(meta.get('total', 0))} segments"
         elif meta.get("total_seconds") not in (None, "", 0):
@@ -378,6 +391,7 @@ def summarize_result(result: RenderAudioAppResult) -> dict:
         "out_file": out_file,
         "out_file_name": out_file_name,
         "srt_path": str(result.render_artifacts.srt_path) if result.render_artifacts and result.render_artifacts.srt_path else None,
+        "mix_coverage": getattr(result.render_artifacts, "mix_coverage", None),
         "quality_report": str(result.render_artifacts.quality_report) if result.render_artifacts and result.render_artifacts.quality_report else None,
         "wav_dir": str(result.render_artifacts.wav_dir) if result.render_artifacts and result.render_artifacts.wav_dir else None,
         "job_paths": {

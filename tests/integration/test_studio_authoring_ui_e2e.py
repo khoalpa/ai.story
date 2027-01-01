@@ -5,7 +5,6 @@ import json
 import wave
 from pathlib import Path
 
-import pytest
 from streamlit.testing.v1 import AppTest
 
 from studio.project_context import PROJECT_DIRECTORY_KEY, STORY_DIRECTORY_KEY
@@ -67,9 +66,7 @@ def test_story_ui_journey_from_empty_directory_to_audited_package(tmp_path: Path
     assert revalidate_story_draft_projections(projection, changed)["stale"] is True
 
     samples = Path(__file__).resolve().parents[2] / "samples"
-    sample = next(samples.glob("[[]ST01-0102] */stage1.zip"), None)
-    if sample is None:
-        pytest.skip("Unified Story Stage 1 reference ZIP is absent")
+    sample = samples / "story-01" / "stage1.zip"
     files = read_archive(sample)
     del files["manifest.json"]
     package = json.loads(files["package.json"])
@@ -152,4 +149,4 @@ def test_summary_ui_journey_from_empty_directory_to_media_delivery_audit(tmp_pat
     app.session_state[PROJECT_DIRECTORY_KEY] = str(workspace)
     app.run()
     assert not app.exception
-    assert any(widget.label == "Workflow preset" for widget in app.selectbox)
+    assert any(widget.label == "Mẫu quy trình" for widget in app.selectbox)

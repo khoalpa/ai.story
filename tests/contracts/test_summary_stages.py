@@ -20,10 +20,14 @@ SAMPLES = Path(__file__).resolve().parents[2] / "samples"
 
 @pytest.fixture
 def reference_folder() -> Path:
-    sample = next(iter(sorted(SAMPLES.glob("[[]SU01-0201] */stage1.zip"))), None)
-    if sample is None:
-        pytest.skip("Local Summary Stage 1 and Stage 2 reference ZIPs are absent")
-    return sample.parent
+    return Path(__file__).resolve().parents[1] / "fixtures" / "summary_v117"
+
+
+def test_legacy_stage1_still_readable():
+    members = read_archive(SAMPLES / "tdk-01" / "stage1.zip")
+    package, errors = inspect_unified(members, "SUMMARY")
+    assert not errors
+    assert package["prompt_version"] == "1.1.6"
 
 
 def _receipt(parent: Path, stage: int) -> dict:
@@ -43,6 +47,10 @@ def test_media_stages_preserve_exact_parent_lineage(tmp_path, reference_folder):
     media.mkdir()
     stage1 = reference_folder / "stage1.zip"
     stage2 = reference_folder / "stage2.zip"
+    if not stage2.is_file():
+        stage2 = next((p for p in SAMPLES.glob("[[]TDK-01] */stage2.zip")
+                       if p.with_name("stage1.zip").is_file()
+                       and p.with_name("stage1.zip").read_bytes() == stage1.read_bytes()), stage2)
     if not stage2.is_file():
         pytest.skip("Local COMPLETE Summary Stage 2 reference ZIP is absent")
 

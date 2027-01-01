@@ -9,6 +9,6 @@ def test_wheel_contents_checker_covers_packages_assets_and_launchers() -> None:
     content = (ROOT / 'scripts' / 'check_wheel_contents.py').read_text(encoding='utf-8')
     assert "'audio/__init__.py'" in content
     assert "'studio/__init__.py'" in content
-    assert "'audio/assets/abbreviation_map.json'" in content
+    assert "'audio/assets/profiles/demo/abbreviation_map.json'" in content
     assert "'studio/gui_entry.py'" in content
 

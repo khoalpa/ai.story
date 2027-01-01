@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import wave
+from dataclasses import replace
 
 import pytest
 
@@ -107,14 +108,11 @@ def test_vieneu_long_segment_keeps_final_sentence_with_batch_enabled(monkeypatch
         def get_preset_voice(self, voice_id):
             return {"voice_id": voice_id}
 
-        def infer(self, text, **kwargs):
-            assert len(text) <= kwargs["max_chars"] == 160
-            inference_inputs.append(text)
-            return np.array([2 if text.endswith(last_sentence) else 1], dtype=np.float32)
-
         def infer_batch(self, texts, voice=None):
-            assert texts == ["Short sentence."]
-            return [np.array([3], dtype=np.float32)]
+            assert all(len(chunk) <= 160 for chunk in texts)
+            inference_inputs.extend(texts)
+            return [np.array([3 if t == "Short sentence." else 2 if t.endswith(last_sentence) else 1],
+                             dtype=np.float32) for t in texts]
 
         def save(self, audio, path):
             saved_audio[path.name] = audio
@@ -135,7 +133,8 @@ def test_vieneu_long_segment_keeps_final_sentence_with_batch_enabled(monkeypatch
         )
     )
 
-    assert " ".join(inference_inputs) == text
+    assert sorted(inference_inputs) == sorted([*tts_render.plan_chunks(text, 160), "Short sentence."])
+    assert saved_audio["seg_000.wav"][0] == 1
     assert saved_audio["seg_000.wav"][-1] == 2
     assert saved_audio["seg_001.wav"][-1] == 3
 
@@ -149,3 +148,60 @@ def test_vieneu_rejects_empty_segment_without_pause(monkeypatch, tmp_path) -> No
 
     with pytest.raises(TtsError, match="Segment 0 rỗng và không có thời lượng pause"):
         asyncio.run(tts_render.render_tts_segments_async([_segment("")], _config(tmp_path, batch=False)))
+
+def test_chunk_retry_and_partial_fallback(monkeypatch, tmp_path):
+    saved, sizes, fallback, progress = [], [], [], []
+
+    class Engine:
+        def get_preset_voice(self, voice_id):
+            return {"voice_id": voice_id}
+
+        def infer_batch(self, texts, voice=None):
+            sizes.append(len(texts))
+            if len(texts) > 2:
+                raise RuntimeError("CUDA out of memory")
+            if "three" in texts:
+                raise RuntimeError("batch unavailable")
+            return texts
+
+        def save(self, audio, path):
+            saved.append(audio)
+
+    async def single(seg, path, *args, **kwargs):
+        fallback.append(seg.text)
+
+    monkeypatch.setattr(tts_render, "get_vieneu_engine", lambda **kwargs: Engine())
+    monkeypatch.setattr(tts_render, "resolve_vieneu_model_for_runtime", lambda value, *a, **kw: value)
+    monkeypatch.setattr(tts_render, "synthesize_segment_with_vieneu_async", single)
+    config = replace(_config(tmp_path, batch=True), chunk_progress=lambda *args: progress.append(args))
+    asyncio.run(tts_render.render_tts_segments_async(
+        [_segment(t) for t in ("one", "two", "three", "four")], config
+    ))
+    assert sizes == [4, 2, 2]
+    assert saved == ["one", "two"]
+    assert fallback == ["three", "four"]
+    assert progress[-1] == (2, 4, 2, 4)
+
+
+def test_batch_routes_each_preset_and_preserves_segment_paths(monkeypatch, tmp_path):
+    calls = []
+    saved = {}
+
+    class Engine:
+        def get_preset_voice(self, voice_id):
+            return {"voice_id": voice_id}
+
+        def infer_batch(self, texts, voice=None):
+            calls.append((voice["voice_id"], texts))
+            return texts
+
+        def save(self, audio, path):
+            saved[path.name] = audio
+
+    monkeypatch.setattr(tts_render, "get_vieneu_engine", lambda **kwargs: Engine())
+    monkeypatch.setattr(tts_render, "resolve_vieneu_model_for_runtime", lambda value, *a, **kw: value)
+    config = replace(_config(tmp_path, batch=True), voice_map_vi={"narrator": "Vinh", "female": "Doan"})
+    segments = [_segment("one"), replace(_segment("two"), voice="female"), _segment("three")]
+    asyncio.run(tts_render.render_tts_segments_async(segments, config))
+    assert dict(calls) == {"Doan": ["two"], "Vinh": ["one", "three"]}
+    assert saved == {"seg_000.wav": "one", "seg_001.wav": "two", "seg_002.wav": "three"}

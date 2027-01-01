@@ -162,7 +162,7 @@ def render_project_tools_workspace(*, embedded: bool = False) -> None:
         key="studio_prompt_audit_path",
         help="Thư mục output hoặc ZIP prompt v5/v4 legacy. Gói cũ hơn không được hỗ trợ.",
     )
-    if st.button("Prompt conformance audit", key="studio_tool_prompt_audit"):
+    if st.button("Kiểm tra tính tuân thủ hướng dẫn", key="studio_tool_prompt_audit"):
         results = validate_project(Path(audit_path).expanduser(), contract)
         st.dataframe(
             [{

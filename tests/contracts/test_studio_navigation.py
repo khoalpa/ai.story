@@ -24,7 +24,7 @@ def test_navigation_rejects_unknown_workspace() -> None:
 
 
 def test_pipeline_has_five_stable_steps() -> None:
-    assert PIPELINE_STEPS == ("Nội dung", "Audio", "Bàn giao", "Video", "Hoàn tất")
+    assert PIPELINE_STEPS == ("Nội dung", "Âm thanh", "Bàn giao", "Video", "Hoàn tất")
     assert pipeline_step_for_workspace("Story Studio", {}) == 1
     assert pipeline_step_for_workspace("Audio Studio", {}) == 2
     assert pipeline_step_for_workspace("Video Studio", {}) == 4

@@ -8,7 +8,7 @@ from audio.render_job_repository import JobQuery, JobRepository
 
 def render_run_history(repository: JobRepository, *, show_heading: bool = True) -> None:
     if show_heading:
-        st.subheader("Job history")
+        st.subheader("Lịch sử tác vụ")
     query = JobQuery(limit=50, newest_first=True)
     rows = []
     for record in repository.query(query):
@@ -27,8 +27,8 @@ def render_run_history(repository: JobRepository, *, show_heading: bool = True) 
         )
     if not rows:
         show_empty_result(
-            "audio job history",
-            actions=["Run an Audio job to create history entries.", "Return to this tab after new results are available."],
+            "lịch sử tạo âm thanh",
+            actions=["Tạo âm thanh trong mục Kết xuất.", "Quay lại đây khi có kết quả."],
         )
         return
     st.dataframe(rows, width="stretch", height=360)

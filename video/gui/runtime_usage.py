@@ -281,9 +281,9 @@ def render_runtime_usage_block(*, title: str = "Runtime usage", container: Any |
             cols[2].metric("GPU", rendered["gpu_label"])
             rows = runtime_usage_rows(snapshot)
             if rows:
-                with st.expander("GPU details", expanded=False):
+                with st.expander("Chi tiết GPU", expanded=False):
                     st.dataframe(rows, width="stretch", height=min(260, 80 + 34 * len(rows)))
-            st.caption("Sampling the current Python process. GPU falls back to `nvidia-smi` or `torch.cuda` when available.")
+            st.caption("Đang đo tài nguyên của tiến trình Python. Nếu có, ứng dụng dùng `nvidia-smi` hoặc `torch.cuda` để đọc thông số GPU.")
         return
 
     st.markdown(f"### {title}")
@@ -294,9 +294,9 @@ def render_runtime_usage_block(*, title: str = "Runtime usage", container: Any |
 
     rows = runtime_usage_rows(snapshot)
     if rows:
-        with st.expander("GPU details", expanded=False):
+        with st.expander("Chi tiết GPU", expanded=False):
             st.dataframe(rows, width="stretch", height=min(260, 80 + 34 * len(rows)))
-    st.caption("Sampling the current Python process. GPU falls back to `nvidia-smi` or `torch.cuda` when available.")
+    st.caption("Đang đo tài nguyên của tiến trình Python. Nếu có, ứng dụng dùng `nvidia-smi` hoặc `torch.cuda` để đọc thông số GPU.")
 
 
 def render_runtime_usage_compact(*, title: str = "Runtime", container: Any | None = None) -> None:

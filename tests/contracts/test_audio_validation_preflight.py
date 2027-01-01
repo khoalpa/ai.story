@@ -61,3 +61,26 @@ def test_render_rejects_invalid_script_before_creating_output(tmp_path: Path) ->
     assert len(validation_events) == 1
     assert validation_events[0].exit_code == 1
     assert validation_events[0].errors
+
+@pytest.mark.parametrize("kind,count", [("SUMMARY", 0), ("STORY", 8), ("UNKNOWN", 8)])
+def test_package_zone_warnings(kind, count):
+    text = "SCRIPT:\n[NARRATOR][VI] Xin chào."
+    assert validate_plain_text(text, package_type=kind) == (0, (), count)
+
+
+def test_summary_keeps_other_issues():
+    assert validate_script(["SCRIPT:", "[VI] Xin chào."], package_type="SUMMARY").warnings
+    assert validate_script([], package_type="SUMMARY").errors
+
+
+def test_summary_context_requires_current_project_and_script(tmp_path):
+    from audio.gui.workspace import CANONICAL_PROJECT_SOURCE_KEY, script_package_type
+
+    (tmp_path / "package.json").touch()
+    state = {
+        CANONICAL_PROJECT_SOURCE_KEY: str((tmp_path / "narration.txt").resolve()),
+        "audio_project_narration": {"package_type": "SUMMARY", "plain_script": "original"},
+    }
+    assert script_package_type(state, tmp_path, "original") == "SUMMARY"
+    assert script_package_type(state, tmp_path, "manual") == "STORY"
+    assert script_package_type(state, tmp_path.parent, "original") == "STORY"

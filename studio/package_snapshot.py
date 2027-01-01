@@ -124,7 +124,7 @@ def render_package_snapshot_dry_run(
     st: Any, root: Path, package_type: str, state: Any, *, key: str
 ) -> None:
     """Render the same immutable package repair UI for Story and Summary."""
-    st.markdown("##### Migration & repair snapshot")
+    st.markdown("##### Bản sao trước khi chuyển đổi và sửa lỗi")
     st.caption("Dry-run chỉ đọc package nguồn. Áp dụng luôn tạo snapshot mới và hậu kiểm exact bytes/manifest.")
     plan_key = f"{key}_plan"
     if st.button("Tạo dry-run", key=f"{key}_dry_run"):

@@ -11,7 +11,7 @@ from audio.exceptions import (
     RuntimePathError,
 )
 from audio.logging_utils import get_logger
-from audio.paths import ASSETS_ROOT, PACKAGE_PROFILE_ROOT
+from audio.paths import DEFAULT_ABBR_MAP, PACKAGE_PROFILE_ROOT
 from audio.runtime_binaries import (
     DEFAULT_WINDOWS_FFMPEG,
     DEFAULT_WINDOWS_FFPROBE,
@@ -118,7 +118,7 @@ def validate_request_paths(request) -> ResolvedRuntimePaths:
     bgm_dir = None
     if getattr(request, "bgmdir", None):
         bgm_dir = Path(request.bgmdir)
-    abbr_map_path = Path(getattr(request, "abbr_map", str(ASSETS_ROOT / "abbreviation_map.json")))
+    abbr_map_path = Path(getattr(request, "abbr_map", str(DEFAULT_ABBR_MAP)))
     bgm_config = getattr(request, "bgm_config", None)
     bgm_config_path = Path(bgm_config) if bgm_config else None
 

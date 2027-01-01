@@ -69,7 +69,7 @@ VOICE_MALE_SPEED_KEY = "voice_male_speed"
 VOICE_EN_NARRATOR_SPEED_KEY = "voice_en_narrator_speed"
 VOICE_EN_FEMALE_SPEED_KEY = "voice_en_female_speed"
 VOICE_EN_MALE_SPEED_KEY = "voice_en_male_speed"
-DEFAULT_VOICE_SPEED_MASTER = 20
+DEFAULT_VOICE_SPEED_MASTER = 10
 
 VOICE_SPEED_DEFAULTS: dict[str, object] = {
     VOICE_NARRATOR_SPEED_KEY: 0,
@@ -98,6 +98,8 @@ def ensure_session_defaults(state: SessionState | None = None) -> None:
     session = _get_session_state(state)
 
     for key, value in AUDIO_DEFAULTS.items():
+        if key == PLAIN_SCRIPT_EDITOR_KEY:
+            value = session.get(PLAIN_SCRIPT_TEXT_KEY, '')
         session.setdefault(key, value)
 
 

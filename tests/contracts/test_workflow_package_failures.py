@@ -19,9 +19,7 @@ def encoded(value):
 @pytest.fixture
 def story_stage1_members() -> dict[str, bytes]:
     samples = Path(__file__).resolve().parents[2] / "samples"
-    archive = next(samples.glob("[[]ST01-0102] */stage1.zip"), None)
-    if archive is None:
-        pytest.skip("Unified Story Stage 1 reference ZIP is absent")
+    archive = samples / "story-01" / "stage1.zip"
     members = packages.read_archive(archive)
     assert packages.inspect_members(members)["integrity_status"] == "PASS"
     return members

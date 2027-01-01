@@ -53,7 +53,7 @@ def _render_image_readiness_report(report: ImageReadinessReport) -> None:
     rows = []
     for label, role, prefixes, fallback, action in (
         ("Ảnh mở đầu", "opening cover", ("Cover-first is enabled", "Opening cover was not found"),
-         "Thiếu ảnh bìa. Dùng cảnh đầu tiên.", "Chọn ảnh bìa tại Đầu vào."),
+         "Thiếu ảnh mở đầu. Dùng cảnh đầu tiên.", "Chọn ảnh mở đầu tại Đầu vào."),
         ("Ảnh kết thúc", "end screen", ("End screen is enabled",),
          "Thiếu outro.png. Giữ cảnh cuối.", "Đặt outro.png trong thư mục ảnh cảnh."),
     ):

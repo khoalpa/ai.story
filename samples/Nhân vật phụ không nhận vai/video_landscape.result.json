@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "kind": "video.result-manifest",
+  "producer": "video",
+  "created_at": "2026-12-28T11:09:30.001927+00:00",
+  "artifacts": {
+    "video": {
+      "path": "video_landscape.mp4",
+      "media_type": "video/mp4",
+      "size_bytes": 2334822142,
+      "sha256": "caccc3086d502023010251f654074cf46e4aa6acc8d605bf63cc08d71032f27a"
+    },
+    "quality_report": {
+      "path": "video_landscape.video_quality.json",
+      "media_type": "application/json",
+      "size_bytes": 15079,
+      "sha256": "e33d1396e3f383295568e3ea6a9e02af614f41c6b3f9fb0e6a8e75cb255ac309"
+    }
+  },
+  "metadata": {
+    "duration_seconds": 2319.25,
+    "resolution": "3840x2160"
+  },
+  "provenance": {
+    "input_manifests": []
+  }
+}

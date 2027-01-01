@@ -174,9 +174,14 @@ def resolve_slideshow_outro(
     scenes_dir: Path | None,
     *,
     outro_last: bool,
+    outro: Path | None = None,
 ) -> Path | None:
     """Find the generated outro.png used as the slideshow end screen."""
-    if not outro_last or scenes_dir is None:
+    if not outro_last:
+        return None
+    if outro is not None:
+        return Path(outro)
+    if scenes_dir is None:
         return None
     scene_root = Path(scenes_dir)
     for directory in (scene_root, scene_root.parent):
@@ -208,7 +213,7 @@ def build_zone_slideshow_images(images: list[Path]) -> list[Path]:
             continue
         scene_key = _scene_key_for_path(image)
         if scene_key is None:
-            if normalized_stem == "cover":
+            if normalized_stem in {"cover", "outro"}:
                 continue
             unmatched.append(image)
             continue
@@ -356,11 +361,13 @@ def inspect_video_image_readiness(
     scenes_dir: Path | None = None,
     cover_first: bool = False,
     outro_last: bool = False,
+    outro: Path | None = None,
     visual_plan_json: Path | None = None,
 ) -> ImageReadinessReport:
+    selected_outro = outro
     if mode == "slideshow":
         cover = resolve_slideshow_cover(cover, scenes_dir, cover_first=cover_first)
-        outro = resolve_slideshow_outro(scenes_dir, outro_last=outro_last)
+        outro = resolve_slideshow_outro(scenes_dir, outro_last=outro_last, outro=outro)
     else:
         outro = None
     expected_width, expected_height = _expected_resolution(aspect)
@@ -380,7 +387,7 @@ def inspect_video_image_readiness(
 
     scene_count = 0
     if mode == "slideshow":
-        if cover_first and scene_plan is None:
+        if cover_first and (scene_plan is None or cover is not None):
             if cover is None:
                 warnings.append(
                     "Cover-first is enabled, but no cover is selected; video will start with the first scene."
@@ -401,7 +408,7 @@ def inspect_video_image_readiness(
         elif not scenes_dir.is_dir():
             errors.append(f"Scenes directory not found: {scenes_dir}")
         else:
-            images = collect_scene_images(scenes_dir)
+            images = [p for p in collect_scene_images(scenes_dir) if p.stem.casefold() not in {"cover", "outro"}]
             if scene_plan is not None:
                 planned_names: list[str] = []
                 for asset in scene_plan:
@@ -411,6 +418,8 @@ def inspect_video_image_readiness(
                         continue
                     planned_names.append(basename)
                     role = str(asset.get("role") or "scene").lower()
+                    if role in {"cover", "outro"}:
+                        continue
                     zone = str(asset.get("zone") or "") or None
                     if role == "scene" and not (
                         isinstance(asset.get("script_item_start"), int)
@@ -434,8 +443,9 @@ def inspect_video_image_readiness(
                 if cover_first and cover is not None:
                     cover_resolved = cover.resolve(strict=False)
                     images = [image for image in images if image.resolve(strict=False) != cover_resolved]
-                if outro_last and outro is not None:
-                    outro_resolved = outro.resolve(strict=False)
+                end_image = selected_outro or outro
+                if end_image is not None:
+                    outro_resolved = end_image.resolve(strict=False)
                     images = [image for image in images if image.resolve(strict=False) != outro_resolved]
                 images.sort(key=_slideshow_asset_order_key)
                 scene_count = len(images)
@@ -465,7 +475,7 @@ def inspect_video_image_readiness(
                     f"Scene image will be ignored because its extension is unsupported: {unsupported.name}"
                 )
 
-        if outro_last and outro is not None and scene_plan is None:
+        if outro_last and outro is not None:
             assets.append(_inspect_image_file(outro, role="end screen", aspect=aspect))
 
     for image_asset in assets:

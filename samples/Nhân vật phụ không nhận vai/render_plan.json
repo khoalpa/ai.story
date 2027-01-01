@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "visual_plan_sha256": "f15ca29c6fae67beb316830f637cd8ae4d1e2ccc217e705ec367d0b3564f1bd0",
+  "assets": [
+    {
+      "asset_id": "s01_landscape",
+      "scene_id": "s01",
+      "orientation": "landscape",
+      "output_path": "landscape/s01.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s01_portrait",
+      "scene_id": "s01",
+      "orientation": "portrait",
+      "output_path": "portrait/s01.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s02_landscape",
+      "scene_id": "s02",
+      "orientation": "landscape",
+      "output_path": "landscape/s02.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s02_portrait",
+      "scene_id": "s02",
+      "orientation": "portrait",
+      "output_path": "portrait/s02.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s03_landscape",
+      "scene_id": "s03",
+      "orientation": "landscape",
+      "output_path": "landscape/s03.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s03_portrait",
+      "scene_id": "s03",
+      "orientation": "portrait",
+      "output_path": "portrait/s03.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s04_landscape",
+      "scene_id": "s04",
+      "orientation": "landscape",
+      "output_path": "landscape/s04.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s04_portrait",
+      "scene_id": "s04",
+      "orientation": "portrait",
+      "output_path": "portrait/s04.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s05_landscape",
+      "scene_id": "s05",
+      "orientation": "landscape",
+      "output_path": "landscape/s05.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s05_portrait",
+      "scene_id": "s05",
+      "orientation": "portrait",
+      "output_path": "portrait/s05.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s06_landscape",
+      "scene_id": "s06",
+      "orientation": "landscape",
+      "output_path": "landscape/s06.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s06_portrait",
+      "scene_id": "s06",
+      "orientation": "portrait",
+      "output_path": "portrait/s06.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s07_landscape",
+      "scene_id": "s07",
+      "orientation": "landscape",
+      "output_path": "landscape/s07.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s07_portrait",
+      "scene_id": "s07",
+      "orientation": "portrait",
+      "output_path": "portrait/s07.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s08_landscape",
+      "scene_id": "s08",
+      "orientation": "landscape",
+      "output_path": "landscape/s08.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s08_portrait",
+      "scene_id": "s08",
+      "orientation": "portrait",
+      "output_path": "portrait/s08.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s09_landscape",
+      "scene_id": "s09",
+      "orientation": "landscape",
+      "output_path": "landscape/s09.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s09_portrait",
+      "scene_id": "s09",
+      "orientation": "portrait",
+      "output_path": "portrait/s09.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/trinh_khai.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s10_landscape",
+      "scene_id": "s10",
+      "orientation": "landscape",
+      "output_path": "landscape/s10.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s10_portrait",
+      "scene_id": "s10",
+      "orientation": "portrait",
+      "output_path": "portrait/s10.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s11_landscape",
+      "scene_id": "s11",
+      "orientation": "landscape",
+      "output_path": "landscape/s11.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s11_portrait",
+      "scene_id": "s11",
+      "orientation": "portrait",
+      "output_path": "portrait/s11.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s12_landscape",
+      "scene_id": "s12",
+      "orientation": "landscape",
+      "output_path": "landscape/s12.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    },
+    {
+      "asset_id": "s12_portrait",
+      "scene_id": "s12",
+      "orientation": "portrait",
+      "output_path": "portrait/s12.png",
+      "method_lock": "GENERATED_WITH_REFERENCE",
+      "reference_paths": [
+        "characters/an_nhien.png",
+        "characters/minh_chau.png"
+      ],
+      "required": true
+    }
+  ],
+  "queue_locked": true,
+  "image_source_policy": "GENERATE_FIRST"
+}

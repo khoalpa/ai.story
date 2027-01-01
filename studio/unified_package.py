@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
 import zipfile
 from copy import deepcopy
 from functools import lru_cache
@@ -61,7 +63,7 @@ def manifest_errors(members: Mapping[str, bytes], manifest: Mapping[str, object]
 
 
 VERSION_FIELDS = ("schema_version", "contract_version", "prompt_version")
-HISTORICAL_SUMMARY_VERSIONS = {*(f"1.0.{patch}" for patch in range(10)), "1.1.0", "1.1.1"}
+HISTORICAL_SUMMARY_VERSIONS = {*(f"1.0.{patch}" for patch in range(10)), "1.1.0", "1.1.1", "1.1.2", "1.1.3"}
 # Hash of the historical Summary registry with prompt_version constants cleared.
 HISTORICAL_SUMMARY_SCHEMA_SHA256 = "b691fcff34ed642e4b4dbeace117210eefc9f7604026440bcb7b8b0e1a936ff1"
 
@@ -115,9 +117,24 @@ def package_schemas(package: dict, kind: str, *, active_only: bool = False) -> d
         return schemas
 
     version = actual[-1]
-    if (not active_only and kind == "SUMMARY" and actual[:2] == expected[:2]
+    if (not active_only and kind == "SUMMARY"
+            and version in ("1.1.4", "1.1.5", "1.1.6")):
+        archived = path.with_name(f"summary_prompt_v{version}.txt")
+        if archived.is_file():
+            registry = prompt_schema_registry(archived.read_bytes(), kind)
+            archived_properties = registry["package.json"]["properties"]
+            if actual == tuple(archived_properties[field]["const"] for field in VERSION_FIELDS):
+                return registry
+    if (not active_only and kind == "SUMMARY"
             and isinstance(version, str) and version in HISTORICAL_SUMMARY_VERSIONS):
-        historical = deepcopy(schemas)
+        # Historical payloads must use the pinned pre-1.1.4 schema, never the latest schema.
+        legacy = path.with_name("summary_prompt_v1.1.3.txt")
+        if not legacy.is_file():
+            raise ValueError("Missing historical Summary schema: " + legacy.name)
+        historical = deepcopy(prompt_schema_registry(legacy.read_bytes(), kind))
+        legacy_properties = historical["package.json"]["properties"]
+        if actual[:2] != tuple(legacy_properties[field]["const"] for field in VERSION_FIELDS[:2]):
+            raise ValueError(f"package.json: unsupported historical SUMMARY schema/contract {actual[:2]!r}")
         version_fields = [
             field for schema in historical.values()
             if "const" in (field := schema.get("properties", {}).get("prompt_version", {}))
@@ -184,6 +201,24 @@ def inspect_unified(members: Mapping[str, bytes], kind: str) -> tuple[dict, list
     checks = report.get("checks", [])
     assets = docs.get("render_plan.json", {}).get("assets", [])
     if kind == "SUMMARY" and "content.json" in docs:
+        script = docs["content.json"].get("script")
+        if isinstance(script, list):
+            seen_ids: set[str] = set()
+            for row in script:
+                uid = unicodedata.normalize("NFC", row["utterance_id"]).casefold()
+                if uid in seen_ids:
+                    errors.append("SCRIPT: duplicate utterance_id")
+                seen_ids.add(uid)
+                for key in ("utterance_id", "speaker", "text"):
+                    value = row[key]
+                    if (not value.strip() or value != value.strip()
+                            or unicodedata.normalize("NFC", value) != value
+                            or any(c in value for c in "\r\n\u0085\u2028\u2029\x00")):
+                        errors.append(f"SCRIPT: invalid {key}")
+                if re.search(r"\[(?:RATE|PAUSE|SILENCE|SFX|MUSIC|BGM(?:_DB)?|NARRATOR|MALE|FEMALE|VI|EN)(?:[=\]])", row["text"], re.I):
+                    errors.append("SCRIPT: renderer control tag in canonical text")
+            if "\n".join(row["text"] for row in script).encode("utf-8") != members.get("narration.txt"):
+                errors.append("SCRIPT: narration.txt does not match canonical script")
         coverage = docs["content.json"].get("source_coverage_status")
         if coverage != "COMPLETE" and (
             package.get("status") == "COMPLETE"
@@ -306,6 +341,14 @@ def lineage_errors(
         errors.append("Parent archive SHA-256 does not match package.json")
         return errors
     mutable = {"package.json", "manifest.json", "validation_report.json", "media_review.json"}
+    # Summary Stage 3 appends portrait credits after the inherited landscape records.
+    if kind == "SUMMARY" and child["stage"] == 3 and "attribution.txt" in previous:
+        original = previous["attribution.txt"]
+        credits = members.get("attribution.txt", b"")
+        if credits.startswith(original) and (
+            original.endswith(b"\n") or credits[len(original):].startswith((b"\n", b"\r\n"))
+        ):
+            mutable.add("attribution.txt")
     return errors + [
         f"Inherited bytes differ: {name}"
         for name in sorted(previous.keys() - mutable)

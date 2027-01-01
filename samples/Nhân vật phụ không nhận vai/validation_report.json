@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "stage": 3,
+  "status": "PARTIAL",
+  "checks": [
+    {
+      "id": "ANCHOR_INTEGRITY",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "series_anchor.json",
+      "evidence_locator": "series_anchor.json",
+      "details": "SERIES, episode 1, populated canon/open threads/next episode contract."
+    },
+    {
+      "id": "CONTENT_QUALITY",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "content.json;narration.txt",
+      "evidence_locator": "stage1_as112_evidence.json",
+      "details": "Original previously reviewed script and narration retained exactly; non-narrative identity strings amended only with adult/context-appropriate style constraints."
+    },
+    {
+      "id": "FILE_SET",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "payload tree",
+      "evidence_locator": "stage3_postzip.json",
+      "details": "Required root, Landscape and Portrait PNGs; missing []"
+    },
+    {
+      "id": "JSON_SCHEMA",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "all JSON payloads",
+      "evidence_locator": "stage3_postzip.json",
+      "details": "Closed-schema validation of final ZIP content."
+    },
+    {
+      "id": "LINEAGE",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "package.json",
+      "evidence_locator": "stage3_postzip.json",
+      "details": "Exact Stage2 parent SHA-256; inherited bytes checked; accepted via exact hash-bound BASIC external parent receipt."
+    },
+    {
+      "id": "QUEUE_LOCK",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "visual_plan/render_plan/image_prompts/video_prompts",
+      "evidence_locator": "stage3_postzip.json",
+      "details": "Inherited render plan and image prompts exact bytes; Portrait jobs locked"
+    },
+    {
+      "id": "SOURCE_INTEGRITY",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "source_map.json",
+      "evidence_locator": "source_map.json",
+      "details": "All scene claims FICTION linked to original user brief, no external factual claims represented as sources."
+    },
+    {
+      "id": "STORY_CONTINUITY",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "content.json;series_anchor.json",
+      "evidence_locator": "stage1_as112_evidence.json",
+      "details": "Original canon, ages, wardrobe types, dialogue, event/prop/time and character IDs retained; per-scene aesthetic level documented."
+    },
+    {
+      "id": "STORY_NOVELTY",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "content.json",
+      "evidence_locator": "stage1_as112_evidence.json",
+      "details": "Visual revision of same previously accepted episode, not new story; original catalog evidence retained; no new premise or claims."
+    },
+    {
+      "id": "IMAGE_REFERENCE",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "characters/*.png",
+      "evidence_locator": "stage1_as112_evidence.json",
+      "details": "Same three genuinely generated and user-approved FRONT PNGs; SHA equal to original; no change to facial identity, age, physique, or clothing type."
+    },
+    {
+      "id": "ASSET_FILE",
+      "status": "PASS",
+      "method": "CODE",
+      "required": true,
+      "target": "landscape/ + portrait/",
+      "evidence_locator": "stage3_evidence.json",
+      "details": "PNG decode, exact dimensions and SHA-256; portrait 12/12"
+    },
+    {
+      "id": "IMAGE_SEMANTIC",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "landscape/ + portrait/",
+      "evidence_locator": "stage3_evidence.json",
+      "details": "Revised inherited s11 accepted under ENHANCED; Portrait direct PASS 12/12; unresolved []"
+    },
+    {
+      "id": "IMAGE_PROVENANCE",
+      "status": "NOT_CHECKED",
+      "method": "TOOL",
+      "required": true,
+      "target": "landscape/ + portrait/",
+      "evidence_locator": "stage3_evidence.json",
+      "details": "Native image tool calls observed and canonical input refs hashed; provider consumption unverified."
+    },
+    {
+      "id": "RIGHTS_LICENSE",
+      "status": "PASS",
+      "method": "HUMAN_CONFIRMED",
+      "required": true,
+      "target": "landscape/ + portrait/",
+      "evidence_locator": "stage3_evidence.json",
+      "details": "Stage2 prior rights preserved; portrait exact SHA declarations; missing []"
+    },
+    {
+      "id": "IMAGE_PARITY",
+      "status": "PASS",
+      "method": "MODEL_REVIEW",
+      "required": true,
+      "target": "portrait/ ↔ landscape/",
+      "evidence_locator": "parity_review.json",
+      "details": "Direct pairwise comparison of exact image bytes; 12/12 accepted."
+    }
+  ],
+  "remaining_work": [
+    "Stage2 parent strict PARTIAL; BASIC receipt permits external route.",
+    "Inherited s11 landscape corrected and reaccepted; exact revised parent SHA.",
+    "IMAGE_PROVENANCE lacks provider-side binding attestation.",
+    "IMAGE_SEMANTIC strict retains any accepted Portrait deviations: "
+  ],
+  "limitations": [
+    "Kế thừa Stage 2 PARTIAL có ENHANCED_ACCEPTED_EXTERNAL và BASIC_ACCEPTED_EXTERNAL, cùng SHA-256; không phải COMPLETE_STRICT.",
+    "Provider-side reference binding chưa có chứng thực; giữ IMAGE_PROVENANCE strict NOT_CHECKED.",
+    "Landscape s11 và s12 được chỉnh sửa native có mục tiêu và người dùng phê duyệt IMPORT_REVIEW theo tuyến ngoài strict.",
+    "Portrait được tạo độc lập ban đầu và các ảnh sửa native có mục tiêu, không phải canonical exact-prompt invocation, dùng FRONT canonical; đối chiếu trực tiếp với Landscape; quyền theo tuyên bố người dùng, không xác minh pháp lý độc lập."
+  ]
+}

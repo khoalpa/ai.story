@@ -13,7 +13,7 @@ def render_audio_workspace(*, embedded: bool = False) -> None:
     if embedded:
         render_workspace_header(
             "Âm thanh",
-            "Chuẩn bị kịch bản, chọn giọng đọc, nghe thử và render audio cùng phụ đề.",
+            "Chuẩn bị kịch bản, chọn giọng đọc, nghe thử và tạo âm thanh kèm phụ đề.",
             eyebrow="Sản xuất",
         )
     settings = get_audio_settings()

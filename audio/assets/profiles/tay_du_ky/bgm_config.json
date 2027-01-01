@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "base_dir": "bgm",
+  "intro_clip": {
+    "file": "intro.mp3",
+    "gain_db": -6,
+    "fade_in_ms": 800,
+    "fade_out_ms": 1200,
+    "loop": false
+  },
+  "outro_clip": {
+    "file": "outro.mp3",
+    "gain_db": -6,
+    "fade_in_ms": 1200,
+    "fade_out_ms": 1800,
+    "loop": false
+  },
+  "zone_bgm": {
+    "greeting": {
+      "file": "narration.mp3",
+      "gain_db": -18,
+      "loop": true
+    },
+    "opening": {
+      "file": "heaven.mp3",
+      "gain_db": -20,
+      "loop": true
+    },
+    "introduction": {
+      "file": "temple.mp3",
+      "gain_db": -22,
+      "loop": true
+    },
+    "development": {
+      "file": "journey.mp3",
+      "gain_db": -22,
+      "loop": true
+    },
+    "climax": {
+      "file": "danger.mp3",
+      "gain_db": -20,
+      "loop": true
+    },
+    "falling": {
+      "file": "sadness.mp3",
+      "gain_db": -22,
+      "loop": true
+    },
+    "ending": {
+      "file": "victory.mp3",
+      "gain_db": -22,
+      "loop": true
+    },
+    "farewell": {
+      "file": "narration.mp3",
+      "gain_db": -18,
+      "loop": true
+    }
+  }
+}

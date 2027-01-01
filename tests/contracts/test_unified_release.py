@@ -30,7 +30,7 @@ def test_legacy_manifest_is_rejected(version):
     assert result["compatibility"] == "UNSUPPORTED"
 
 
-@pytest.mark.parametrize(("prefix", "kind"), [("ST01-0102", "STORY"), ("SU01-0202", "SUMMARY")])
+@pytest.mark.parametrize(("prefix", "kind"), [("story-01", "STORY"), ("tdk-01", "SUMMARY")])
 def test_edited_complete_package_can_be_reopened(tmp_path, prefix, kind):
     from studio.overview_package import load_package_overview
     from studio.package_repack import (
@@ -41,9 +41,7 @@ def test_edited_complete_package_can_be_reopened(tmp_path, prefix, kind):
         verify_repack,
     )
 
-    sample = next((ROOT / "samples").glob(f"[[]{prefix}] */stage1.zip"), None)
-    if sample is None:
-        pytest.skip(f"Local reference ZIP {prefix} is absent")
+    sample = (ROOT / "samples") / prefix / "stage1.zip"
     source = read_archive(sample)
     package, errors = inspect_unified(source, kind)
     assert errors == []
@@ -63,7 +61,7 @@ def test_edited_complete_package_can_be_reopened(tmp_path, prefix, kind):
 @pytest.mark.parametrize(
     ("kind", "version"),
     [("STORY", "1.0.0")] + [("SUMMARY", f"1.0.{patch}") for patch in range(10)]
-    + [("SUMMARY", "1.1.0"), ("SUMMARY", "1.1.1")],
+    + [("SUMMARY", f"1.1.{patch}") for patch in range(5)],
 )
 def test_package_contract_resolves_registered_payload(kind, version):
     from studio.unified_package import package_schemas
@@ -92,14 +90,74 @@ def test_unknown_package_contract_returns_metadata_and_error(field, value):
     assert len(errors) == 1 and "unsupported" in errors[0]
 
 
-def test_previous_summary_version_retains_stage_and_lineage():
+def _summary_102_fixture(root: Path) -> Path:
+    """Reproduce the legacy sample's two independent lineage errors offline."""
+    import hashlib
+    import json
+
+    from studio.unified_package import write_unified_archive
+
+    def document(**fields):
+        return json.dumps(dict(schema_version="1.0.0", prompt_version="1.0.2", **fields)).encode()
+
+    def digest(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    narration = b"A short example."
+    visual = document(package_type="SUMMARY", narration_sha256=digest(narration), scenes=[])
+    files = {
+        "narration.txt": narration,
+        "visual_plan.json": visual,
+        "render_plan.json": document(visual_plan_sha256=digest(visual), assets=[],
+                                     queue_locked=True, image_source_policy="USER_FIRST"),
+        "image_prompts.json": document(assets=[]),
+        "video_prompts.json": document(items=[], rendered_media=False),
+        "content.json": document(package_type="SUMMARY", title="Example", source_type="FICTION",
+                                 output_type="SUMMARY", style="NEUTRAL_CLEAR", target_minutes=1,
+                                 sections=[], key_findings=[], uncertainties=[], source_coverage_status="COMPLETE"),
+        "source_map.json": document(package_type="SUMMARY", sources=[], claims=[],
+                                    coverage=dict(requested=[], processed=[], unavailable=[])),
+        "series_anchor.json": document(mode="SINGLE", series_title=None, episode_number=1,
+                                       episode_title="Example", canon=[], open_threads=[], next_episode_contract=None),
+    }
+    parent = None
+    for stage in (1, 2, 3):
+        files["package.json"] = document(
+            contract_version="1.0.0", package_type="SUMMARY", stage=stage, status="COMPLETE",
+            profile="LITE", scope="MEDIA", parent_package_sha256=parent, created_at="2025-01-01T00:00:00Z",
+            reference_mode="NOT_REQUIRED", limitations=[],
+        )
+        files["validation_report.json"] = document(stage=stage, status="COMPLETE", checks=[],
+                                                   remaining_work=[], limitations=[])
+        if stage > 1:
+            files["media_review.json"] = document(assets=[])
+        files["manifest.json"] = document(entries=[
+            dict(path=name, size=len(data), sha256=digest(data))
+            for name, data in files.items() if name != "manifest.json"
+        ])
+        archive = write_unified_archive(files)
+        (root / f"stage{stage}.zip").write_bytes(archive)
+        parent = digest(archive + b"drift" if stage == 1 else archive)
+    # The unpacked project differs from the intact stage 3 archive.
+    files["content.json"] += b"\n"
+    files["manifest.json"] = document(entries=[
+        dict(path=name, size=len(data), sha256=digest(data))
+        for name, data in files.items() if name != "manifest.json"
+    ])
+    for name, raw in files.items():
+        (root / name).write_bytes(raw)
+    return root / "stage3.zip"
+
+
+
+def test_previous_summary_version_retains_stage_and_lineage(tmp_path):
     from studio.overview_package import load_package_overview
     from studio.package_repack import create_repacked_zip
     from studio.unified_package import lineage_errors
 
     sample = next((ROOT / "samples").glob("[[]SU01-0201] */stage3.zip"), None)
     if sample is None:
-        pytest.skip("Local Summary v1.0.2 reference ZIP is absent")
+        sample = _summary_102_fixture(tmp_path)
     members = read_archive(sample)
     package, errors = inspect_unified(members, "SUMMARY")
     assert errors == []
@@ -109,7 +167,10 @@ def test_previous_summary_version_retains_stage_and_lineage():
     assert read_archive(create_repacked_zip(members, "SUMMARY", parent)) == members
     assert lineage_errors(members, "SUMMARY", parent + b"changed")
     model = load_package_overview(sample.parent)
-    assert model["issues"] == ["Stage 2 ZIP: Inherited bytes differ: content.json"]
+    assert model["issues"] == [
+        "Stage 2 ZIP: Inherited bytes differ: content.json",
+        "Stage 1 ZIP: Parent archive SHA-256 does not match package.json",
+    ]
     assert lineage_errors(
         read_archive(parent), "SUMMARY", sample.with_name("stage1.zip").read_bytes()
     ) == ["Parent archive SHA-256 does not match package.json"]
@@ -124,9 +185,7 @@ def test_story_capsule_rejects_prompt_byte_drift():
 
     from studio.unified_package import verify_story_capsule, write_unified_archive
 
-    sample = next((ROOT / "samples").glob("[[]ST01-0102] */stage1.zip"), None)
-    if sample is None:
-        pytest.skip("Local Story Stage 1 reference ZIP is absent")
+    sample = (ROOT / "samples") / "story-01" / "stage1.zip"
     archive = sample.read_bytes()
     members = read_archive(archive)
     job = json.loads(members["render_plan.json"])["assets"][0]
@@ -158,9 +217,7 @@ def test_summary_complete_requires_complete_source_coverage():
     import hashlib
     import json
 
-    sample = next((ROOT / "samples").glob("[[]SU01-0203] */stage1.zip"), None)
-    if sample is None:
-        pytest.skip("Local Summary v1.0.4 reference ZIP is absent")
+    sample = (ROOT / "samples") / "tdk-02" / "stage1.zip"
     members = read_archive(sample)
     assert inspect_unified(members, "SUMMARY")[1] == []
     content = json.loads(members["content.json"])
@@ -174,6 +231,33 @@ def test_summary_complete_requires_complete_source_coverage():
     assert inspect_unified(members, "SUMMARY")[1] == [
         "SOURCE_COVERAGE: content must declare COMPLETE coverage"
     ]
+
+def test_summary_portrait_credits_only_append_records(monkeypatch):
+    import hashlib
+    import json
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from studio import unified_package
+
+    archive = BytesIO()
+    with ZipFile(archive, "w") as output:
+        output.writestr("attribution.txt", b"landscape")
+    parent = archive.getvalue()
+    monkeypatch.setattr(unified_package, "inspect_unified",
+                        lambda members, kind: ({"stage": 2, "status": "COMPLETE"}, []))
+    child = {"package.json": json.dumps({
+        "stage": 3, "parent_package_sha256": hashlib.sha256(parent).hexdigest(),
+    }).encode()}
+    error = ["Inherited bytes differ: attribution.txt"]
+    assert unified_package.lineage_errors(child, "SUMMARY", parent) == error
+    child["attribution.txt"] = b"landscape\r\nportrait"
+    assert unified_package.lineage_errors(child, "SUMMARY", parent) == []
+    assert unified_package.lineage_errors(child, "STORY", parent) == error
+    for invalid in (b"portrait", b"landscape edited\nportrait", b"changed\nportrait"):
+        child["attribution.txt"] = invalid
+        assert unified_package.lineage_errors(child, "SUMMARY", parent) == error
+
 
 def test_parent_lineage_uses_exact_archive_bytes(monkeypatch):
     import hashlib
@@ -210,9 +294,7 @@ def test_story_media_checkpoint_requires_bound_parent_receipt():
 
     from studio.workflow_builder import build_workflow_package
 
-    path = next((ROOT / "samples").glob("[[]ST01-0102] */stage1.zip"), None)
-    if path is None:
-        pytest.skip("Local Story Stage 1 sample is absent")
+    path = (ROOT / "samples") / "story-01" / "stage1.zip"
     parent = path.read_bytes()
     digest = hashlib.sha256(parent).hexdigest()
     files = read_archive(parent)

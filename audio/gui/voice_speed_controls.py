@@ -49,12 +49,12 @@ def apply_voice_speed_master(state: MutableMapping[str, Any] | None = None) -> N
 def render_voice_speed_master() -> int:
     st.session_state.setdefault(VOICE_SPEED_MASTER_KEY, DEFAULT_VOICE_SPEED_MASTER)
     return int(st.slider(
-        "Voice Speed Master",
+        "Tốc độ chung cho các giọng",
         min_value=-100,
         max_value=100,
         key=VOICE_SPEED_MASTER_KEY,
         format="%d%%",
-        help="Set the same speed for all 6 voices. You can still fine-tune each voice below.",
+        help="Đặt cùng tốc độ cho cả sáu giọng. Bạn vẫn có thể chỉnh từng giọng ở dưới.",
         on_change=apply_voice_speed_master,
     ))
 
@@ -67,4 +67,4 @@ def render_voice_speed_slider(*, key: str, default_value: int) -> int:
         current_int = int(default_value)
     current_int = max(-100, min(100, current_int))
     st.session_state[key] = current_int
-    return int(st.slider("Speed", min_value=-100, max_value=100, key=key, format="%d%%"))
+    return int(st.slider("Tốc độ", min_value=-100, max_value=100, key=key, format="%d%%"))

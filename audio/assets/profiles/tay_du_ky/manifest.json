@@ -1,0 +1,11 @@
+{
+  "profile_id": "tay_du_ky",
+  "name": "Tây Du Ký",
+  "bgm_dir": "bgm",
+  "bgm_config": "bgm_config.json",
+  "voices": {
+    "voice_narrator": "Vĩnh",
+    "voice_male": "Vĩnh",
+    "voice_female": "Đoan"
+  }
+}

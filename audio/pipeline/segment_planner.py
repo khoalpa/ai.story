@@ -32,6 +32,12 @@ class Segment:
     emotion: str = "neutral"
     env: str = "none"
     paragraph_break_before: bool = False
+    bgm_disabled: bool = False
+    speaker_resolved: bool = False
+    automatic_bgm: bool = False
+    zone_track: Optional[str] = None
+    fallback_bgm: Optional[str] = None
+    explicit_bgm_gain: bool = False
 
 
 def clamp_silence_ms(ms: int) -> int:
@@ -84,6 +90,7 @@ def assign_segments(expanded_lines: List[dict], *, voice_rate_map: Mapping[str, 
     segments: List[Segment] = []
     voice_flow = VoiceFlowState(voice_rate_map=voice_rate_map)
     env_flow = EnvironmentFlowState()
+    bgm_disabled = False
     current_bgm: Optional[str] = None
     current_bgm_gain_db: Optional[float] = None
 
@@ -122,8 +129,10 @@ def assign_segments(expanded_lines: List[dict], *, voice_rate_map: Mapping[str, 
         if bgm_from_tag is not None:
             if str(bgm_from_tag).upper() in ("OFF", "NONE", "NO_BGM", "NOBGM", "BGM_OFF"):
                 current_bgm = None
+                bgm_disabled = True
             else:
                 current_bgm = bgm_from_tag
+                bgm_disabled = False
 
         bgm_gain_db_from_tag = item.get("bgm_db_tag")
         if bgm_gain_db_from_tag is not None:
@@ -135,6 +144,7 @@ def assign_segments(expanded_lines: List[dict], *, voice_rate_map: Mapping[str, 
                 voice=voice,
                 rate=rate,
                 bgm=current_bgm,
+                bgm_disabled=bgm_disabled,
                 bgm_gain_db=current_bgm_gain_db,
                 ambience=None,
                 ambience_gain_db=None,
@@ -159,10 +169,14 @@ def auto_assign_bgm_for_zones(
     zone_bgm: Dict[str, Dict[str, object]] = dict((runtime_config.zone_bgm if runtime_config else {}) or {})
 
     for seg in segments:
-        if seg.bgm is None:
+        if seg.bgm is None and not seg.bgm_disabled:
+            seg.automatic_bgm = True
+            seg.fallback_bgm = main_bgm
+            seg.explicit_bgm_gain = seg.bgm_gain_db is not None
             zone_cfg = dict(zone_bgm.get(seg.zone) or {})
             file_name = str(zone_cfg.get("file") or "").strip()
             if file_name:
+                seg.zone_track = file_name
                 seg.bgm = file_name
                 if seg.bgm_gain_db is None:
                     try:

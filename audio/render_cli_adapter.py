@@ -12,7 +12,7 @@ from audio.adapters.ffmpeg_audio_mixer import (
     POST_FX_PRESET_STORYTELLING_VI,
     SUPPORTED_PACING_PRESETS,
 )
-from audio.paths import ASSETS_ROOT, DEFAULT_BGM_DIR
+from audio.paths import DEFAULT_ABBR_MAP, DEFAULT_BGM_DIR
 from audio.render_audio_app import (
     create_app_request_from_args,
     create_default_app_request,
@@ -31,7 +31,7 @@ from audio.services.render_runtime import (
 )
 from audio.tts_provider import DEFAULT_TTS_PROVIDER, get_tts_provider_choices
 
-DEFAULT_ABBR_MAP_FILE = str(ASSETS_ROOT / "abbreviation_map.json")
+DEFAULT_ABBR_MAP_FILE = str(DEFAULT_ABBR_MAP)
 DEFAULT_BGM_DIR_STR = str(DEFAULT_BGM_DIR)
 
 
@@ -57,7 +57,7 @@ def build_render_audio_arg_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help=(
-            "Runtime asset profile name, for example: calm or trend. "
+            "Runtime asset profile name, for example: demo or tay_du_ky. "
             "The audio renderer resolves manifest.json to read bgm_config/BGM dir/default voices when available."
         ),
     )
@@ -68,7 +68,7 @@ def build_render_audio_arg_parser() -> argparse.ArgumentParser:
         help=f"Root directory containing asset profiles (default: {DEFAULT_PROFILE_ROOT})",
     )
     parser.add_argument("--bgm", type=str, default=None, help="Default BGM fallback for the full audio (file name inside the BGM directory)")
-    parser.add_argument("--bgmdir", type=str, default=DEFAULT_BGM_DIR_STR, help="Directory containing BGM files when not resolved from an asset profile")
+    parser.add_argument("--bgmdir", type=str, default=DEFAULT_BGM_DIR_STR, help="Override the profile BGM directory")
     parser.add_argument("--voice-narrator", type=str, default=DEFAULT_VOICE_NARRATOR, help="Narrator voice")
     parser.add_argument("--voice-female", type=str, default=DEFAULT_VOICE_FEMALE, help="Female voice")
     parser.add_argument("--voice-male", type=str, default=DEFAULT_VOICE_MALE, help="Male voice")

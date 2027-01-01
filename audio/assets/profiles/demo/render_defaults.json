@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "bgm_strategy": "zones",
+  "mode": "standard",
+  "local_model_target": "auto",
+  "speed": 10,
+  "min_seconds": 0,
+  "gain": -18,
+  "ambient_gain": -24,
+  "crossfade": 0,
+  "fallback": "",
+  "fallback_gain": -22,
+  "rules": {},
+  "ambient": {}
+}

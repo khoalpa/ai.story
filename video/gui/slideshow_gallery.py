@@ -6,6 +6,7 @@ from typing import Any
 
 import streamlit as st
 
+from video.gui.image_viewer import image_preview
 from video.scene_timeline import resolve_slideshow_timeline_mode
 from video.validation import (
     build_zone_slideshow_images,
@@ -49,11 +50,12 @@ def _build_slideshow_gallery_items(
     outro = resolve_slideshow_outro(
         scene_root,
         outro_last=bool(settings.get("outro_last", True)),
+        outro=inputs.get("outro"),
     )
     scene_images = build_zone_slideshow_images(collect_scene_images(scene_root))
     endpoint_paths = {
         path.resolve(strict=False)
-        for path in (cover, outro)
+        for path in (cover, outro, inputs.get("outro"))
         if path is not None and path.is_file()
     }
     scene_images = [
@@ -99,7 +101,7 @@ def _render_slideshow_endpoint(
     if image_path is not None and image_path.is_file():
         image_column, details_column = st.columns([1, 2], gap="large")
         with image_column:
-            st.image(str(image_path), caption=image_caption, width=320)
+            image_preview([(image_path, "")], 0, f"endpoint_{title}", image_caption)
         with details_column:
             st.write(details)
     else:

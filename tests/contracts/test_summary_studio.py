@@ -82,7 +82,7 @@ def test_pending_editor_update_is_applied_before_text_area_is_created() -> None:
     pending = source.index(
         "apply_pending_summary_editor_update(st.session_state)", render
     )
-    editor = source.index('st.text_area("Canonical JSON"', render)
+    editor = source.index('st.text_area("JSON chuẩn"', render)
 
     assert pending < editor
 
@@ -91,7 +91,7 @@ def test_summary_workspace_is_registered_in_shell_navigation() -> None:
     assert "Summary Studio" in WORKSPACE_KEYS
     assert pipeline_step_for_workspace("Summary Studio", {}) == 1
     source = Path("studio/gui_entry.py").read_text(encoding="utf-8")
-    assert '"Summary Studio": "Summary Studio"' in source
+    assert '"Summary Studio": "Biên tập tóm tắt"' in source
     assert "render_summary_studio_workspace" in source
 
 

@@ -13,27 +13,27 @@ PRESET_DEFINITIONS: dict[str, dict[str, Any]] = {
     "FICTION": {
         "studios": ("STORY",), "source_required": False, "citation_required": False,
         "allowed_grounding": ("FACT", "INFERENCE", "FICTIONALIZATION"),
-        "description": "Sáng tác nguyên bản; nguồn và citation là tùy chọn.",
+        "description": "Sáng tác nguyên bản. Có thể bổ sung nguồn và trích dẫn.",
     },
     "NONFICTION": {
         "studios": ("STORY", "SUMMARY"), "source_required": True, "citation_required": True,
         "allowed_grounding": ("FACT", "INFERENCE"),
-        "description": "Nội dung sự thật; mọi khẳng định phải có nguồn hoặc inference công bố.",
+        "description": "Mọi khẳng định cần có nguồn hoặc được ghi rõ là suy luận.",
     },
     "DOCUMENTARY": {
         "studios": ("STORY", "SUMMARY"), "source_required": True, "citation_required": True,
         "allowed_grounding": ("FACT", "INFERENCE"),
-        "description": "Tư liệu chặt; grounding và citation bắt buộc, không fictionalization.",
+        "description": "Phải nêu căn cứ và trích dẫn nguồn. Không thêm tình tiết hư cấu.",
     },
     "ADAPTED_SOURCE": {
         "studios": ("STORY",), "source_required": True, "citation_required": True,
         "allowed_grounding": ("FACT", "INFERENCE", "FICTIONALIZATION"),
-        "description": "Chuyển thể từ nguồn; fictionalization phải được liên kết và công bố.",
+        "description": "Chuyển thể từ tài liệu gốc. Cần nêu rõ các chi tiết hư cấu và liên kết với nguồn.",
     },
     "SUMMARY_ANALYSIS": {
         "studios": ("SUMMARY",), "source_required": True, "citation_required": True,
         "allowed_grounding": ("FACT", "INFERENCE"),
-        "description": "Tóm tắt kèm phân tích, claim graph và citation nguồn.",
+        "description": "Tóm tắt kèm phân tích, sơ đồ luận điểm và trích dẫn nguồn.",
     },
 }
 
@@ -106,18 +106,22 @@ def render_workflow_preset(
     options = [name for name in WORKFLOW_PRESETS if studio in PRESET_DEFINITIONS[name]["studios"]]
     default = "SUMMARY_ANALYSIS" if studio == "SUMMARY" else "FICTION"
     state.setdefault(key, default)
-    preset = st.selectbox("Workflow preset", options, key=key)
+    labels = {
+        "FICTION": "Hư cấu", "NONFICTION": "Phi hư cấu", "DOCUMENTARY": "Tư liệu",
+        "ADAPTED_SOURCE": "Chuyển thể", "SUMMARY_ANALYSIS": "Tóm tắt và phân tích",
+    }
+    preset = st.selectbox("Mẫu quy trình", options, key=key, format_func=labels.__getitem__)
     definition = preset_definition(preset)
     st.caption(definition["description"])
     issues = workflow_preset_issues(
         preset, studio=studio, document=document, source_record=source_record
     )
     if document is None and source_record is None:
-        st.info("Preset sẽ được áp dụng khi tạo draft mới.")
+        st.info("Mẫu này sẽ được áp dụng khi tạo bản nháp mới.")
     elif issues:
         st.warning(" · ".join(issues))
     else:
-        st.success("Dữ liệu hiện tại đáp ứng yêu cầu cơ bản của preset.")
+        st.success("Dữ liệu hiện tại đáp ứng yêu cầu cơ bản của mẫu.")
     return preset
 
 

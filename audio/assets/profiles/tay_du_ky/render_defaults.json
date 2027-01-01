@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "bgm_strategy": "rules",
+  "mode": "standard",
+  "local_model_target": "auto",
+  "speed": 10,
+  "min_seconds": 20,
+  "gain": -18,
+  "ambient_gain": -32,
+  "crossfade": 2,
+  "fallback": "narration.mp3",
+  "fallback_gain": -22,
+  "rules": {
+    "battle": "giao chiến|đánh nhau|binh khí|giao đấu",
+    "danger": "bắt giữ|mắc nạn|nguy hiểm",
+    "victory": "giải cứu|hàng phục|thoát nạn",
+    "sadness": "khóc|đau buồn|chia lìa",
+    "mystery": "yêu tinh|hang động|ma khí",
+    "heaven": "thiên đình|ngọc hoàng|nam thiên môn",
+    "temple": "linh sơn|như lai|bồ tát|chùa",
+    "forest": "rừng sâu|núi cao|sương mù",
+    "journey": "lên đường|thỉnh kinh|tây trúc"
+  },
+  "ambient": {
+    "forest": "forest_night",
+    "temple": "temple_bell",
+    "mystery": "cave",
+    "journey": "mountain_wind",
+    "sadness": "river"
+  }
+}

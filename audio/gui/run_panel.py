@@ -6,6 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 from audio.exceptions import AudioStoryError
+from audio.gui.config_bundle import GuiConfigBundle
 from audio.gui.user_messages import UserMessage, render_user_message, show_missing_input
 from audio.gui.workspace_source_outputs import workspace_source_outputs
 from audio.gui.workspace_state import (
@@ -47,6 +48,7 @@ from .workspace import (
     load_project_narration,
     render_project_narration_caption,
     render_workspace_tab,
+    script_package_type,
 )
 
 
@@ -63,7 +65,7 @@ def run_single_job(plain_text: str, settings: dict, repository: JobRepository) -
         show_missing_input(
             "plain script",
             hint="Prepare content in the Input tab, then try again.",
-            actions=["Paste the plain script directly into Run, or use the sync button from Input.", "Run the pipeline again after the content is ready."],
+            actions=["Dán kịch bản vào mục Kết xuất hoặc đồng bộ từ mục Đầu vào.", "Chạy lại khi đã có nội dung."],
         )
         return
 
@@ -73,14 +75,14 @@ def run_single_job(plain_text: str, settings: dict, repository: JobRepository) -
         render_user_message(
             UserMessage(
                 level="info",
-                title="Plain script normalized",
-                body="The GUI automatically added the SCRIPT: line before running.",
+                title="Đã chuẩn hóa kịch bản",
+                body="Đã tự thêm dòng SCRIPT: trước khi chạy.",
             )
         )
 
     status_slot = st.empty()
     progress_slot = st.empty()
-    with st.expander("Latest event", expanded=False):
+    with st.expander("Sự kiện mới nhất", expanded=False):
         event_slot = st.empty()
         log_slot = st.empty()
 
@@ -136,11 +138,20 @@ def run_single_job(plain_text: str, settings: dict, repository: JobRepository) -
     progress_slot.progress(1.0, text="100% - Complete")
     if result.mode == "validate_only":
         if result.validate_exit_code:
-            status_slot.error("Validation failed")
+            status_slot.error("Kiểm tra không đạt")
         else:
-            status_slot.success("Validate succeeded")
+            status_slot.success("Kiểm tra thành công")
     else:
-        status_slot.success(f"Run completed in mode: {result.mode}")
+        status_slot.success(f"Đã hoàn tất ở chế độ {result.mode}")
+        mix = summary.get("mix_coverage")
+        if mix:
+            music = mix["bgm_coverage_percent"]
+            ambient = mix["ambience_coverage_percent"]
+            st.caption(f"Nhạc nền {music:g}% thời lượng · Âm thanh môi trường {ambient:g}%")
+            if mix.get("intro_seconds") or mix.get("outro_seconds"):
+                st.caption(f"Intro {mix['intro_seconds']:g} giây · Outro {mix['outro_seconds']:g} giây · Tỷ lệ nhạc nền không tính hai clip này vào phần có nhạc.")
+            if not music:
+                st.warning("Bản render không có nhạc nền.")
 
     st.json(summary)
     render_final_segment_rate_debug()
@@ -148,8 +159,8 @@ def run_single_job(plain_text: str, settings: dict, repository: JobRepository) -
         render_user_message(
             UserMessage(
                 level="error",
-                title="Validation failed",
-                body=f"Detected {len(summary.get('validate_errors') or [])} error(s) in the plain script. Open the details section to inspect each one.",
+                title="Kiểm tra không đạt",
+                body=f"Phát hiện {len(summary.get('validate_errors') or [])} lỗi trong kịch bản. Mở phần chi tiết để xem từng lỗi.",
                 technical_details="\n".join(summary.get("validate_errors") or []),
             ),
             show_details=True,
@@ -201,11 +212,11 @@ def _preview_tts_context_key(*, text: str, provider: str, lang: str, voice: str,
 
 
 def _render_tts_preview_card(settings: dict) -> None:
-    st.subheader("Voice preview")
-    st.caption("Preview a sentence with the selected TTS provider and voice before rendering the full run.")
+    st.subheader("Nghe thử giọng đọc")
+    st.caption("Nghe thử một câu bằng giọng và dịch vụ đã chọn trước khi tạo toàn bộ âm thanh.")
 
     preview_text = st.text_input(
-        "Preview sentence",
+        "Câu nghe thử",
         key="preview_tts_text",
     )
     default_provider = str(st.session_state.get("preview_tts_provider") or settings.get("tts_provider") or "")
@@ -216,9 +227,9 @@ def _render_tts_preview_card(settings: dict) -> None:
 
     col1, col2, col3, col4 = st.columns(4)
     with col1:
-        preview_provider = st.selectbox("TTS provider", provider_options, index=provider_index, key="preview_tts_provider")
+        preview_provider = st.selectbox("Dịch vụ tổng hợp giọng nói", provider_options, index=provider_index, key="preview_tts_provider")
     with col2:
-        preview_lang = st.selectbox("Language", ["vi", "en"], key="preview_tts_lang")
+        preview_lang = st.selectbox("Ngôn ngữ", ["vi", "en"], key="preview_tts_lang")
     preview_voice_values, preview_voice_labels = _preview_voice_options(preview_provider, preview_lang)
     default_voice = str(
         st.session_state.get("preview_tts_voice")
@@ -236,14 +247,14 @@ def _render_tts_preview_card(settings: dict) -> None:
         if preview_voice_values:
             default_index = preview_voice_values.index(selected_voice) if selected_voice in preview_voice_values else 0
             preview_voice = st.selectbox(
-                "Voice selection",
+                "Chọn giọng đọc",
                 options=preview_voice_values,
                 index=default_index,
                 format_func=lambda value: preview_voice_labels.get(value, value),
                 key="preview_tts_voice",
             )
         else:
-            preview_voice = st.text_input("Voice selection", value=selected_voice, key="preview_tts_voice")
+            preview_voice = st.text_input("Chọn giọng đọc", value=selected_voice, key="preview_tts_voice")
     inferred_role = _preview_voice_role(preview_provider, preview_lang, preview_voice)
     speed_key = _preview_voice_speed_key(preview_lang, inferred_role)
     speed_value = _preview_voice_rate(settings, preview_lang, inferred_role)
@@ -254,9 +265,9 @@ def _render_tts_preview_card(settings: dict) -> None:
         voice=preview_voice,
         settings=settings,
     )
-    st.caption(f"Preview role: `{inferred_role}` | speed source: `{speed_key}` = `{speed_value}`")
+    st.caption(f"Vai nghe thử `{inferred_role}` | nguồn tốc độ `{speed_key}` = `{speed_value}`")
     with col4:
-        if st.button("Preview one sentence", width="stretch"):
+        if st.button("Nghe thử một câu", width="stretch"):
             try:
                 audio_path = preview_tts_sample(
                     text=preview_text,
@@ -276,13 +287,13 @@ def _render_tts_preview_card(settings: dict) -> None:
 
 
     provider_desc = get_tts_provider_descriptor(preview_provider)
-    st.caption(f"Current preview provider: {provider_desc.label} - {provider_desc.description}")
+    st.caption(f"Dịch vụ nghe thử hiện tại {provider_desc.label} - {provider_desc.description}")
     if preview_provider != str(settings.get("tts_provider") or ""):
         render_user_message(
             UserMessage(
                 level="info",
-                title="TTS preview is using a separate provider",
-                body="Default voice and detailed config still come from the current sidebar state, so double-check the voice ID if you switch to another provider.",
+                title="Bản nghe thử đang dùng dịch vụ khác",
+                body="Giọng mặc định và cấu hình lấy từ thanh bên. Hãy kiểm tra mã giọng nếu bạn đổi dịch vụ.",
             )
         )
 
@@ -292,8 +303,8 @@ def _render_tts_preview_card(settings: dict) -> None:
         render_user_message(
             UserMessage(
                 level="error",
-                title="Could not create preview audio",
-                body="TTS preview failed. Check the provider, voice, and runtime config before trying again.",
+                title="Không tạo được bản nghe thử",
+                body="Kiểm tra dịch vụ, giọng đọc và cấu hình môi trường trước khi thử lại.",
                 technical_details=str(preview_error),
             ),
             show_details=True,
@@ -303,7 +314,7 @@ def _render_tts_preview_card(settings: dict) -> None:
         audio_file = Path(preview_audio_path)
         st.audio(str(audio_file))
         st.download_button(
-            "Download preview WAV",
+            "Tải bản nghe thử WAV",
             data=audio_file.read_bytes(),
             file_name=audio_file.name,
             mime="audio/wav",
@@ -525,7 +536,24 @@ def _render_audio_focus_hint() -> None:
     mapping = {"plain_script": "Plain script", "doctor": "Audio Doctor"}
     st.info(f"Deep-link target: {mapping.get(target_field, target_field)}")
 
-def render_run_tab(settings: dict, repository: JobRepository) -> None:
+def _has_music(text, settings):
+    from audio.profile_story import Soundtrack, read_map
+    from audio.services.render_script import prepare_segments
+
+    request = make_request(input_path=Path("music_preview.txt"), output_dir=Path("."),
+                           settings=_build_runtime_preview_settings(settings))
+    ctx = resolve_runtime_context(request.to_namespace())
+    plan = prepare_segments(text, bgm_fallback=request.bgm, runtime_ctx=ctx)
+    tracks = Soundtrack(read_map(ctx.profile_dir, "render_defaults"), ctx.bgm_dir)
+    for segment in plan.segments:
+        if segment.text.strip():
+            tracks.apply(segment, 0)
+            if segment.bgm and (ctx.bgm_dir / segment.bgm).is_file():
+                return True
+    return False
+
+
+def render_run_tab(settings: dict | GuiConfigBundle, repository: JobRepository) -> None:
     _apply_pending_run_plain_text()
 
     _render_audio_focus_hint()
@@ -545,10 +573,11 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
         st.session_state["run_plain_text"] = (st.session_state.get("last_plain_script") or st.session_state.get("plain_script_text") or "")
 
     plain_text = st.text_area(
-        "Kịch bản dùng để render",
+        "Kịch bản để tạo âm thanh",
         height=340,
         key="run_plain_text",
     )
+    package_type = script_package_type(st.session_state, root, plain_text)
     st.session_state["last_plain_script"] = plain_text
 
     st.caption("Giọng đọc thực tế sau khi kết hợp thiết lập và asset profile")
@@ -587,14 +616,20 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
         render_user_message(
             UserMessage(
                 level="warning",
-                title="Could not resolve runtime voice preview",
-                body="The Run tab could not build the final runtime voice preview. The pipeline can still run, but the preview is currently unavailable.",
+                title="Không xác định được giọng nghe thử",
+                body="Bạn vẫn có thể kết xuất âm thanh khi chưa có bản nghe thử.",
                 technical_details=str(runtime_voice_error),
             ),
             show_details=True,
         )
 
     run_summary = build_audio_run_summary(settings)
+    if plain_text.strip():
+        try:
+            if not _has_music(normalize_plain_script_text(plain_text)[0], settings):
+                st.warning("Kịch bản đang tắt nhạc hoặc không tìm thấy nhạc nền. Kiểm tra BGM dir, BGM config và BGM fallback trước khi render.")
+        except (AudioStoryError, OSError, ValueError) as exc:
+            st.warning(f"Không thể kiểm tra nhạc nền trước khi render. {exc}")
     st.markdown("#### Xác nhận trước khi render")
     summary_columns = st.columns(4)
     summary_columns[0].metric("Kịch bản", f"{len(plain_text.split()):,} từ" if plain_text.strip() else "Chưa có")
@@ -605,41 +640,41 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
         st.json(run_summary)
         diagnostics = settings.get("runtime_diagnostics")
         if diagnostics:
-            st.caption("Runtime")
+            st.caption("Môi trường chạy")
             st.json(diagnostics.as_dict())
 
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        if st.button("Render audio", type="primary", width="stretch", disabled=not plain_text.strip()):
-            normalized_text, normalized = normalize_plain_script_text(plain_text)
-            if normalized:
-                st.session_state["pending_run_plain_text"] = normalized_text
-            run_single_job(normalized_text, settings, repository)
-    with col2:
-        if st.button("Kiểm tra nhanh", width="stretch", disabled=not plain_text.strip()):
-            normalized_text, normalized = normalize_plain_script_text(plain_text)
-            if normalized:
-                st.session_state["pending_run_plain_text"] = normalized_text
-                render_user_message(
-                    UserMessage(
-                        level="info",
-                        title="Plain script normalized",
-                        body="The GUI automatically added the SCRIPT: line before validate.",
-                    )
+    if st.button("Kiểm tra nhanh", width="stretch", disabled=not plain_text.strip()):
+        normalized_text, normalized = normalize_plain_script_text(plain_text)
+        if normalized:
+            st.session_state["pending_run_plain_text"] = normalized_text
+            render_user_message(
+                UserMessage(
+                    level="info",
+                    title="Đã chuẩn hóa kịch bản",
+                    body="Đã tự thêm dòng SCRIPT: trước khi kiểm tra.",
                 )
-            exit_code, errors, warnings = validate_plain_text(normalized_text)
-            if exit_code:
-                render_user_message(
-                    UserMessage(
-                        level="error",
-                        title="Quick validate failed",
-                        body=f"Detected {len(errors)} error(s) in the plain script. Open details to inspect all of them.",
-                        technical_details="\n".join(errors),
-                    ),
-                    show_details=True,
-                )
-            else:
-                st.success(f"Validate OK. Warnings: {warnings}")
+            )
+        exit_code, errors, warnings = validate_plain_text(normalized_text, package_type=package_type)
+        if exit_code:
+            render_user_message(
+                UserMessage(
+                    level="error",
+                    title="Kiểm tra nhanh không đạt",
+                    body=f"Phát hiện {len(errors)} lỗi trong kịch bản. Mở phần chi tiết để xem từng lỗi.",
+                    technical_details="\n".join(errors),
+                ),
+                show_details=True,
+            )
+        else:
+            st.success(f"Kiểm tra đạt. Số cảnh báo {warnings}")
+
+    if st.button("Tạo âm thanh", type="primary", width="stretch", disabled=not plain_text.strip()):
+        normalized_text, normalized = normalize_plain_script_text(plain_text)
+        if normalized:
+            st.session_state["pending_run_plain_text"] = normalized_text
+        job_settings = _settings_to_payload(settings)
+        job_settings["package_type"] = package_type
+        run_single_job(normalized_text, job_settings, repository)
 
     summary = st.session_state.get("last_result_summary")
     if summary:
@@ -647,7 +682,7 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
         st.subheader("Kết quả gần nhất")
         output_name = summary.get("out_file_name") or Path(str(summary.get("out_file") or "")).name
         if output_name:
-            st.caption(f"Output file: {output_name}")
+            st.caption(f"Tệp đầu ra {output_name}")
         with st.expander("Chi tiết kỹ thuật của kết quả", expanded=False):
             st.json(summary)
 
@@ -664,7 +699,7 @@ def render_run_tab(settings: dict, repository: JobRepository) -> None:
             st.checkbox(
                 "Khóa Video theo bản bàn giao Audio",
                 key="video_lock_to_audio_handoff",
-                help="When enabled, Video keeps following the newest audio/subtitle sent from Audio.",
+                help="Video tự cập nhật âm thanh và phụ đề mới nhất từ mục Âm thanh.",
             )
 
         render_output_downloads(summary)

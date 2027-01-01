@@ -22,7 +22,7 @@ def render_video_workspace(*, embedded: bool = False) -> None:
     else:
         render_workspace_header(
             "Video",
-            "Kiểm tra audio, phụ đề và hình ảnh trước khi render hoặc ghép video đầu ra.",
+            "Kiểm tra âm thanh, phụ đề và hình ảnh trước khi dựng hoặc ghép video.",
             eyebrow="Sản xuất",
         )
 

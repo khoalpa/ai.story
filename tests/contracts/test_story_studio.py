@@ -39,7 +39,7 @@ def test_story_package_loader_handles_missing_directory(tmp_path: Path) -> None:
 
 
 def test_source_selector_lists_all_supported_override_files() -> None:
-    source = Path("studio/story_studio.py").read_text(encoding="utf-8")
+    source = Path("studio/story_package_source.py").read_text(encoding="utf-8")
     for filename in (
         "story.json",
         "validation_report.json",

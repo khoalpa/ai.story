@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 import inspect
 import wave
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from itertools import groupby
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
@@ -20,9 +20,10 @@ from audio.adapters.tts_core import (
     resolve_vieneu_runtime_backend,
     resolve_vieneu_runtime_device,
     resolve_vieneu_segment_voice,
-    synthesize_segment_with_vieneu_using_engine,
     vieneu_render_chunk_limit,
 )
+from audio.adapters.vieneu_chunks import join_clips, plan_chunks
+from audio.adapters.vieneu_rate import normalize_vieneu_segment_rate
 from audio.adapters.vieneu_tts import synthesize_segment_with_vieneu_async
 from audio.exceptions import TtsError, UnsupportedTtsProviderError
 from audio.logging_utils import get_logger
@@ -109,6 +110,7 @@ class TtsRenderConfig:
     event_sink: RenderEventSink | None = None
     cache_enabled: bool = True
     cache_dir: Path | None = None
+    chunk_progress: Callable[[int, int, int, int], None] | None = None
 
 
 def _cache_settings(config: TtsRenderConfig, provider: str) -> dict[str, object]:
@@ -127,7 +129,7 @@ def _cache_settings(config: TtsRenderConfig, provider: str) -> dict[str, object]
                 "backend": config.vieneu_backend,
                 "temperature": float(config.vieneu_render_temperature),
                 "max_chars": int(config.vieneu_render_max_chars_chunk),
-                "chunking_version": 2,
+                "chunking_version": 4,
             }
         )
     return common
@@ -153,10 +155,17 @@ def _build_cache_session(segments: list[Segment], config: TtsRenderConfig, provi
     )
 
 
-async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRenderConfig, progress_callback: Optional[Callable[[int, int], None]] = None) -> None:
+async def _render_tts_segments_once_async(
+    segments: list[Segment], config: TtsRenderConfig,
+    progress_callback: Optional[Callable[[int, int], None]] = None,
+    *, force_cpu: bool = False,
+) -> None:
     config.wav_dir.mkdir(parents=True, exist_ok=True)
     provider = normalize_tts_provider(config.tts_provider)
     cache = _build_cache_session(segments, config, provider)
+    # Keep the original "auto" cache identity on CPU retry.
+    if force_cpu:
+        config = replace(config, vieneu_device="cpu")
     restored = cache.restore() if segments else None
     miss_indices = list(restored.misses) if restored is not None else []
     if restored is not None:
@@ -251,136 +260,40 @@ async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRe
                 progress_callback(0, 0)
             return
 
-        def _call_vieneu_infer_batch(
-            batch_texts: list[str],
-            batch_voices: list[object | None],
-            batch_voice_ids: list[str],
-        ) -> list[object]:
-            infer_batch = getattr(engine, "infer_batch", None)
-            if not callable(infer_batch):
-                raise AttributeError("VieNeu engine does not expose infer_batch")
+        def _call_vieneu_infer_batch(texts: list[str], voice: object | None) -> list:
+            # Each group has one preset. Never let the SDK silently use its default voice.
+            infer = engine.infer_batch
+            params = inspect.signature(infer).parameters
+            kwargs: dict[str, object] = {"text" if "text" in params and "texts" not in params else "texts": texts}
+            if voice is not None:
+                kwargs["voice"] = voice
+            if "temperature" in params:
+                kwargs["temperature"] = float(config.vieneu_render_temperature)
+            if "silence_p" in params:
+                kwargs["silence_p"] = 0.0
+            for name in ("max_chars", "max_chars_chunk"):
+                if name in params:
+                    kwargs[name] = limit
+            return list(infer(**kwargs))
 
-            max_chars = vieneu_render_chunk_limit(int(config.vieneu_render_max_chars_chunk))
-            temperature = float(config.vieneu_render_temperature)
+        can_batch = bool(config.vieneu_render_use_batch) and effective_mode == "standard" and callable(
+            getattr(engine, "infer_batch", None)
+        ) and not getattr(engine, "_is_quantized_model", False)
+        plans = {}
+        if can_batch:
+            limit = vieneu_render_chunk_limit(config.vieneu_render_max_chars_chunk)
+            plans = {i: plan_chunks(segments[i].text.strip(), limit) for i in speech_indices}
+        chunk_total = sum(map(len, plans.values()))
+        batch_size = max(1, min(config.vieneu_render_max_batch_size_run or 1, chunk_total))
+        if can_batch and runtime_device == "cuda":
             try:
-                signature = inspect.signature(infer_batch)
-            except (TypeError, ValueError):
-                signature = None
+                import torch
 
-            candidates: list[tuple[tuple[str, object], ...]] = []
-            voice_values = [voice for voice in batch_voices if voice is not None]
-            any_voice = bool(voice_values)
-            all_have_voice = len(voice_values) == len(batch_voices)
-            voice_ids = [voice_id for voice_id in batch_voice_ids if voice_id]
-            same_voice = len(set(voice_ids)) == 1 if voice_ids else False
-            if signature is not None:
-                params = signature.parameters
-                if "texts" in params:
-                    payload: list[tuple[str, object]] = [("texts", batch_texts)]
-                elif "text" in params:
-                    payload = [("text", batch_texts)]
-                else:
-                    payload = []
-                if payload:
-                    if any_voice:
-                        if all_have_voice and same_voice and "voice" in params:
-                            payload.append(("voice", next(voice for voice in voice_values)))
-                        elif all_have_voice and not same_voice and "voices" in params:
-                            payload.append(("voices", batch_voices))
-                        else:
-                            payload = []
-                    if "temperature" in params:
-                        payload.append(("temperature", temperature))
-                    if "max_chars" in params:
-                        payload.append(("max_chars", max_chars))
-                    if "max_chars_chunk" in params:
-                        payload.append(("max_chars_chunk", max_chars))
-                    if payload:
-                        candidates.append(tuple(payload))
-
-            if not candidates:
-                if all_have_voice and same_voice:
-                    first_voice = next((voice for voice in voice_values if voice is not None), None)
-                    candidates = [
-                        (("texts", batch_texts), ("voice", first_voice), ("temperature", temperature), ("max_chars", max_chars)),
-                    ]
-                elif all_have_voice and not same_voice:
-                    candidates = [
-                        (("texts", batch_texts), ("voices", batch_voices), ("temperature", temperature), ("max_chars", max_chars)),
-                    ]
-                elif any_voice:
-                    raise TtsError("VieNeu infer_batch requires voice-aware support for mixed or preset voices")
-                else:
-                    candidates = [
-                        (("texts", batch_texts), ("temperature", temperature), ("max_chars", max_chars)),
-                        (("text", batch_texts), ("temperature", temperature), ("max_chars", max_chars)),
-                        (("texts", batch_texts),),
-                        (("text", batch_texts),),
-                    ]
-
-            last_exc: Exception | None = None
-            for payload in candidates:
-                kwargs = {key: value for key, value in payload}
-                try:
-                    result = infer_batch(**kwargs)
-                    if isinstance(result, list):
-                        return result
-                    return list(result)
-                except TypeError as exc:
-                    last_exc = exc
-                    continue
-            if last_exc is not None:
-                raise last_exc
-            raise RuntimeError("VieNeu infer_batch did not return any audio")
-
-        def _render_batch(batch_items: list[tuple[int, Segment, str, object | None]]) -> None:
-            max_chars = vieneu_render_chunk_limit(int(config.vieneu_render_max_chars_chunk))
-            short_items = []
-            for item in batch_items:
-                idx, seg, _voice_id, _voice = item
-                if len(seg.text.strip()) <= max_chars:
-                    short_items.append(item)
-                    continue
-                # SDK batch inference consumes each text as one generation.
-                synthesize_segment_with_vieneu_using_engine(
-                    engine,
-                    seg,
-                    config.wav_dir / f"seg_{idx:03d}.wav",
-                    config.voice_map_vi,
-                    config.voice_map_en,
-                    vieneu_mode=effective_mode,
-                    vieneu_model_name=runtime_model_name,
-                    vieneu_temperature=config.vieneu_render_temperature,
-                    vieneu_max_chars_chunk=max_chars,
-                    ffmpeg_exe=config.ffmpeg_exe,
-                )
-            batch_items = short_items
-            if not batch_items:
-                return
-            batch_texts = [str(seg.text or "").strip() for _idx, seg, _voice_id, _voice in batch_items]
-            batch_voice_ids = [voice_id for _idx, _seg, voice_id, _voice in batch_items]
-            batch_voices = [voice for _idx, _seg, _voice_id, voice in batch_items]
-            batch_outputs = _call_vieneu_infer_batch(batch_texts, batch_voices, batch_voice_ids)
-            if len(batch_outputs) != len(batch_items):
-                raise RuntimeError(
-                    f"VieNeu infer_batch returned {len(batch_outputs)} outputs for {len(batch_items)} inputs"
-                )
-            stretch_jobs: list[tuple[Path, str]] = []
-            for (idx, _seg, _voice_id, _voice), audio in zip(batch_items, batch_outputs, strict=True):
-                out_wav = config.wav_dir / f"seg_{idx:03d}.wav"
-                engine.save(audio, out_wav)
-                stretch_jobs.append((out_wav, str(_seg.rate or "0%")))
-            if stretch_jobs:
-                with ThreadPoolExecutor(max_workers=min(4, len(stretch_jobs))) as executor:
-                    list(executor.map(
-                        lambda item: apply_vieneu_time_stretch(
-                            item[0], rate=item[1], ffmpeg_exe=config.ffmpeg_exe
-                        ),
-                        stretch_jobs,
-                    ))
-
-        batch_size = max(1, min(int(config.vieneu_render_max_batch_size_run or 1), total))
-        can_batch = bool(config.vieneu_render_use_batch) and effective_mode == "standard" and hasattr(engine, "infer_batch")
+                free, _ = torch.cuda.mem_get_info()
+                # Conservative initial budget. Retry smaller groups on actual OOM.
+                batch_size = min(batch_size, max(1, int(free // (1024**3))))
+            except Exception:
+                logger.debug("Free VRAM unavailable", exc_info=True)
         concurrency = min(
             resolve_tts_concurrency(
                 provider,
@@ -403,37 +316,75 @@ async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRe
             batch_size=batch_size if can_batch else 1,
             segment_count=total,
         )
+        finished: set[int] = set()
         if can_batch:
-            done = 0
+            chunk_done = 0
+
+            def notify_chunks() -> None:
+                if config.chunk_progress:
+                    config.chunk_progress(completed_before_inference + len(finished), total, chunk_done, chunk_total)
+
+            def save_segment(idx, clips):
+                audio = clips[0] if len(clips) == 1 else join_clips(plans[idx], clips, engine.sample_rate)
+                path = cache.output_path(idx)
+                engine.save(audio, path)
+                apply_vieneu_time_stretch(
+                    path, rate=normalize_vieneu_segment_rate(segments[idx]), ffmpeg_exe=config.ffmpeg_exe
+                )
+
             try:
                 if progress_callback:
                     progress_callback(completed_before_inference, total)
-                batch_items: list[tuple[int, Segment, str, object | None]] = []
-                for idx in speech_indices:
-                    seg = segments[idx]
-                    voice_id, voice = resolve_vieneu_segment_voice(
-                        engine,
-                        seg,
-                        config.voice_map_vi,
-                        config.voice_map_en,
-                        vieneu_mode=effective_mode,
-                    )
-                    batch_items.append((idx, seg, voice_id, voice))
-                    if len(batch_items) >= batch_size:
-                        await asyncio.to_thread(_render_batch, batch_items)
-                        done += len(batch_items)
-                        for completed_idx, *_rest in batch_items:
-                            cache.commit(completed_idx)
-                        batch_items = []
-                        if progress_callback:
-                            progress_callback(completed_before_inference + done, total)
-                if batch_items:
-                    await asyncio.to_thread(_render_batch, batch_items)
-                    done += len(batch_items)
-                    for completed_idx, *_rest in batch_items:
-                        cache.commit(completed_idx)
-                    if progress_callback:
-                        progress_callback(completed_before_inference + done, total)
+                notify_chunks()
+                # Bound buffered audio and cache latency to one window.
+                window = batch_size
+                for start in range(0, len(speech_indices), window):
+                    jobs = []
+                    voices = {}
+                    pending = {}
+                    for idx in speech_indices[start:start + window]:
+                        key, voice = resolve_vieneu_segment_voice(
+                            engine, segments[idx], config.voice_map_vi, config.voice_map_en, vieneu_mode=effective_mode
+                        )
+                        voices[key] = voice
+                        pending[idx] = [None] * len(plans[idx])
+                        jobs.extend((key, idx, pos, text) for pos, text in enumerate(plans[idx]))
+                    jobs.sort(key=lambda job: (job[0], len(job[3]) // 32))
+                    for key, group in groupby(jobs, key=lambda job: job[0]):
+                        queue = list(group)
+                        while queue:
+                            batch = queue[:batch_size]
+                            task = asyncio.create_task(asyncio.to_thread(
+                                _call_vieneu_infer_batch, [j[3] for j in batch],
+                                voices[key],
+                            ))
+                            while not task.done():
+                                if not (await asyncio.wait([task], timeout=2))[0]:
+                                    notify_chunks()
+                            try:
+                                outputs = task.result()
+                            except (MemoryError, RuntimeError) as err:
+                                if len(batch) == 1 or not (isinstance(err, MemoryError) or "out of memory" in str(err).lower()):
+                                    raise
+                                batch_size = len(batch) // 2
+                                logger.warning("Retrying VieNeu with batch size %d", batch_size)
+                                continue
+                            if len(outputs) != len(batch) or any(c is None or not len(c) for c in outputs):
+                                raise TtsError("Incomplete VieNeu batch")
+                            for (_, idx, pos, _), clip in zip(batch, outputs, strict=True):
+                                pending[idx][pos] = clip
+                                chunk_done += 1
+                                if all(c is not None for c in pending[idx]):
+                                    await asyncio.to_thread(save_segment, idx, pending.pop(idx))
+                                    cache.commit(idx)
+                                    finished.add(idx)
+                                    if config.chunk_progress:
+                                        notify_chunks()
+                                    if progress_callback and progress_callback is not config.chunk_progress:
+                                        progress_callback(completed_before_inference + len(finished), total)
+                            del queue[:len(batch)]
+                            if batch[-1][1] in pending:
+                                notify_chunks()
                 return
             except Exception as exc:
                 logger.warning(
@@ -451,6 +402,8 @@ async def _render_tts_segments_once_async(segments: list[Segment], config: TtsRe
                     ),
                 )
 
+        speech_indices = [i for i in speech_indices if i not in finished]
+        completed_before_inference += len(finished)
         sem = asyncio.Semaphore(concurrency)
         progress_lock = asyncio.Lock()
         done = 0
@@ -546,8 +499,9 @@ async def render_tts_segments_async(
         _release_cuda_after_failure()
         await _render_tts_segments_once_async(
             segments,
-            replace(config, vieneu_device="cpu"),
+            config,
             progress_callback,
+            force_cpu=True,
         )
 
 

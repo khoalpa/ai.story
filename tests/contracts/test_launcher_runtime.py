@@ -14,7 +14,7 @@ def test_launcher_respects_both_python_bounds(version, expected):
     assert check_runtime.meets_requirement(version, python_requirement) is expected
 
 
-@pytest.mark.parametrize("version", [None, "1.48.0", "2.0.0", "1.49.0rc1"])
+@pytest.mark.parametrize("version", [None, "1.48.0", "2.0.0", "1.54.0", "1.55.0rc1"])
 def test_launcher_blocks_missing_or_unsupported_streamlit(monkeypatch, capsys, version):
     monkeypatch.setattr(sys, "version_info", (3, 12, 1))
 
@@ -30,7 +30,8 @@ def test_launcher_blocks_missing_or_unsupported_streamlit(monkeypatch, capsys, v
     assert sys.executable in output
 
 
-def test_launcher_accepts_supported_runtime(monkeypatch):
+@pytest.mark.parametrize("version", ["1.55.0", "1.62.0"])
+def test_launcher_accepts_supported_runtime(monkeypatch, version):
     monkeypatch.setattr(sys, "version_info", (3, 12, 1))
-    monkeypatch.setattr(importlib.metadata, "version", lambda _: "1.49.0")
+    monkeypatch.setattr(importlib.metadata, "version", lambda _: version)
     assert check_runtime.main() == 0

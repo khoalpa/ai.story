@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -103,6 +104,8 @@ def prepare_audio_for_video(
 ) -> tuple[Path, dict]:
     target = get_loudness_target(loudness_profile)
     measured = analyze_loudness(audio, ffmpeg_exe, target)
+    if not all(math.isfinite(value) for value in measured.values()):
+        raise ValueError("Không đo được âm lượng. Hãy kiểm tra tệp âm thanh có bị im lặng hoặc quá ngắn.")
     if audio_meets_target(measured, target):
         return audio, {"normalized": False, "input": measured}
     output_flac.parent.mkdir(parents=True, exist_ok=True)
@@ -322,6 +325,7 @@ def sample_visual_ssim(
         match = _SSIM_RE.search(proc.stderr or "")
         results.append({
             "reference": reference.name,
+            "reference_sha256": hashlib.sha256(reference.read_bytes()).hexdigest(),
             "timestamp_seconds": timestamp,
             "ssim": float(match.group(1)) if match else None,
             "return_code": proc.returncode,

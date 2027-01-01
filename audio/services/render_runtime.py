@@ -50,11 +50,17 @@ def resolve_asset_profile_runtime(args) -> Tuple[Optional[Path], Dict[str, str],
     profile_config = ProfileConfig.from_mapping(raw)
     if profile_config.asset_profile:
         contract = resolve_asset_profile_contract(profile_config.asset_profile, profile_config.profile_root)
+        directory = contract.bgm_dir
+        if Path(profile_config.bgmdir).resolve() != contract.profile_dir.resolve() / "bgm":
+            directory = resolve_profile_relative_path(contract.profile_dir, profile_config.bgmdir)
+        config = contract.bgm_config
+        if profile_config.bgm_config:
+            config = resolve_profile_relative_path(contract.profile_dir, profile_config.bgm_config)
         return (
             contract.profile_dir,
             dict(contract.voice_defaults or {}),
-            str(contract.bgm_config) if contract.bgm_config and contract.bgm_config.is_file() else None,
-            str(contract.bgm_dir) if contract.bgm_dir else None,
+            str(config) if config else None,
+            str(directory) if directory else None,
         )
 
     resolved = profile_config.resolve()

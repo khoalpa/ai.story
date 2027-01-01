@@ -15,13 +15,13 @@ def render_story_catalog_workspace() -> None:
     state = st.session_state
     state.setdefault(CATALOG_DIRECTORY_KEY, str(DEFAULT_CATALOG_ROOT.resolve()))
     left, right = st.columns([5, 1])
-    left.text_input("Thư mục catalog Story + Summary", key=CATALOG_DIRECTORY_KEY)
+    left.text_input("Thư mục danh mục truyện và bản tóm tắt", key=CATALOG_DIRECTORY_KEY)
     if right.button("Chọn thư mục…", width="stretch"):
         choose_catalog_directory(state)
         st.rerun()
     if state.get("story_catalog_directory_error"):
         st.error(state["story_catalog_directory_error"])
-    st.caption("Quan hệ Summary → Story projection được nối bằng exact SHA-256.")
+    st.caption("Đối chiếu bản tóm tắt với truyện dựa trên mã SHA-256 trùng khớp.")
     render_unified_catalog(
         st, Path(str(state[CATALOG_DIRECTORY_KEY])), state, key="studio_unified_catalog"
     )

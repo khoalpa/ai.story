@@ -12,9 +12,9 @@ def render_preview_table() -> None:
     segments = st.session_state.get("last_preview_segments", [])
     if not segments:
         show_preview_warning(
-            "segment preview",
-            reason="Run validate or render first to build the segment list.",
-            actions=["Open the Run tab and use Quick Validate or Run pipeline.", "Return after new results are available."],
+            "đoạn đọc thử",
+            reason="Kiểm tra hoặc kết xuất kịch bản để tạo danh sách đoạn đọc.",
+            actions=["Mở mục Kết xuất để kiểm tra hoặc tạo âm thanh.", "Quay lại đây khi có kết quả."],
         )
         return
     rows = [
@@ -70,7 +70,7 @@ def render_output_downloads(summary: dict) -> None:
     bundle = build_output_zip(summary)
     if bundle is not None:
         st.download_button(
-            "Download output bundle (.zip)",
+            "Tải gói kết quả (.zip)",
             data=bundle,
             file_name=output_download_name(),
             mime="application/zip",
@@ -93,6 +93,6 @@ def render_final_segment_rate_debug() -> None:
             "pause_before_ms": getattr(seg, "pause_ms_before", 0),
             "text": text[:96] + ("..." if len(text) > 96 else ""),
         })
-    with st.expander("Final segment rates", expanded=False):
-        st.caption("Final per-segment rate after defaults, tags, and sentiment adjustments.")
+    with st.expander("Tốc độ đọc từng đoạn", expanded=False):
+        st.caption("Tốc độ đọc sau khi áp dụng cài đặt mặc định, thẻ và ngữ điệu cảm xúc.")
         st.dataframe(rows, width="stretch", height=260)

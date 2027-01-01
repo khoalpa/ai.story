@@ -32,6 +32,7 @@ from audio.exceptions import (
     TtsNetworkError,
     UnsupportedTtsProviderError,
 )
+from audio.gui.tuning import temperature
 from audio.pipeline.segment_planner import Segment
 from audio.render_audio_app import run_render_audio_app, validate_only_script
 from audio.render_job_repository import JobRepository
@@ -73,6 +74,7 @@ def run_audio_job(*, plain_text: str, settings: dict[str, Any], repository: JobR
             request,
             ffmpeg_exe=settings["ffmpeg_exe"],
             ffprobe_exe=settings["ffprobe_exe"],
+            package_type=settings.get("package_type", "STORY"),
             event_sink=event_sink,
         )
     return result
@@ -82,11 +84,11 @@ def summarize_audio_job(result) -> dict[str, Any]:
     return summarize_result(result)
 
 
-def validate_plain_text(plain_text: str) -> tuple[int, tuple[str, ...], int]:
+def validate_plain_text(plain_text: str, *, package_type: str = "STORY") -> tuple[int, tuple[str, ...], int]:
     with tempfile.TemporaryDirectory(prefix="render_audio_validate_") as tmp:
         tmp_path = Path(tmp) / "story.txt"
         tmp_path.write_text(plain_text, encoding="utf-8")
-        result = validate_only_script(tmp_path)
+        result = validate_only_script(tmp_path, package_type=package_type)
 
         if isinstance(result, tuple):
             if len(result) == 3:
@@ -173,7 +175,7 @@ def get_vieneu_runtime_model_details(settings: dict[str, Any], *, allow_network:
 
 def _get_vieneu_preview_config(settings: dict[str, Any]) -> dict[str, Any]:
     return {
-        "temperature": float(settings.get("vieneu_preview_temperature", 0.6) or 0.6),
+        "temperature": temperature("vieneu_preview_temperature", settings),
         "max_chars_chunk": int(float(settings.get("vieneu_preview_max_chars_chunk", 160) or 160)),
         "use_batch": bool(settings.get("vieneu_preview_use_batch", False)),
         "max_batch_size_run": int(float(settings.get("vieneu_preview_max_batch_size_run", 1) or 1)),
@@ -183,7 +185,7 @@ def _get_vieneu_preview_config(settings: dict[str, Any]) -> dict[str, Any]:
 
 def _get_vieneu_render_config(settings: dict[str, Any]) -> dict[str, Any]:
     return {
-        "temperature": float(settings.get("vieneu_render_temperature", 0.7) or 0.7),
+        "temperature": temperature("vieneu_render_temperature", settings),
         "max_chars_chunk": int(float(settings.get("vieneu_render_max_chars_chunk", 240) or 240)),
         "use_batch": bool(settings.get("vieneu_render_use_batch", False)),
         "max_batch_size_run": int(float(settings.get("vieneu_render_max_batch_size_run", 1) or 1)),

@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "1.0.0",
+  "package_type": "STORY",
+  "sources": [
+    {
+      "source_id": "brief",
+      "title": "Ý tưởng nguyên tác của người dùng: nữ chính xinh đẹp nhận ra mình là bia đỡ đạn và lựa chọn con đường riêng",
+      "kind": "ORIGINAL_BRIEF",
+      "locator": "User turn: SERIES tập 1, ADULT_STANDARD, 35 phút, brief nữ phụ tự chủ",
+      "sha256": null,
+      "rights": "USER_PROVIDED_BRIEF; creative fiction authored for this request",
+      "notes": "Không dựa vào tác phẩm có sẵn; các sự kiện, nhân vật, số liệu và thế giới là hư cấu."
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "f01",
+      "statement": "Giới thiệu nghịch lý người sống bị đặt vào vai nữ phụ. Đặt câu hỏi về quyền tự quyết.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/0; narration.txt[0:474]"
+    },
+    {
+      "claim_id": "f02",
+      "statement": "Cuốn sách dự báo thất bại và chữ ký ép buộc. An Nhiên gửi tin từ chối ký.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/1; narration.txt[476:4554]"
+    },
+    {
+      "claim_id": "f03",
+      "statement": "Cô nhớ kỹ năng và dự định từng bỏ dở. Tự lập ngân sách và nguyên tắc chống lại kịch bản.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/2; narration.txt[4556:8564]"
+    },
+    {
+      "claim_id": "f04",
+      "statement": "Khải muốn chữ ký của An Nhiên dù kiểm định chưa xong. Cô từ chối, gửi báo cáo đúng tình trạng.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/3; narration.txt[8566:12053]"
+    },
+    {
+      "claim_id": "f05",
+      "statement": "Cô chọn tiếp tục công việc có trách nhiệm và mở lối riêng. Xưởng đồng ý hẹn trao đổi mẫu nhỏ.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/4; narration.txt[12055:14776]"
+    },
+    {
+      "claim_id": "f06",
+      "statement": "Cuốn sách chờ một cảnh xô xát để bôi nhọ cô. Cô không tranh cãi trước ống kính; cảnh đã định không xảy ra.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/5; narration.txt[14778:19028]"
+    },
+    {
+      "claim_id": "f07",
+      "statement": "Bản thư bị cắt đặt trách nhiệm lên cô. Thư gốc chứng minh cảnh báo tồn tại; câu hỏi về nguồn bản chụp còn mở.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/6; narration.txt[19030:23176]"
+    },
+    {
+      "claim_id": "f08",
+      "statement": "Áp lực trước khách hàng buộc cô lựa chọn giữa sự thật và bảo vệ Khải. Thông báo được sửa, chữ ký nhận lỗi sai bị bỏ trống.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/7; narration.txt[23178:27717]"
+    },
+    {
+      "claim_id": "f09",
+      "statement": "Cô hiểu người yêu kỳ vọng mình gánh thiệt hại. Hủy hôn, giữ bàn giao công việc và chi phí đúng phạm vi.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/8; narration.txt[27719:31802]"
+    },
+    {
+      "claim_id": "f10",
+      "statement": "Cô làm mẫu nhỏ, nhận góp ý và đặt đơn thử bằng năng lực của mình. Có đơn đặt thử đầu tiên; lợi nhuận chưa được xác nhận.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/9; narration.txt[31804:35627]"
+    },
+    {
+      "claim_id": "f11",
+      "statement": "Minh Châu cho biết cuốn sách của cô cũng dự báo biến cố và một vai trò bỏ trống. Cả hai chọn so sánh sự kiện thật; sách phát hiện hai người bất đồng với vai.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/10; narration.txt[35629:39901]"
+    },
+    {
+      "claim_id": "f12",
+      "statement": "Hai người từ chối nhận vai thay nhau. Mở tuyến điều tra quy tắc thế giới và sự nghiệp độc lập cho tập hai.",
+      "attribution": "FICTION",
+      "source_ids": [
+        "brief"
+      ],
+      "locator": "content.json#story_beats/11; narration.txt[39903:40401]"
+    }
+  ],
+  "coverage": {
+    "requested": [
+      "Original fictional story from user brief, 35 minutes, series episode 1"
+    ],
+    "processed": [
+      "f01",
+      "f02",
+      "f03",
+      "f04",
+      "f05",
+      "f06",
+      "f07",
+      "f08",
+      "f09",
+      "f10",
+      "f11",
+      "f12"
+    ],
+    "unavailable": []
+  }
+}

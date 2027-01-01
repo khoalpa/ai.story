@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, MutableMapping, cast
 
 import streamlit as st
@@ -57,6 +58,7 @@ VIDEO_PROJECT_PATH_KEYS = (
     VIDEO_STORY_PACKAGE_INPUT_KEY,
     "video_audio_handoff_manifest",
     VIDEO_INPUT_COVER_PATH_KEY,
+    "video_input_outro_path", "video_auto_outro_path",
     VIDEO_INPUT_SCENES_DIR_KEY,
     VIDEO_VISUAL_PLAN_INPUT_KEY,
     VIDEO_OUTPUT_INPUT_KEY,
@@ -75,7 +77,7 @@ VIDEO_INPUT_DEFAULTS: dict[str, object] = {
     VIDEO_SCENES_INPUT_KEY: "",
     VIDEO_INPUT_COVER_PATH_KEY: "output/landscape/cover.png",
     VIDEO_INPUT_SCENES_DIR_KEY: "output/landscape",
-    VIDEO_VISUAL_PLAN_INPUT_KEY: "output/visual_plan.json",
+    VIDEO_VISUAL_PLAN_INPUT_KEY: "",
     VIDEO_STORY_PACKAGE_INPUT_KEY: "output",
     VIDEO_STORY_PACKAGE_STATUS_KEY: None,
     VIDEO_AUTO_COVER_PATH_KEY: "output/landscape/cover.png",
@@ -134,6 +136,12 @@ def ensure_session_defaults(state: SessionState | None = None) -> None:
     for legacy_key, new_key in LEGACY_AUTO_INPUT_PAIRS:
         if legacy_key in session and new_key not in session:
             session[new_key] = session[legacy_key]
+    if not session.get("video_plan_default_migrated"):
+        old = str(session.get(VIDEO_VISUAL_PLAN_INPUT_KEY) or "").strip()
+        if Path(old).as_posix() == "output/visual_plan.json" and not session.get("video_visual_plan_input_manual"):
+            session[VIDEO_VISUAL_PLAN_INPUT_KEY] = ""
+            capture_project_path_defaults(session)
+        session["video_plan_default_migrated"] = True
     for key, value in VIDEO_DEFAULTS.items():
         session.setdefault(key, value)
     for legacy_key, new_key in LEGACY_AUTO_INPUT_PAIRS:
@@ -149,6 +157,12 @@ def prepare_project_path_defaults(state: SessionState | None = None) -> None:
     """
     session = _get_session_state(state)
     payload = session.get(VIDEO_PROJECT_PATH_DEFAULTS_KEY)
+    root = session.get("studio_project_data_dir")
+    if root and (not isinstance(payload, dict) or payload.get("project_directory") != root
+                 or not isinstance(payload.get("values"), dict)):
+        payload = {"project_directory": root, "values": {}}
+        session[VIDEO_PROJECT_PATH_DEFAULTS_KEY] = payload
+        session.pop(VIDEO_PROJECT_PATH_SYNC_KEY, None)
     if not isinstance(payload, dict):
         return
     project_directory = str(payload.get("project_directory") or "")
@@ -156,11 +170,106 @@ def prepare_project_path_defaults(state: SessionState | None = None) -> None:
     if not isinstance(values, dict):
         return
     project_changed = project_directory != str(session.get(VIDEO_PROJECT_PATH_SYNC_KEY) or "")
+    blanks = session.get("video_explicit_blanks", set())
+    if root:
+        from studio.project_context import project_path_defaults
+
+        aspect = session.get("video_aspect") or payload.get("aspect") or "16x9"
+        if "video_aspect" not in session:
+            session["video_aspect"] = aspect
+        defaults = project_path_defaults(Path(root), aspect=aspect)
+        # Repair stale automatic package paths before widgets capture them again.
+        if (Path(root) / "package.json").is_file() and session.get("video_input_root", root) == root:
+            for key in ("video_story_json_input", VIDEO_VISUAL_PLAN_INPUT_KEY, VIDEO_INPUT_SCENES_DIR_KEY):
+                if key in blanks or session.get(key + "_manual") or key in session.get("video_manual_aspect_paths", {}):
+                    continue
+                current = session.get(key) or values.get(key)
+                if current and Path(current).name in {"content.json", "visual_plan.json", "landscape", "portrait"}:
+                    session[key] = values[key] = defaults[key]
+        previous = payload.get("aspect", aspect)
+        if previous != aspect:
+            # Keep explicit choices with their project and orientation, even across hidden tabs.
+            saved = payload.setdefault("manual_by_aspect", {})
+            manual = session.setdefault("video_manual_aspect_paths", {})
+            saved[previous] = dict(manual)
+            restored = saved.get(aspect, {})
+            for key in manual.keys() | restored.keys():
+                if key in defaults:
+                    session[key] = values[key] = restored.get(key, defaults[key])
+            session["video_manual_aspect_paths"] = dict(restored)
+            session.pop("video_story_package_status", None)
+            session.pop("video_story_package_error", None)
+        payload["aspect"] = aspect
+        # Restore widget and durable paths together, including older sessions
+        # whose auto markers already changed while the input tab was hidden.
+        opposite = project_path_defaults(Path(root), aspect="16x9" if aspect == "9x16" else "9x16")
+        for key, marker in (
+            ("video_input_outro_path", "video_auto_outro_path"),
+            (VIDEO_INPUT_COVER_PATH_KEY, VIDEO_AUTO_COVER_PATH_KEY),
+            (VIDEO_INPUT_SCENES_DIR_KEY, VIDEO_AUTO_SCENES_DIR_KEY),
+            (VIDEO_OUTPUT_INPUT_KEY, VIDEO_AUTO_OUTPUT_PATH_KEY),
+        ):
+            current = values.get(key) if project_changed else session.get(key, values.get(key))
+            if session.get("video_manual_aspect_paths", {}).get(key) == current and current:
+                continue
+            if key not in blanks and current in (opposite[key], defaults[key]):
+                values[key] = values[marker] = defaults[key]
+                if current != defaults[key] or session.get(marker) != defaults[key]:
+                    session[key] = session[marker] = defaults[key]
+        for key in VIDEO_PROJECT_PATH_KEYS:
+            if key in defaults and not values.get(key) and key not in blanks:
+                values[key] = defaults[key]
     for key in VIDEO_PROJECT_PATH_KEYS:
-        if key in values and (project_changed or key not in session):
+        if key in values and (project_changed or key not in session or
+                              (not str(session.get(key) or "").strip() and key not in blanks)):
             session[key] = values[key]
     if project_changed:
         session[VIDEO_PROJECT_PATH_SYNC_KEY] = project_directory
+
+
+def prepare_package_handoff(state: SessionState | None = None) -> None:
+    """Update package defaults before the sidebar creates its input-root widget."""
+    from video.gui.workspace_handoff import workspace_handoff_state
+
+    session = _get_session_state(state)
+    incoming = workspace_handoff_state(session).audio_output_path
+    if not incoming:
+        return
+    video = video_session(session)
+    current = video.audio_input
+    if incoming == video.auto_audio_input or not (
+        video.lock_to_audio_handoff or current in ("", "output/story.wav", incoming, video.auto_audio_input)
+    ):
+        return
+    root = Path(incoming).parent
+    if not (root / "content.json").is_file():
+        return
+    old = Path(str(session.get("video_input_root") or "output"))
+    video.audio_input = incoming
+    if old.resolve() == root.resolve():
+        return
+    from studio.project_context import project_path_defaults
+
+    aspect = session.get("video_aspect") or "16x9"
+    before = project_path_defaults(old, aspect=aspect)
+    after = project_path_defaults(root, aspect=aspect)
+    manual = session.get("video_manual_aspect_paths", {})
+    for key in VIDEO_PROJECT_PATH_KEYS:
+        if key.startswith(("video_input_", "video_output_", "video_auto_", "video_audio_handoff_")):
+            if key not in manual and session.get(key) in (None, "", before.get(key)):
+                session[key] = after[key]
+    for key, names in (("video_story_json_input", ("content.json", "story.json")),
+                       (VIDEO_VISUAL_PLAN_INPUT_KEY, ("visual_plan.json",))):
+        value = str(session.get(key) or "")
+        if value and not session.get(key + "_manual") and Path(value).resolve() in {
+            (old / name).resolve() for name in names
+        }:
+            session[key] = after[key]
+    session["video_input_root"] = str(root)
+    session[VIDEO_STORY_PACKAGE_INPUT_KEY] = str(root)
+    session[VIDEO_STORY_PACKAGE_STATUS_KEY] = None
+    if video.lock_to_audio_handoff or video.subtitle_input == str(old / "story.srt"):
+        video.subtitle_input = workspace_handoff_state(session).audio_srt_path
 
 
 def capture_project_path_defaults(state: SessionState | None = None) -> None:
@@ -174,7 +283,7 @@ def capture_project_path_defaults(state: SessionState | None = None) -> None:
         values = {}
         payload["values"] = values
     for key in VIDEO_PROJECT_PATH_KEYS:
-        if key in session:
+        if key in session and (str(session[key] or "").strip() or key in session.get("video_explicit_blanks", set())):
             values[key] = session[key]
 
 

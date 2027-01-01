@@ -14,12 +14,10 @@ from studio.project_context import PROJECT_DIRECTORY_KEY
 from studio.workflow_package import read_archive
 
 
-@pytest.fixture(params=["ST01-0102", "SU01-0202"])
+@pytest.fixture(params=["story-01", "tdk-01"])
 def unified_audio_project(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
     samples = Path(__file__).resolve().parents[2] / "samples"
-    archive = next(samples.glob(f"[[]{request.param}] */stage1.zip"), None)
-    if archive is None:
-        pytest.skip(f"Missing Stage 1 sample {request.param}")
+    archive = samples / request.param / "stage1.zip"
     for name, raw in read_archive(archive).items():
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -71,3 +69,35 @@ def test_empty_plain_script_is_an_empty_state_not_a_syntax_error() -> None:
     assert not app.exception
     assert any("Chưa có kịch bản" in item.value for item in app.info)
     assert not any("Syntax check found" in item.value for item in app.error)
+
+
+@pytest.mark.parametrize("unified_audio_project", ["tdk-01"], indirect=True)
+def test_legacy_summary_restores_plain_script_after_navigation(unified_audio_project: Path) -> None:
+    from streamlit.testing.v1 import AppTest
+
+    def app():
+        import streamlit as st
+
+        from audio.gui.workspace import render_workspace_tab
+        if st.checkbox("Inputs", value=True):
+            render_workspace_tab()
+
+    root = Path(__file__).resolve().parents[2]
+    project = unified_audio_project
+    at = AppTest.from_function(app, default_timeout=30)
+    at.session_state[PROJECT_DIRECTORY_KEY] = str(project)
+    at.session_state["_using_story_profile"] = True
+    at.session_state["_selected_audio_folder"] = str(root / "audio/assets/profiles/tay_du_ky")
+    at.run()
+    assert not at.exception
+    metadata = at.session_state["audio_project_narration"]
+    assert metadata["script_source"] == "narration.txt"
+    assert not metadata["package_warnings"]
+    original = at.text_area(key="plain_script_editor").value
+    assert original == metadata["plain_script"] and len(original) > 1000
+    for draft in (original, original + " edited"):
+        at.text_area(key="plain_script_editor").set_value(draft).run()
+        at.checkbox[0].uncheck().run()
+        at.checkbox[0].check().run()
+        assert not at.exception
+        assert at.text_area(key="plain_script_editor").value == draft

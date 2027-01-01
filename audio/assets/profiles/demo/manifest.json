@@ -1,7 +1,8 @@
 {
   "profile_id": "demo",
-  "bgm_dir": "../../bgm",
-  "bgm_config": "../../bgm_config.json",
+  "name": "Demo",
+  "bgm_dir": "bgm",
+  "bgm_config": "bgm_config.json",
   "voices": {
     "vi_narrator": "Thục Đoan",
     "vi_female": "Thục Đoan",

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -90,16 +91,28 @@ def run(
 
 def build_wheel() -> Path:
     dist_dir = ROOT / "dist"
-    build_dir = ROOT / "build"
-    if dist_dir.exists():
-        shutil.rmtree(dist_dir)
-    if build_dir.exists():
-        shutil.rmtree(build_dir)
-    run([sys.executable, "-m", "pip", "wheel", ".", "--no-deps", "--no-build-isolation", "-w", "dist"], cwd=ROOT)
-    wheels = sorted(dist_dir.glob("*.whl"))
-    if not wheels:
-        raise SmokeFailure(f"No wheel built in {dist_dir}")
-    return wheels[-1]
+    dist_dir.mkdir(exist_ok=True)
+    build_root = ROOT / "build"
+    build_root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="studio-wheel-", dir=build_root) as tmp:
+        run([sys.executable, "-m", "pip", "wheel", ".", "--no-deps", "--no-build-isolation",
+             "--config-settings=--build-option=build",
+             f"--config-settings=--build-option=--build-base={Path(tmp) / 'build'}",
+             "-w", tmp], cwd=ROOT)
+        wheels = list(Path(tmp).glob("*.whl"))
+        if len(wheels) != 1:
+            raise SmokeFailure(f"Expected one wheel in {tmp}")
+        with zipfile.ZipFile(wheels[0]) as archive:
+            for module in ("studio", "audio", "video"):
+                for path in (ROOT / module).rglob("*.py"):
+                    name = path.relative_to(ROOT).as_posix()
+                    if archive.read(name) != path.read_bytes():
+                        raise SmokeFailure(f"Stale module: {name}")
+            for prompt in (ROOT / "prompts").glob("*_prompt_v*.txt"):
+                prompt_name = next((n for n in archive.namelist() if n.endswith("/share/ai-story/prompts/" + prompt.name)), None)
+                if not prompt_name or archive.read(prompt_name) != prompt.read_bytes():
+                    raise SmokeFailure(f"Missing or stale prompt: {prompt.name}")
+        return Path(shutil.copy2(wheels[0], dist_dir))
 
 
 def venv_paths(venv_dir: Path) -> tuple[Path, Path]:

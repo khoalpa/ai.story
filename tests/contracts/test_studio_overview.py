@@ -629,11 +629,40 @@ def test_overview_does_not_infer_success_from_status_text_suffix() -> None:
     )
 
 
-def test_overview_amended_sample_keeps_release_and_original_report_distinct():
+def test_overview_amended_sample_keeps_release_and_original_report_distinct(tmp_path):
+    import hashlib
+    import json
+
     from studio.overview_package import load_package_overview
 
-    directory = next((Path(__file__).resolve().parents[2] / "samples").glob("*0101*"))
-    model = load_package_overview(directory)
+    # Reproduce the amended release without depending on private sample media.
+    status = "RELEASED_UNDER_AMENDED_POLICY"
+    common = dict(stage=3, schema_version="1.0.0", release_policy="1.0.3")
+    assets = [{"orientation": side, "output_path": f"{side}/{i}.png"}
+              for side in ("landscape", "portrait") for i in range(9)]
+    files = {row["output_path"]: row["output_path"].encode() for row in assets}
+    fronts = ["characters/an_front.png", "characters/minh_front.png"]
+    files.update({name: name.encode() for name in fronts})
+    docs = {
+        "package.json": dict(common, package_type="STORY", status=status, prompt_version="1.0.0"),
+        "amended_stage3_release.json": dict(stage=3, policy_version="1.0.3", status=status),
+        "validation_report.json": {"status": "PARTIAL"},
+        "visual_plan.json": {"scenes": list(range(9))}, "render_plan.json": {"assets": assets},
+        "character_front_approval.json": {
+            "status": "APPROVED", "identity_consistency_with_18_scene_images": "NOT_INDEPENDENTLY_VERIFIED",
+            "approved_assets": {name: {"sha256": hashlib.sha256(files[name]).hexdigest()} for name in fronts},
+        },
+        "content.json": {}, "series_anchor.json": {}, "media_review.json": {},
+    }
+    files.update({name: json.dumps(doc).encode() for name, doc in docs.items()})
+    files["narration.txt"] = b"sample"
+    entries = []
+    for name, raw in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(raw)
+        entries.append(dict(path=name, size=len(raw), sha256=hashlib.sha256(raw).hexdigest()))
+    (tmp_path / "manifest.json").write_text(json.dumps(dict(common, entries=entries)), encoding="utf8")
+    model = load_package_overview(tmp_path)
 
     assert model["issues"] == []
     assert model["amended"]

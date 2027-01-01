@@ -20,7 +20,29 @@ SCENE_IMAGE_PATTERN = re.compile(r"(?:s|scene_)(\d+)", re.IGNORECASE)
 
 
 def _uses_narration_spans(plan: dict[str, Any]) -> bool:
-    return plan.get("prompt_version") == "1.1.1" and isinstance(plan.get("scenes"), list)
+    scenes = plan.get("scenes")
+    return isinstance(scenes, list) and (
+        "narration_sha256" in plan or any(
+            isinstance(scene, dict) and "narration_start" in scene and "narration_end" in scene
+            for scene in scenes
+        )
+    )
+
+
+def discover_scene_inputs(
+    audio: Path | None, story: Path | None, plan: Path | None,
+) -> tuple[Path | None, Path | None]:
+    """Keep explicit paths and discover sibling files from a single package."""
+    anchor = story or plan or audio
+    if anchor is None:
+        return story, plan
+    content = anchor.with_name("content.json")
+    candidate = anchor.with_name("visual_plan.json")
+    if story is None and content.is_file():
+        story = content
+    if plan is None and story is not None and candidate.is_file():
+        plan = candidate
+    return story, plan
 
 
 def _spoken_words(text: str) -> str:
@@ -34,7 +56,7 @@ def _build_narration_scene_segments(
 ) -> list[ZoneSegment]:
     raw = narration_path.read_bytes()
     if sha256(raw).hexdigest() != plan.get("narration_sha256"):
-        raise ValueError("narration.txt does not match the SHA-256 in visual_plan.json.")
+        raise ValueError("Mã SHA-256 của narration.txt không khớp với visual_plan.json.")
     narration = raw.decode("utf-8")
     cue_index = 0
     previous_end = 0
@@ -42,21 +64,21 @@ def _build_narration_scene_segments(
     seen: set[str] = set()
     for scene in plan["scenes"]:
         if not isinstance(scene, dict):
-            raise ValueError("Invalid scene in visual_plan.json.")
+            raise ValueError("Dữ liệu cảnh trong visual_plan.json không hợp lệ.")
         scene_id = scene.get("scene_id")
         if not isinstance(scene_id, str) or not re.fullmatch(r"[\w-]+", scene_id) or scene_id.casefold() in seen:
-            raise ValueError(f"Invalid or duplicate scene ID: {scene_id!r}.")
+            raise ValueError(f"Mã cảnh không hợp lệ hoặc bị trùng: {scene_id!r}.")
         seen.add(scene_id.casefold())
         start, end = scene.get("narration_start"), scene.get("narration_end")
         if type(start) is not int or type(end) is not int or not previous_end <= start < end <= len(narration):
-            raise ValueError(f"Invalid narration span for scene {scene_id}.")
+            raise ValueError(f"Phạm vi lời kể của cảnh {scene_id} không hợp lệ.")
         if _spoken_words(narration[previous_end:start]):
-            raise ValueError(f"Spoken text is outside the planned span before scene {scene_id}.")
+            raise ValueError(f"Có lời kể nằm ngoài phạm vi trước cảnh {scene_id}.")
         previous_end = end
         scene_text = _spoken_words(narration[start:end])
         image = scenes_dir / f"{scene_id}.png"
         if not image.is_file():
-            raise FileNotFoundError(f"Scene image not found: {image}")
+            raise FileNotFoundError(f"Thiếu ảnh cảnh {image}")
         first_cue = cue_index
         offset = 0
         while offset < len(scene_text) and cue_index < len(entries):
@@ -67,18 +89,18 @@ def _build_narration_scene_segments(
             cue_index += 1
         if first_cue == cue_index or offset != len(scene_text):
             raise ValueError(
-                f"Could not map scene {scene_id} to SRT cue {cue_index + 1}. "
-                "Use subtitles from this narration and split any cue that crosses a scene boundary."
+                f"Không thể ghép cảnh {scene_id} với đoạn SRT số {cue_index + 1}. "
+                "Kiểm tra nội dung phụ đề và tách đoạn nếu phụ đề kéo dài qua hai cảnh."
             )
         segment_start = entries[first_cue].start
         if segments:
             previous = segments[-1]
             if segment_start < previous.end:
-                raise ValueError(f"Overlapping subtitle cues at scene {scene_id}.")
+                raise ValueError(f"Phụ đề chồng lấn tại cảnh {scene_id}.")
             segments[-1] = ZoneSegment(previous.zone, previous.image, previous.start, segment_start)
         segments.append(ZoneSegment(scene_id, image, segment_start, entries[cue_index - 1].end))
     if not segments or cue_index != len(entries) or _spoken_words(narration[previous_end:]):
-        raise ValueError("Scene plan does not cover all narration and SRT cues.")
+        raise ValueError("Kế hoạch cảnh chưa bao phủ toàn bộ lời kể và phụ đề SRT.")
     return segments
 
 
@@ -147,7 +169,7 @@ def build_scene_segments(
             f"matched only {len(entry_by_index)}/{len(script)} timeline item(s)."
         )
 
-    segments: list[ZoneSegment] = []
+    segments = []
     used_names: set[str] = set()
     previous_end = 0.0
     for asset in _scene_assets(plan):
@@ -163,7 +185,7 @@ def build_scene_segments(
             raise ValueError(f"Could not map the complete script span for {basename} to subtitles.")
         image = Path(scenes_dir) / basename
         if not image.is_file():
-            raise FileNotFoundError(f"Scene image not found: {image}")
+            raise FileNotFoundError(f"Thiếu ảnh cảnh {image}")
         segment_start = entry_by_index[start].start
         segment_end = entry_by_index[end].end
         if segment_start < previous_end or segment_end <= segment_start:
@@ -215,6 +237,17 @@ def build_story_scene_timeline(
     ):
         raise ValueError("The SRT must contain ordered, non-overlapping cues with positive durations.")
 
+    if timeline_json and timeline_json.name.lower() == "content.json" and (
+        visual_plan_json is None or not visual_plan_json.is_file()
+    ):
+        raise ValueError("Thiếu visual_plan.json để ghép ảnh theo cảnh.")
+    if not has_scene_plan_inputs(timeline_json, visual_plan_json) and visual_plan_json and visual_plan_json.is_file():
+        plan = json.loads(visual_plan_json.read_text(encoding="utf-8"))
+        if isinstance(plan, dict) and _uses_narration_spans(plan):
+            if timeline_json is None or not timeline_json.is_file():
+                raise ValueError("Thiếu content.json để đối chiếu với visual_plan.json.")
+            if not timeline_json.with_name("narration.txt").is_file():
+                raise ValueError("Thiếu narration.txt trong thư mục chứa kịch bản.")
     if has_scene_plan_inputs(timeline_json, visual_plan_json):
         assert timeline_json is not None and visual_plan_json is not None
         scenes = build_scene_segments(
@@ -226,6 +259,7 @@ def build_story_scene_timeline(
             image for image in collect_scene_images(scenes_dir)
             if image.stem.casefold() not in {"cover", "default_cover", "outro"}
             and (cover is None or image.resolve() != cover.resolve())
+            and (outro is None or image.resolve() != outro.resolve())
         ]
         numbered = []
         for image in images:
@@ -244,6 +278,20 @@ def build_story_scene_timeline(
                 numbered, entries, [next_entry.start for next_entry in entries[1:]] + [entries[-1].end]
             )
         ]
+
+    # Only use clip timings when both the soundtrack and the SRT agree with the report.
+    try:
+        report = json.loads(subtitle.with_suffix(".audio_quality.json").read_text(encoding="utf-8"))
+        intro = float(report["mix"]["intro_seconds"])
+        outro_length = float(report["mix"]["outro_seconds"])
+        measured = float(report["duration"]["output_seconds"])
+        if audio_duration and abs(measured - audio_duration) < 0.05:
+            if intro > 0 and abs(entries[0].start - intro) < 0.05:
+                cover_duration = entries[0].start
+            if outro_length > 0 and abs(audio_duration - entries[-1].end - outro_length) < 0.05:
+                outro_duration = audio_duration - entries[-1].end
+    except (OSError, ValueError, KeyError, TypeError):
+        pass  # Older renders and external SRTs use the configured durations.
 
     first = scenes[0]
     scenes[0] = ZoneSegment(first.zone, first.image, 0.0, first.end)

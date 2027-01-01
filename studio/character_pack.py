@@ -338,7 +338,7 @@ def render_character_pack_workspace() -> None:
     import streamlit as st
 
     st.caption("CIP là artifact độc lập, không phải Stage 5. Việc tải pack lên không tự sửa gói truyện.")
-    uploaded = st.file_uploader("Character Image Pack", type=["zip"], key="character_pack_upload")
+    uploaded = st.file_uploader("Gói ảnh nhân vật", type=["zip"], key="character_pack_upload")
     if uploaded is None:
         st.info("Tải character_image_pack.zip để kiểm metadata, inventory, digest và PNG.")
         return

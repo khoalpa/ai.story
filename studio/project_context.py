@@ -4,6 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, MutableMapping
 
+from studio.recent_projects import recent_projects, remember_project
+
 PROJECT_DIRECTORY_KEY = "studio_project_data_dir"
 OVERVIEW_DIRECTORY_KEY = "studio_overview_output_dir"
 STORY_DIRECTORY_KEY = "story_studio_directory"
@@ -18,12 +20,17 @@ def project_directory_has_files(directory: Path) -> bool:
     return directory.is_dir() and any(path.is_file() for path in directory.rglob("*"))
 
 
+def project_cover(scenes: Path) -> Path:
+    candidates = [scenes / f"cover.{ext}" for ext in ("png", "jpg", "jpeg", "webp")]
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
 def project_path_defaults(directory: Path, *, aspect: str = "landscape") -> dict[str, str]:
     root = directory.expanduser().resolve()
     normalized_aspect = "portrait" if aspect.casefold() in {"portrait", "9x16"} else "landscape"
     video_name = f"video_{normalized_aspect}.mp4"
     scenes = root / normalized_aspect
-    cover = scenes / "cover.png"
+    cover = project_cover(scenes)
     return {
         PROJECT_DIRECTORY_KEY: str(root),
         OVERVIEW_DIRECTORY_KEY: str(root),
@@ -34,11 +41,15 @@ def project_path_defaults(directory: Path, *, aspect: str = "landscape") -> dict
         "video_audio_input": str(root / "story.wav"),
         "video_subtitle_input": str(root / "story.srt"),
         "video_story_json_input": (
-            "" if (root / "package.json").is_file() else str(root / "story.json")
+            str(root / "content.json") if (root / "content.json").is_file()
+            else "" if (root / "package.json").is_file() else str(root / "story.json")
         ),
+        "video_visual_plan_input": str(root / "visual_plan.json") if (root / "visual_plan.json").is_file() else "",
         "video_story_package_input": str(root),
         "video_audio_handoff_manifest": str(root / "audio_video_handoff.json"),
         "video_input_cover_path": str(cover),
+        "video_input_outro_path": str(scenes / "outro.png"),
+        "video_auto_outro_path": str(scenes / "outro.png"),
         "video_input_scenes_dir": str(scenes),
         "video_auto_cover_path": str(cover),
         "video_auto_scenes_dir": str(scenes),
@@ -49,9 +60,25 @@ def project_path_defaults(directory: Path, *, aspect: str = "landscape") -> dict
     }
 
 
+def initialize_project_directory(state: MutableMapping[str, Any]) -> None:
+    if state.get(PROJECT_DIRECTORY_KEY):
+        return
+    for path in recent_projects():
+        try:
+            apply_project_directory(state, path)
+            return
+        except (OSError, ValueError):
+            continue
+    fallback = Path.cwd() / "output"
+    fallback.mkdir(exist_ok=True)
+    apply_project_directory(state, fallback)
+
+
 def apply_project_directory(
-    state: MutableMapping[str, Any], directory: str | Path
+    state: MutableMapping[str, Any], directory: str | Path, *, remember: bool = False
 ) -> Path:
+    if not str(directory).strip():
+        raise ValueError("Vui lòng nhập thư mục dữ liệu dự án.")
     path = Path(str(directory).strip()).expanduser()
     if not path.is_dir():
         raise ValueError(f"Thư mục không tồn tại: {path}")
@@ -69,14 +96,28 @@ def apply_project_directory(
             "video_story_package_status", "video_visual_plan_input",
         ):
             state.pop(key, None)
+    if previous and Path(str(previous)).resolve() == path.resolve():
+        defaults["audio_output_dir"] = state.get("audio_output_override", defaults["audio_output_dir"])
+    else:
+        state.pop("audio_output_override", None)
+    for key in ("video_story_json_input_manual", "video_visual_plan_input_manual", "video_explicit_blanks"):
+        state.pop(key, None)
+    state.pop("video_manual_aspect_paths", None)
     state.update(defaults)
     state[VIDEO_PROJECT_PATH_DEFAULTS_KEY] = {
         "project_directory": defaults[PROJECT_DIRECTORY_KEY],
+        "aspect": aspect,
         "values": {
-            key: value for key, value in defaults.items() if key.startswith("video_")
+            key: value for key, value in defaults.items() if key.startswith(("video_", "concat_"))
         },
     }
     state.pop("studio_project_directory_error", None)
+    if remember:
+        try:
+            remember_project(Path(defaults[PROJECT_DIRECTORY_KEY]))
+            state.pop("studio_history_warning", None)
+        except (OSError, ValueError):
+            state["studio_history_warning"] = "Đã mở dự án nhưng không thể lưu lịch sử."
     return Path(defaults[PROJECT_DIRECTORY_KEY])
 
 
@@ -139,7 +180,7 @@ def choose_project_directory(state: MutableMapping[str, Any]) -> str | None:
             title="Chọn thư mục dữ liệu dự án",
         )
         if selected:
-            apply_project_directory(state, selected)
+            apply_project_directory(state, selected, remember=True)
             return selected
         state.pop("studio_project_directory_error", None)
         return None

@@ -1,0 +1,2378 @@
+{
+  "schema_version": 1,
+  "audio_file": "D:\\project\\ai.story\\samples\\Nhân vật phụ không nhận vai\\story.wav",
+  "profile": "narration",
+  "target": {
+    "integrated_lufs": -16.0,
+    "true_peak_dbtp": -1.5,
+    "loudness_range_lu": 9.0
+  },
+  "measured": {
+    "integrated_lufs": -16.0,
+    "true_peak_dbtp": -1.5,
+    "loudness_range_lu": 2.4,
+    "threshold_lufs": -26.4
+  },
+  "duration": {
+    "source_seconds": 2319.2659583333334,
+    "output_seconds": 2319.265958,
+    "delta_seconds": 3.333334461785853e-07
+  },
+  "stream": {
+    "codec_name": "pcm_s24le",
+    "sample_fmt": "s32",
+    "sample_rate": "48000",
+    "channels": 2,
+    "channel_layout": "stereo",
+    "bit_rate": "2304000"
+  },
+  "segments": {
+    "measured_count": 211,
+    "median_lufs": -16.6,
+    "maximum_drop_from_median_lu": 3.5,
+    "quiet_segments": [],
+    "measurements": [
+      {
+        "file": "seg_000.wav",
+        "integrated_lufs": -17.47
+      },
+      {
+        "file": "seg_001.wav",
+        "integrated_lufs": -15.9
+      },
+      {
+        "file": "seg_002.wav",
+        "integrated_lufs": -15.81
+      },
+      {
+        "file": "seg_003.wav",
+        "integrated_lufs": -16.05
+      },
+      {
+        "file": "seg_004.wav",
+        "integrated_lufs": -16.1
+      },
+      {
+        "file": "seg_005.wav",
+        "integrated_lufs": -17.08
+      },
+      {
+        "file": "seg_006.wav",
+        "integrated_lufs": -16.88
+      },
+      {
+        "file": "seg_007.wav",
+        "integrated_lufs": -16.25
+      },
+      {
+        "file": "seg_008.wav",
+        "integrated_lufs": -16.87
+      },
+      {
+        "file": "seg_009.wav",
+        "integrated_lufs": -16.4
+      },
+      {
+        "file": "seg_010.wav",
+        "integrated_lufs": -16.18
+      },
+      {
+        "file": "seg_011.wav",
+        "integrated_lufs": -16.85
+      },
+      {
+        "file": "seg_012.wav",
+        "integrated_lufs": -17.03
+      },
+      {
+        "file": "seg_013.wav",
+        "integrated_lufs": -18.13
+      },
+      {
+        "file": "seg_014.wav",
+        "integrated_lufs": -16.15
+      },
+      {
+        "file": "seg_015.wav",
+        "integrated_lufs": -15.71
+      },
+      {
+        "file": "seg_016.wav",
+        "integrated_lufs": -18.24
+      },
+      {
+        "file": "seg_017.wav",
+        "integrated_lufs": -16.7
+      },
+      {
+        "file": "seg_018.wav",
+        "integrated_lufs": -17.0
+      },
+      {
+        "file": "seg_019.wav",
+        "integrated_lufs": -16.13
+      },
+      {
+        "file": "seg_020.wav",
+        "integrated_lufs": -16.41
+      },
+      {
+        "file": "seg_021.wav",
+        "integrated_lufs": -16.61
+      },
+      {
+        "file": "seg_022.wav",
+        "integrated_lufs": -16.53
+      },
+      {
+        "file": "seg_023.wav",
+        "integrated_lufs": -16.84
+      },
+      {
+        "file": "seg_024.wav",
+        "integrated_lufs": -16.53
+      },
+      {
+        "file": "seg_025.wav",
+        "integrated_lufs": -16.24
+      },
+      {
+        "file": "seg_026.wav",
+        "integrated_lufs": -16.14
+      },
+      {
+        "file": "seg_027.wav",
+        "integrated_lufs": -15.85
+      },
+      {
+        "file": "seg_028.wav",
+        "integrated_lufs": -16.16
+      },
+      {
+        "file": "seg_029.wav",
+        "integrated_lufs": -18.2
+      },
+      {
+        "file": "seg_030.wav",
+        "integrated_lufs": -16.08
+      },
+      {
+        "file": "seg_031.wav",
+        "integrated_lufs": -17.18
+      },
+      {
+        "file": "seg_032.wav",
+        "integrated_lufs": -16.01
+      },
+      {
+        "file": "seg_033.wav",
+        "integrated_lufs": -16.16
+      },
+      {
+        "file": "seg_034.wav",
+        "integrated_lufs": -16.41
+      },
+      {
+        "file": "seg_035.wav",
+        "integrated_lufs": -16.45
+      },
+      {
+        "file": "seg_036.wav",
+        "integrated_lufs": -17.53
+      },
+      {
+        "file": "seg_037.wav",
+        "integrated_lufs": -16.85
+      },
+      {
+        "file": "seg_038.wav",
+        "integrated_lufs": -17.46
+      },
+      {
+        "file": "seg_039.wav",
+        "integrated_lufs": -17.13
+      },
+      {
+        "file": "seg_040.wav",
+        "integrated_lufs": -17.06
+      },
+      {
+        "file": "seg_041.wav",
+        "integrated_lufs": -17.84
+      },
+      {
+        "file": "seg_042.wav",
+        "integrated_lufs": -18.38
+      },
+      {
+        "file": "seg_043.wav",
+        "integrated_lufs": -17.96
+      },
+      {
+        "file": "seg_044.wav",
+        "integrated_lufs": -18.06
+      },
+      {
+        "file": "seg_045.wav",
+        "integrated_lufs": -16.23
+      },
+      {
+        "file": "seg_046.wav",
+        "integrated_lufs": -17.87
+      },
+      {
+        "file": "seg_047.wav",
+        "integrated_lufs": -16.29
+      },
+      {
+        "file": "seg_048.wav",
+        "integrated_lufs": -16.05
+      },
+      {
+        "file": "seg_049.wav",
+        "integrated_lufs": -18.6
+      },
+      {
+        "file": "seg_050.wav",
+        "integrated_lufs": -19.66
+      },
+      {
+        "file": "seg_051.wav",
+        "integrated_lufs": -15.7
+      },
+      {
+        "file": "seg_052.wav",
+        "integrated_lufs": -18.83
+      },
+      {
+        "file": "seg_053.wav",
+        "integrated_lufs": -16.6
+      },
+      {
+        "file": "seg_054.wav",
+        "integrated_lufs": -18.52
+      },
+      {
+        "file": "seg_055.wav",
+        "integrated_lufs": -15.59
+      },
+      {
+        "file": "seg_056.wav",
+        "integrated_lufs": -16.47
+      },
+      {
+        "file": "seg_057.wav",
+        "integrated_lufs": -17.19
+      },
+      {
+        "file": "seg_058.wav",
+        "integrated_lufs": -16.15
+      },
+      {
+        "file": "seg_059.wav",
+        "integrated_lufs": -17.51
+      },
+      {
+        "file": "seg_060.wav",
+        "integrated_lufs": -16.02
+      },
+      {
+        "file": "seg_061.wav",
+        "integrated_lufs": -16.79
+      },
+      {
+        "file": "seg_062.wav",
+        "integrated_lufs": -16.36
+      },
+      {
+        "file": "seg_063.wav",
+        "integrated_lufs": -16.86
+      },
+      {
+        "file": "seg_064.wav",
+        "integrated_lufs": -16.3
+      },
+      {
+        "file": "seg_065.wav",
+        "integrated_lufs": -16.25
+      },
+      {
+        "file": "seg_066.wav",
+        "integrated_lufs": -15.17
+      },
+      {
+        "file": "seg_067.wav",
+        "integrated_lufs": -16.6
+      },
+      {
+        "file": "seg_068.wav",
+        "integrated_lufs": -17.24
+      },
+      {
+        "file": "seg_069.wav",
+        "integrated_lufs": -15.99
+      },
+      {
+        "file": "seg_070.wav",
+        "integrated_lufs": -15.28
+      },
+      {
+        "file": "seg_071.wav",
+        "integrated_lufs": -16.45
+      },
+      {
+        "file": "seg_072.wav",
+        "integrated_lufs": -17.32
+      },
+      {
+        "file": "seg_073.wav",
+        "integrated_lufs": -16.03
+      },
+      {
+        "file": "seg_074.wav",
+        "integrated_lufs": -16.02
+      },
+      {
+        "file": "seg_075.wav",
+        "integrated_lufs": -16.62
+      },
+      {
+        "file": "seg_076.wav",
+        "integrated_lufs": -16.1
+      },
+      {
+        "file": "seg_077.wav",
+        "integrated_lufs": -15.68
+      },
+      {
+        "file": "seg_078.wav",
+        "integrated_lufs": -15.99
+      },
+      {
+        "file": "seg_079.wav",
+        "integrated_lufs": -16.08
+      },
+      {
+        "file": "seg_080.wav",
+        "integrated_lufs": -16.17
+      },
+      {
+        "file": "seg_081.wav",
+        "integrated_lufs": -17.04
+      },
+      {
+        "file": "seg_082.wav",
+        "integrated_lufs": -15.33
+      },
+      {
+        "file": "seg_083.wav",
+        "integrated_lufs": -18.93
+      },
+      {
+        "file": "seg_084.wav",
+        "integrated_lufs": -16.22
+      },
+      {
+        "file": "seg_085.wav",
+        "integrated_lufs": -15.38
+      },
+      {
+        "file": "seg_086.wav",
+        "integrated_lufs": -16.55
+      },
+      {
+        "file": "seg_087.wav",
+        "integrated_lufs": -17.6
+      },
+      {
+        "file": "seg_088.wav",
+        "integrated_lufs": -16.09
+      },
+      {
+        "file": "seg_089.wav",
+        "integrated_lufs": -15.39
+      },
+      {
+        "file": "seg_090.wav",
+        "integrated_lufs": -16.51
+      },
+      {
+        "file": "seg_091.wav",
+        "integrated_lufs": -15.96
+      },
+      {
+        "file": "seg_092.wav",
+        "integrated_lufs": -15.99
+      },
+      {
+        "file": "seg_093.wav",
+        "integrated_lufs": -15.6
+      },
+      {
+        "file": "seg_094.wav",
+        "integrated_lufs": -17.24
+      },
+      {
+        "file": "seg_095.wav",
+        "integrated_lufs": -17.75
+      },
+      {
+        "file": "seg_096.wav",
+        "integrated_lufs": -17.55
+      },
+      {
+        "file": "seg_097.wav",
+        "integrated_lufs": -15.93
+      },
+      {
+        "file": "seg_098.wav",
+        "integrated_lufs": -16.27
+      },
+      {
+        "file": "seg_099.wav",
+        "integrated_lufs": -16.81
+      },
+      {
+        "file": "seg_100.wav",
+        "integrated_lufs": -16.08
+      },
+      {
+        "file": "seg_101.wav",
+        "integrated_lufs": -15.99
+      },
+      {
+        "file": "seg_102.wav",
+        "integrated_lufs": -17.33
+      },
+      {
+        "file": "seg_103.wav",
+        "integrated_lufs": -17.64
+      },
+      {
+        "file": "seg_104.wav",
+        "integrated_lufs": -16.08
+      },
+      {
+        "file": "seg_105.wav",
+        "integrated_lufs": -16.56
+      },
+      {
+        "file": "seg_106.wav",
+        "integrated_lufs": -15.76
+      },
+      {
+        "file": "seg_107.wav",
+        "integrated_lufs": -18.3
+      },
+      {
+        "file": "seg_108.wav",
+        "integrated_lufs": -16.1
+      },
+      {
+        "file": "seg_109.wav",
+        "integrated_lufs": -17.28
+      },
+      {
+        "file": "seg_110.wav",
+        "integrated_lufs": -16.13
+      },
+      {
+        "file": "seg_111.wav",
+        "integrated_lufs": -16.23
+      },
+      {
+        "file": "seg_112.wav",
+        "integrated_lufs": -16.13
+      },
+      {
+        "file": "seg_113.wav",
+        "integrated_lufs": -15.33
+      },
+      {
+        "file": "seg_114.wav",
+        "integrated_lufs": -17.17
+      },
+      {
+        "file": "seg_115.wav",
+        "integrated_lufs": -16.69
+      },
+      {
+        "file": "seg_116.wav",
+        "integrated_lufs": -16.26
+      },
+      {
+        "file": "seg_117.wav",
+        "integrated_lufs": -16.79
+      },
+      {
+        "file": "seg_118.wav",
+        "integrated_lufs": -16.31
+      },
+      {
+        "file": "seg_119.wav",
+        "integrated_lufs": -17.13
+      },
+      {
+        "file": "seg_120.wav",
+        "integrated_lufs": -16.85
+      },
+      {
+        "file": "seg_121.wav",
+        "integrated_lufs": -17.12
+      },
+      {
+        "file": "seg_122.wav",
+        "integrated_lufs": -16.85
+      },
+      {
+        "file": "seg_123.wav",
+        "integrated_lufs": -18.05
+      },
+      {
+        "file": "seg_124.wav",
+        "integrated_lufs": -16.15
+      },
+      {
+        "file": "seg_125.wav",
+        "integrated_lufs": -17.26
+      },
+      {
+        "file": "seg_126.wav",
+        "integrated_lufs": -17.03
+      },
+      {
+        "file": "seg_127.wav",
+        "integrated_lufs": -15.9
+      },
+      {
+        "file": "seg_128.wav",
+        "integrated_lufs": -15.67
+      },
+      {
+        "file": "seg_129.wav",
+        "integrated_lufs": -15.77
+      },
+      {
+        "file": "seg_130.wav",
+        "integrated_lufs": -16.56
+      },
+      {
+        "file": "seg_131.wav",
+        "integrated_lufs": -16.33
+      },
+      {
+        "file": "seg_132.wav",
+        "integrated_lufs": -16.62
+      },
+      {
+        "file": "seg_133.wav",
+        "integrated_lufs": -15.29
+      },
+      {
+        "file": "seg_134.wav",
+        "integrated_lufs": -16.47
+      },
+      {
+        "file": "seg_135.wav",
+        "integrated_lufs": -19.03
+      },
+      {
+        "file": "seg_136.wav",
+        "integrated_lufs": -16.0
+      },
+      {
+        "file": "seg_137.wav",
+        "integrated_lufs": -15.94
+      },
+      {
+        "file": "seg_138.wav",
+        "integrated_lufs": -17.49
+      },
+      {
+        "file": "seg_139.wav",
+        "integrated_lufs": -18.55
+      },
+      {
+        "file": "seg_140.wav",
+        "integrated_lufs": -14.69
+      },
+      {
+        "file": "seg_141.wav",
+        "integrated_lufs": -17.17
+      },
+      {
+        "file": "seg_142.wav",
+        "integrated_lufs": -16.95
+      },
+      {
+        "file": "seg_143.wav",
+        "integrated_lufs": -16.32
+      },
+      {
+        "file": "seg_144.wav",
+        "integrated_lufs": -17.35
+      },
+      {
+        "file": "seg_145.wav",
+        "integrated_lufs": -18.09
+      },
+      {
+        "file": "seg_146.wav",
+        "integrated_lufs": -16.41
+      },
+      {
+        "file": "seg_147.wav",
+        "integrated_lufs": -17.17
+      },
+      {
+        "file": "seg_148.wav",
+        "integrated_lufs": -18.12
+      },
+      {
+        "file": "seg_149.wav",
+        "integrated_lufs": -18.76
+      },
+      {
+        "file": "seg_150.wav",
+        "integrated_lufs": -16.08
+      },
+      {
+        "file": "seg_151.wav",
+        "integrated_lufs": -16.63
+      },
+      {
+        "file": "seg_152.wav",
+        "integrated_lufs": -15.96
+      },
+      {
+        "file": "seg_153.wav",
+        "integrated_lufs": -17.5
+      },
+      {
+        "file": "seg_154.wav",
+        "integrated_lufs": -16.53
+      },
+      {
+        "file": "seg_155.wav",
+        "integrated_lufs": -16.18
+      },
+      {
+        "file": "seg_156.wav",
+        "integrated_lufs": -16.85
+      },
+      {
+        "file": "seg_157.wav",
+        "integrated_lufs": -16.71
+      },
+      {
+        "file": "seg_158.wav",
+        "integrated_lufs": -17.26
+      },
+      {
+        "file": "seg_159.wav",
+        "integrated_lufs": -15.93
+      },
+      {
+        "file": "seg_160.wav",
+        "integrated_lufs": -16.94
+      },
+      {
+        "file": "seg_161.wav",
+        "integrated_lufs": -15.87
+      },
+      {
+        "file": "seg_162.wav",
+        "integrated_lufs": -16.71
+      },
+      {
+        "file": "seg_163.wav",
+        "integrated_lufs": -16.32
+      },
+      {
+        "file": "seg_164.wav",
+        "integrated_lufs": -18.46
+      },
+      {
+        "file": "seg_165.wav",
+        "integrated_lufs": -18.95
+      },
+      {
+        "file": "seg_166.wav",
+        "integrated_lufs": -18.17
+      },
+      {
+        "file": "seg_167.wav",
+        "integrated_lufs": -17.31
+      },
+      {
+        "file": "seg_168.wav",
+        "integrated_lufs": -16.37
+      },
+      {
+        "file": "seg_169.wav",
+        "integrated_lufs": -15.93
+      },
+      {
+        "file": "seg_170.wav",
+        "integrated_lufs": -16.69
+      },
+      {
+        "file": "seg_171.wav",
+        "integrated_lufs": -16.95
+      },
+      {
+        "file": "seg_172.wav",
+        "integrated_lufs": -15.91
+      },
+      {
+        "file": "seg_173.wav",
+        "integrated_lufs": -17.35
+      },
+      {
+        "file": "seg_174.wav",
+        "integrated_lufs": -16.69
+      },
+      {
+        "file": "seg_175.wav",
+        "integrated_lufs": -17.63
+      },
+      {
+        "file": "seg_176.wav",
+        "integrated_lufs": -19.07
+      },
+      {
+        "file": "seg_177.wav",
+        "integrated_lufs": -16.94
+      },
+      {
+        "file": "seg_178.wav",
+        "integrated_lufs": -16.49
+      },
+      {
+        "file": "seg_179.wav",
+        "integrated_lufs": -17.82
+      },
+      {
+        "file": "seg_180.wav",
+        "integrated_lufs": -17.74
+      },
+      {
+        "file": "seg_181.wav",
+        "integrated_lufs": -16.77
+      },
+      {
+        "file": "seg_182.wav",
+        "integrated_lufs": -16.32
+      },
+      {
+        "file": "seg_183.wav",
+        "integrated_lufs": -15.39
+      },
+      {
+        "file": "seg_184.wav",
+        "integrated_lufs": -16.0
+      },
+      {
+        "file": "seg_185.wav",
+        "integrated_lufs": -16.99
+      },
+      {
+        "file": "seg_186.wav",
+        "integrated_lufs": -18.09
+      },
+      {
+        "file": "seg_187.wav",
+        "integrated_lufs": -16.71
+      },
+      {
+        "file": "seg_188.wav",
+        "integrated_lufs": -17.95
+      },
+      {
+        "file": "seg_189.wav",
+        "integrated_lufs": -16.35
+      },
+      {
+        "file": "seg_190.wav",
+        "integrated_lufs": -16.63
+      },
+      {
+        "file": "seg_191.wav",
+        "integrated_lufs": -16.06
+      },
+      {
+        "file": "seg_192.wav",
+        "integrated_lufs": -16.97
+      },
+      {
+        "file": "seg_193.wav",
+        "integrated_lufs": -18.07
+      },
+      {
+        "file": "seg_194.wav",
+        "integrated_lufs": -18.49
+      },
+      {
+        "file": "seg_195.wav",
+        "integrated_lufs": -17.3
+      },
+      {
+        "file": "seg_196.wav",
+        "integrated_lufs": -16.7
+      },
+      {
+        "file": "seg_197.wav",
+        "integrated_lufs": -16.73
+      },
+      {
+        "file": "seg_198.wav",
+        "integrated_lufs": -16.93
+      },
+      {
+        "file": "seg_199.wav",
+        "integrated_lufs": -15.78
+      },
+      {
+        "file": "seg_200.wav",
+        "integrated_lufs": -16.16
+      },
+      {
+        "file": "seg_201.wav",
+        "integrated_lufs": -17.06
+      },
+      {
+        "file": "seg_202.wav",
+        "integrated_lufs": -15.23
+      },
+      {
+        "file": "seg_203.wav",
+        "integrated_lufs": -17.92
+      },
+      {
+        "file": "seg_204.wav",
+        "integrated_lufs": -16.45
+      },
+      {
+        "file": "seg_205.wav",
+        "integrated_lufs": -16.99
+      },
+      {
+        "file": "seg_206.wav",
+        "integrated_lufs": -16.48
+      },
+      {
+        "file": "seg_207.wav",
+        "integrated_lufs": -16.55
+      },
+      {
+        "file": "seg_208.wav",
+        "integrated_lufs": -17.38
+      },
+      {
+        "file": "seg_209.wav",
+        "integrated_lufs": -16.24
+      },
+      {
+        "file": "seg_210.wav",
+        "integrated_lufs": -16.61
+      }
+    ]
+  },
+  "mix": {
+    "bgm_coverage_percent": 99.22,
+    "ambience_coverage_percent": 1.02,
+    "intro_seconds": 9.0,
+    "outro_seconds": 9.0,
+    "bgm_ducking_enabled": true,
+    "maximum_bgm_gain_db": -18.0,
+    "maximum_ambience_gain_db": -32.0,
+    "maximum_allowed_bgm_gain_db": -12.0,
+    "maximum_allowed_ambience_gain_db": -18.0
+  },
+  "pacing": {
+    "preset": "natural",
+    "boundary_count": 210,
+    "boundaries": [
+      {
+        "before_segment": 1,
+        "target_ms": 800,
+        "existing_ms": 230,
+        "added_ms": 570,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 2,
+        "target_ms": 800,
+        "existing_ms": 330,
+        "added_ms": 470,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 3,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 4,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 5,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 6,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 7,
+        "target_ms": 800,
+        "existing_ms": 220,
+        "added_ms": 580,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 8,
+        "target_ms": 800,
+        "existing_ms": 220,
+        "added_ms": 580,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 9,
+        "target_ms": 800,
+        "existing_ms": 220,
+        "added_ms": 580,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 10,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 11,
+        "target_ms": 800,
+        "existing_ms": 160,
+        "added_ms": 640,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 12,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 13,
+        "target_ms": 800,
+        "existing_ms": 210,
+        "added_ms": 590,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 14,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 15,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 16,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 17,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 18,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 19,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 20,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 21,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 22,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 23,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 24,
+        "target_ms": 800,
+        "existing_ms": 390,
+        "added_ms": 410,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 25,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 26,
+        "target_ms": 800,
+        "existing_ms": 330,
+        "added_ms": 470,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 27,
+        "target_ms": 800,
+        "existing_ms": 670,
+        "added_ms": 130,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 28,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 29,
+        "target_ms": 800,
+        "existing_ms": 250,
+        "added_ms": 550,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 30,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 31,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 32,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 33,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 34,
+        "target_ms": 800,
+        "existing_ms": 310,
+        "added_ms": 490,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 35,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 36,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 37,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 38,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 39,
+        "target_ms": 800,
+        "existing_ms": 40,
+        "added_ms": 760,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 40,
+        "target_ms": 800,
+        "existing_ms": 730,
+        "added_ms": 70,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 41,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 42,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 43,
+        "target_ms": 800,
+        "existing_ms": 340,
+        "added_ms": 460,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 44,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 45,
+        "target_ms": 800,
+        "existing_ms": 250,
+        "added_ms": 550,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 46,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 47,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 48,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 49,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 50,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 51,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 52,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 53,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 54,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 55,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 56,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 57,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 58,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 59,
+        "target_ms": 800,
+        "existing_ms": 390,
+        "added_ms": 410,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 60,
+        "target_ms": 800,
+        "existing_ms": 260,
+        "added_ms": 540,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 61,
+        "target_ms": 800,
+        "existing_ms": 210,
+        "added_ms": 590,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 62,
+        "target_ms": 800,
+        "existing_ms": 220,
+        "added_ms": 580,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 63,
+        "target_ms": 800,
+        "existing_ms": 510,
+        "added_ms": 290,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 64,
+        "target_ms": 800,
+        "existing_ms": 290,
+        "added_ms": 510,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 65,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 66,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 67,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 68,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 69,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 70,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 71,
+        "target_ms": 800,
+        "existing_ms": 500,
+        "added_ms": 300,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 72,
+        "target_ms": 800,
+        "existing_ms": 240,
+        "added_ms": 560,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 73,
+        "target_ms": 800,
+        "existing_ms": 290,
+        "added_ms": 510,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 74,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 75,
+        "target_ms": 800,
+        "existing_ms": 360,
+        "added_ms": 440,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 76,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 77,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 78,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 79,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 80,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 81,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 82,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 83,
+        "target_ms": 800,
+        "existing_ms": 340,
+        "added_ms": 460,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 84,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 85,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 86,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 87,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 88,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 89,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 90,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 91,
+        "target_ms": 800,
+        "existing_ms": 240,
+        "added_ms": 560,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 92,
+        "target_ms": 800,
+        "existing_ms": 390,
+        "added_ms": 410,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 93,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 94,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 95,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 96,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 97,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 98,
+        "target_ms": 800,
+        "existing_ms": 530,
+        "added_ms": 270,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 99,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 100,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 101,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 102,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 103,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 104,
+        "target_ms": 800,
+        "existing_ms": 200,
+        "added_ms": 600,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 105,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 106,
+        "target_ms": 800,
+        "existing_ms": 700,
+        "added_ms": 100,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 107,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 108,
+        "target_ms": 800,
+        "existing_ms": 330,
+        "added_ms": 470,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 109,
+        "target_ms": 800,
+        "existing_ms": 290,
+        "added_ms": 510,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 110,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 111,
+        "target_ms": 800,
+        "existing_ms": 260,
+        "added_ms": 540,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 112,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 113,
+        "target_ms": 800,
+        "existing_ms": 250,
+        "added_ms": 550,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 114,
+        "target_ms": 800,
+        "existing_ms": 340,
+        "added_ms": 460,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 115,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 116,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 117,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 118,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 119,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 120,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 121,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 122,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 123,
+        "target_ms": 800,
+        "existing_ms": 520,
+        "added_ms": 280,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 124,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 125,
+        "target_ms": 800,
+        "existing_ms": 270,
+        "added_ms": 530,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 126,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 127,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 128,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 129,
+        "target_ms": 800,
+        "existing_ms": 650,
+        "added_ms": 150,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 130,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 131,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 132,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 133,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 134,
+        "target_ms": 800,
+        "existing_ms": 360,
+        "added_ms": 440,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 135,
+        "target_ms": 800,
+        "existing_ms": 70,
+        "added_ms": 730,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 136,
+        "target_ms": 800,
+        "existing_ms": 310,
+        "added_ms": 490,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 137,
+        "target_ms": 800,
+        "existing_ms": 300,
+        "added_ms": 500,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 138,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 139,
+        "target_ms": 800,
+        "existing_ms": 350,
+        "added_ms": 450,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 140,
+        "target_ms": 800,
+        "existing_ms": 680,
+        "added_ms": 120,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 141,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 142,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 143,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 144,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 145,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 146,
+        "target_ms": 800,
+        "existing_ms": 360,
+        "added_ms": 440,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 147,
+        "target_ms": 800,
+        "existing_ms": 490,
+        "added_ms": 310,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 148,
+        "target_ms": 800,
+        "existing_ms": 380,
+        "added_ms": 420,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 149,
+        "target_ms": 800,
+        "existing_ms": 310,
+        "added_ms": 490,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 150,
+        "target_ms": 800,
+        "existing_ms": 520,
+        "added_ms": 280,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 151,
+        "target_ms": 800,
+        "existing_ms": 340,
+        "added_ms": 460,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 152,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 153,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 154,
+        "target_ms": 800,
+        "existing_ms": 740,
+        "added_ms": 60,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 155,
+        "target_ms": 800,
+        "existing_ms": 380,
+        "added_ms": 420,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 156,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 157,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 158,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 159,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 160,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 161,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 162,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 163,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 164,
+        "target_ms": 800,
+        "existing_ms": 340,
+        "added_ms": 460,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 165,
+        "target_ms": 800,
+        "existing_ms": 250,
+        "added_ms": 550,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 166,
+        "target_ms": 800,
+        "existing_ms": 230,
+        "added_ms": 570,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 167,
+        "target_ms": 800,
+        "existing_ms": 260,
+        "added_ms": 540,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 168,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 169,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 170,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 171,
+        "target_ms": 800,
+        "existing_ms": 220,
+        "added_ms": 580,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 172,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 173,
+        "target_ms": 800,
+        "existing_ms": 630,
+        "added_ms": 170,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 174,
+        "target_ms": 800,
+        "existing_ms": 230,
+        "added_ms": 570,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 175,
+        "target_ms": 800,
+        "existing_ms": 250,
+        "added_ms": 550,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 176,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 177,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 178,
+        "target_ms": 800,
+        "existing_ms": 260,
+        "added_ms": 540,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 179,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 180,
+        "target_ms": 800,
+        "existing_ms": 390,
+        "added_ms": 410,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 181,
+        "target_ms": 800,
+        "existing_ms": 500,
+        "added_ms": 300,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 182,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 183,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 184,
+        "target_ms": 800,
+        "existing_ms": 440,
+        "added_ms": 360,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 185,
+        "target_ms": 800,
+        "existing_ms": 370,
+        "added_ms": 430,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 186,
+        "target_ms": 800,
+        "existing_ms": 470,
+        "added_ms": 330,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 187,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 188,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 189,
+        "target_ms": 800,
+        "existing_ms": 390,
+        "added_ms": 410,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 190,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 191,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 192,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 193,
+        "target_ms": 800,
+        "existing_ms": 330,
+        "added_ms": 470,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 194,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 195,
+        "target_ms": 800,
+        "existing_ms": 30,
+        "added_ms": 770,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 196,
+        "target_ms": 800,
+        "existing_ms": 420,
+        "added_ms": 380,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 197,
+        "target_ms": 800,
+        "existing_ms": 460,
+        "added_ms": 340,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 198,
+        "target_ms": 800,
+        "existing_ms": 350,
+        "added_ms": 450,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 199,
+        "target_ms": 800,
+        "existing_ms": 320,
+        "added_ms": 480,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 200,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 201,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 202,
+        "target_ms": 800,
+        "existing_ms": 280,
+        "added_ms": 520,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 203,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 204,
+        "target_ms": 800,
+        "existing_ms": 480,
+        "added_ms": 320,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 205,
+        "target_ms": 800,
+        "existing_ms": 400,
+        "added_ms": 400,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 206,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 207,
+        "target_ms": 800,
+        "existing_ms": 410,
+        "added_ms": 390,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 208,
+        "target_ms": 800,
+        "existing_ms": 430,
+        "added_ms": 370,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 209,
+        "target_ms": 800,
+        "existing_ms": 300,
+        "added_ms": 500,
+        "result_ms": 800
+      },
+      {
+        "before_segment": 210,
+        "target_ms": 800,
+        "existing_ms": 450,
+        "added_ms": 350,
+        "result_ms": 800
+      }
+    ]
+  },
+  "checks": {
+    "integrated_loudness": true,
+    "true_peak": true,
+    "duration": true,
+    "sample_rate": true,
+    "channels": true,
+    "segment_loudness_consistency": true,
+    "voice_background_balance": true
+  },
+  "passed": true
+}

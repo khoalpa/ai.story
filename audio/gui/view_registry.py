@@ -12,13 +12,13 @@ class ViewSpec:
 
 AUDIO_VIEW_SPECS = (
     ViewSpec("inputs", "Đầu vào", "Chuẩn bị và kiểm tra kịch bản dùng để tạo âm thanh."),
-    ViewSpec("test", "Nghe thử", "Nghe thử nhà cung cấp và giọng đọc trước khi render toàn bộ."),
-    ViewSpec("doctor", "Kiểm tra", "Kiểm tra runtime, nhà cung cấp, tài nguyên và cấu hình."),
-    ViewSpec("run", "Render", "Xác thực và render tác vụ âm thanh hiện tại."),
+    ViewSpec("test", "Nghe thử", "Nghe thử nhà cung cấp và giọng đọc trước khi kết xuất toàn bộ."),
+    ViewSpec("doctor", "Kiểm tra", "Kiểm tra môi trường chạy, nhà cung cấp, tài nguyên và cấu hình."),
+    ViewSpec("run", "Kết xuất", "Xác thực và kết xuất tác vụ âm thanh hiện tại."),
     ViewSpec("results_logs", "Kết quả & nhật ký", "Xem đầu ra, bản nghe và nhật ký sự kiện gần nhất."),
     ViewSpec("history", "Lịch sử", "Xem các tác vụ âm thanh đã hoàn tất hoặc thất bại."),
-    ViewSpec("batch", "Hàng loạt", "Chạy manifest và thử lại các tác vụ đủ điều kiện."),
-    ViewSpec("voices", "Giọng đọc", "Tạo và quản lý giọng VieNeu đã clone."),
+    ViewSpec("batch", "Hàng loạt", "Chạy danh sách tác vụ và thử lại các tác vụ đủ điều kiện."),
+    ViewSpec("voices", "Giọng đọc", "Tạo và quản lý giọng VieNeu đã nhân bản."),
     ViewSpec("models", "Mô hình", "Kiểm tra và bảo trì mô hình âm thanh cục bộ."),
 )
 
@@ -42,6 +42,7 @@ _LEGACY_VIEW_IDS = {
     "Nghe thử": "test",
     "Kiểm tra": "doctor",
     "Render": "run",
+    "Kết xuất": "run",
     "Kết quả & nhật ký": "results_logs",
     "Lịch sử": "history",
     "Hàng loạt": "batch",

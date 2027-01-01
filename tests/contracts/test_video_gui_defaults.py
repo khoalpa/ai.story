@@ -68,10 +68,12 @@ def test_run_preview_uses_landscape_height_for_both_aspects() -> None:
 
 
 def test_video_assets_use_direct_input_only() -> None:
-    tabs = Path("video/gui/tabs.py").read_text(encoding="utf-8")
+    tabs = "".join(Path(f"video/gui/{module}.py").read_text(encoding="utf-8")
+                   for module in ("tabs", "image_panel", "audio_panel", "video_panel"))
     settings = Path("video/gui/settings.py").read_text(encoding="utf-8")
 
-    assert '"Ảnh bìa"' in tabs
+    assert '"Ảnh mở đầu"' in tabs
+    assert '"Ảnh kết thúc"' in tabs
     assert '"Thư mục ảnh cảnh"' in tabs
     assert "Cover image source" not in tabs
     assert "Scenes directory source" not in tabs
@@ -81,11 +83,11 @@ def test_video_assets_use_direct_input_only() -> None:
 
 
 def test_subtitle_styling_exposes_only_supported_controls() -> None:
-    settings = Path("video/gui/settings.py").read_text(encoding="utf-8")
+    settings = Path("video/gui/subtitle_settings.py").read_text(encoding="utf-8")
 
     assert '_SUBTITLE_POSITION_OPTIONS = ["bottom", "top"]' in settings
-    assert '"Horizontal safe margin (%)"' in settings
-    assert '"Vertical margin (%)"' in settings
+    assert '"Lề an toàn hai bên (%)"' in settings
+    assert '"Lề dọc (%)"' in settings
     assert '"Subtitle force style override"' not in settings
     assert '"Transparent subtitle outline"' not in settings
     assert '"Subtitle shadow"' not in settings
@@ -110,8 +112,10 @@ def test_video_direct_input_path_defaults() -> None:
 
     assert 'VIDEO_AUDIO_INPUT_KEY: "output/story.wav"' in state
     assert 'VIDEO_INPUT_COVER_PATH_KEY: "output/landscape/cover.png"' in state
-    assert 'st.text_input("Input root", value="output", key="video_input_root")' in settings
-    assert 'st.text_input("Output directory", value="output", key="video_output_dir")' in settings
+    assert 'st.session_state.setdefault("video_input_root", "output")' in settings
+    assert 'st.text_input("Thư mục nguồn", key="video_input_root")' in settings
+    assert 'st.session_state.setdefault("video_output_dir", "output")' in settings
+    assert 'st.text_input("Thư mục đầu ra", key="video_output_dir")' in settings
 
 
 def test_slideshow_scenes_default_follows_aspect() -> None:
@@ -261,3 +265,15 @@ def test_scenes_default_sync_is_idempotent_after_widget_creation() -> None:
         suggested="output/portrait",
         previous_suggestion="output/landscape",
     )
+
+
+def test_command_line_subtitle_size_matches_slideshow_defaults(monkeypatch):
+    from video.subtitle_filters import build_vf_filter
+
+    monkeypatch.delenv("SUB_FONT_SIZE", raising=False)
+    monkeypatch.delenv("SUB_FORCE_STYLE", raising=False)
+    for aspect in ("16x9", "9x16"):
+        size = default_subtitle_font_size("slideshow", aspect)
+        assert f"Fontsize={size}," in build_vf_filter(aspect, Path("story.srt"))
+    monkeypatch.setenv("SUB_FONT_SIZE", "17")
+    assert "Fontsize=17," in build_vf_filter("16x9", Path("story.srt"))

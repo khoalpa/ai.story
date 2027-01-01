@@ -42,7 +42,7 @@ BUNDLED_FONT_FILES = {
     "Phudu": FONT_ROOT / "Phudu[wght].ttf",
 }
 
-FONT_LICENSE_FILES = tuple(FONT_ROOT.glob("*/OFL.txt"))
+FONT_LICENSE_FILES = tuple((FONT_ROOT.parent / "font_licenses").glob("*/OFL.txt"))
 
 
 def font_choice_label(font_name: str) -> str:

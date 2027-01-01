@@ -4,13 +4,13 @@ from enum import Enum
 
 
 class SidebarSection(str, Enum):
-    PROFILES = "Profiles & Assets"
-    PROVIDER = "Provider"
-    INPUTS_OUTPUTS = "Inputs / Outputs"
-    GENERATION = "Generation"
-    RENDER = "Render"
-    ADVANCED = "Advanced"
-    RUNTIME = "Runtime"
+    PROFILES = "Hồ sơ và tài nguyên"
+    PROVIDER = "Nhà cung cấp"
+    INPUTS_OUTPUTS = "Đầu vào và đầu ra"
+    GENERATION = "Tạo nội dung"
+    RENDER = "Kết xuất"
+    ADVANCED = "Nâng cao"
+    RUNTIME = "Môi trường chạy"
 
     def __str__(self) -> str:
         return self.value

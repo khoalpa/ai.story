@@ -60,3 +60,15 @@ def test_gui_tts_progress_displays_actual_generated_voice_duration(monkeypatch) 
     )
 
     assert any("201/721 segments - voice generated 1:22:02" in message for message in status.messages)
+
+    monkeypatch.setattr(helpers.time, "monotonic", lambda: 496.0)
+    collector.phase_started_at["tts"] = 0.0
+    collector.phase_progress["tts"].update(
+        completed=4, total=9, actual_audio_seconds=101, runtime="CUDA"
+    )
+    assert collector._estimate_eta_seconds(0.49) == 620
+    assert "RTF 4.91 | CUDA" in collector._phase_text()
+    assert "10m 20s remaining in TTS" in collector._eta_text(0.49)
+    collector.phase_progress["tts"].update(chunks=2, chunk_total=8, completed=0)
+    assert collector._estimate_eta_seconds(0.45) == 1488
+    assert "TTS 25% (2/8 chunks)" in collector._phase_text()

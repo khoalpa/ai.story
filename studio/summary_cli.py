@@ -75,7 +75,7 @@ def build_main(argv: Sequence[str] | None = None) -> int:
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
     with zipfile.ZipFile(output) as archive:
-        status = json.loads(archive.read("package.json"))["status"]
+        status = json.loads(archive.read("summary_manifest.json"))["status"]
     _stdout({"status": status, "package": str(output)})
     return 0
 

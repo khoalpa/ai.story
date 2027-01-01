@@ -26,7 +26,7 @@ def test_summary_prompt_contract_is_self_consistent() -> None:
     contract = load_summary_prompt_contract(SUMMARY_PROMPT)
 
     assert contract.version == CURRENT_SUMMARY_PROMPT_VERSION
-    assert contract.summary_schema_version == "1.0.0"
+    assert contract.summary_schema_version == "1.1.0"
     assert contract.story_projection_schema_version == "4.1.3"
     assert contract.plain_script_format_version == "1.1.0"
     assert contract.default_image_mode == "SCENE"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-studio"
-version = "0.2.0"
+version = "0.2.3"
 description = "Unified Audio and Video studio tooling with CLI and Streamlit launchers."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -29,7 +29,7 @@ dependencies = [
   "edge-tts==7.2.7",
   "vieneu>=3.2.4,<4",
   "neucodec>=0.0.5",
-  "streamlit>=1.49,<2",
+  "streamlit>=1.55,<2",
   "Pillow>=10,<12",
   "pypdf>=6.21,<7",
 ]
@@ -125,6 +125,7 @@ exclude_also = [
 
 
 [tool.ruff]
+extend-exclude = [".tmp", ".tmp-dist"]
 target-version = "py310"
 exclude = [
   ".venv",

@@ -1,5 +1,18 @@
 {
   "schema_version": 1,
-  "default_set": null,
-  "sets": []
+  "default_set": "story-01",
+  "sets": [
+    {
+      "id": "story-01",
+      "path": "story-01"
+    },
+    {
+      "id": "tdk-01",
+      "path": "tdk-01"
+    },
+    {
+      "id": "tdk-02",
+      "path": "tdk-02"
+    }
+  ]
 }

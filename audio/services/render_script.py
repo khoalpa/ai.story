@@ -70,7 +70,11 @@ def estimate_audio_duration_seconds(segments: list[Segment]) -> float:
 
 
 def parse_script_to_segments(full_text: str, *, voice_rate_map: dict[str, object] | None = None) -> list[Segment]:
-    return plan_segments_from_plain_script(full_text, voice_rate_map=voice_rate_map)
+    segments = plan_segments_from_plain_script(full_text, voice_rate_map=voice_rate_map)
+    if full_text.startswith("# SUMMARY_SPEAKERS\n"):
+        for segment in segments:
+            segment.speaker_resolved = True
+    return segments
 
 
 def prepare_segments(full_text: str, *, bgm_fallback: Optional[str], runtime_ctx: RuntimeContext, sentiment_tone: bool = False, voice_rate_map: dict[str, object] | None = None) -> RenderJobArtifacts:

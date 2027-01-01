@@ -5,7 +5,7 @@ import importlib
 from streamlit.testing.v1 import AppTest
 
 
-def test_voice_speed_sliders_start_at_twenty_percent_and_stay_in_sync() -> None:
+def test_voice_speed_sliders_start_at_ten_percent_and_stay_in_sync() -> None:
     app = AppTest.from_string("""
 from audio.gui.voice_speed_controls import (
     VOICE_SPEED_KEYS, render_voice_speed_master, render_voice_speed_slider,
@@ -17,12 +17,12 @@ for key in VOICE_SPEED_KEYS:
 """).run()
 
     assert not app.exception
-    assert [slider.label for slider in app.slider] == ["Voice Speed Master", *(["Speed"] * 6)]
-    assert [slider.value for slider in app.slider] == [20] * 7
+    assert [slider.label for slider in app.slider] == ["Tốc độ chung cho các giọng", *(["Tốc độ"] * 6)]
+    assert [slider.value for slider in app.slider] == [10] * 7
     assert {slider.proto.format for slider in app.slider} == {"%d%%"}
 
     app.slider[1].set_value(5).run()
-    assert [slider.value for slider in app.slider][:3] == [20, 5, 20]
+    assert [slider.value for slider in app.slider][:3] == [10, 5, 10]
 
     app.slider[0].set_value(35).run()
     assert [slider.value for slider in app.slider] == [35] * 7

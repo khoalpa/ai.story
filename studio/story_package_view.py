@@ -79,7 +79,7 @@ def render_story_package(st, directory, section, *, summary_workspace=False):
     documents = model["documents"]
     content = model["content"]
     st.caption(
-        f"{package.get('package_type', '—')} · Stage {package.get('stage', '—')} "
+        f"{package.get('package_type', '—')} · Giai đoạn {package.get('stage', '—')} "
         f"· {package.get('status', '—')}"
     )
     for issue in model["issues"]:
@@ -121,7 +121,7 @@ def render_story_package(st, directory, section, *, summary_workspace=False):
         if section == "Bộ ảnh nhân vật":
             paths = [path for path in paths if path.startswith("characters/")]
         if not paths:
-            st.info("Chưa có ảnh đã đối chiếu với manifest.")
+            st.info("Chưa có ảnh đã đối chiếu với danh mục tệp.")
         else:
             selected = st.selectbox("Ảnh trong gói", paths, key=f"unified_image_{section}")
             if selected in model["approved_fronts"]:

@@ -22,8 +22,22 @@ nguồn → extraction → canonical → projection → media → package. Mỗi
 thị trạng thái, SHA-256, thời điểm cập nhật và lỗi. Nút trên node lỗi mở đúng
 Story section hoặc Summary step để xử lý artifact liên quan.
 
-Dự án **không sinh nội dung truyện hoặc hình ảnh**. Bạn có thể tạo kịch bản và
-tài nguyên hình ảnh bằng bất kỳ công cụ nào, sau đó đưa chúng vào quy trình này.
+Studio nhận kịch bản do bạn cung cấp. Video dùng ảnh có sẵn. Với gói Summary có
+`summary.json` và `summary_visual_plan.json` đạt kiểm định, bạn có thể tạo ảnh qua một chương trình bên ngoài bằng lệnh dưới đây sau khi
+cài dự án. Thay các đường dẫn bằng gói ZIP đã kiểm định và bộ chuyển đổi của bạn.
+
+```powershell
+ai-summary-render "stage1.zip" --output "output/media" --orientation landscape --provider-executable "C:/tools/image-adapter.exe" --pilot-count 2
+```
+
+Chương trình nhận yêu cầu JSON qua stdin, trả dữ liệu nhị phân của ảnh qua
+stdout và ghi nhật ký vào stderr. Dùng `--orientation portrait` cho ảnh dọc. Chỉ dùng bộ chuyển đổi đáng tin cậy vì nó nhận cả
+prompt và đường dẫn ảnh tham chiếu. Xem `ai-summary-render --help` để biết
+các tùy chọn giới hạn thời gian và số lần thử.
+
+Trong thanh bên Audio và Video, **Cơ bản** giữ nguyên giá trị đã chọn và ẩn
+một số thông số kỹ thuật. Chọn **Nâng cao** để chỉnh VieNeu và đường dẫn
+FFmpeg ở Audio hoặc cấu hình mã hóa và phụ đề ở Video.
 
 ## Yêu cầu
 
@@ -93,8 +107,8 @@ mức độ sẵn sàng của ảnh trước khi dựng slideshow.
 Các tài liệu biên soạn chuẩn nằm trong `prompts/`, theo tên
 `story_prompt_vX.Y.Z.txt`; tên tệp có thể có thêm tiền tố số như `01-`. Runtime
 luôn chọn phiên bản semantic mới nhất, đồng thời ghi nhận phiên bản và SHA-256.
-Studio ships one active Story prompt and one active Summary prompt. The current
-documents are v1.1.1. Package versions come from the embedded canonical schemas.
+Studio 0.2.3 uses Story v1.1.1 and Summary v1.1.7. Summary v1.1.1 through
+v1.1.6 remain bundled for compatibility. Package versions come from the embedded canonical schemas.
 Summary media-stage commands require the original parent ZIP and its external
 POSTZIP receipt via `--parent-receipt`.
 

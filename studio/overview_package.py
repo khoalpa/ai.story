@@ -1,6 +1,7 @@
 """Overview for projects using the unified package layout."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 from pathlib import Path
 from zipfile import BadZipFile
@@ -11,8 +12,14 @@ from studio.package_repack import (
     create_repacked_zip,
     mark_repack_partial,
     prepare_repack,
+    rebuild_chain,
     unpack_repacked_project,
-    verify_repack,
+)
+from studio.package_sync import (
+    install_sync,
+    preview_final_repair,
+    preview_parent_repair,
+    preview_sync,
 )
 from studio.project_context import apply_project_directory
 from studio.prompt_contract import canonical_prompt_path
@@ -44,6 +51,7 @@ def load_package_overview(directory: Path, *, include_documents: bool = False) -
     members = {}
     issues = []
     lineage_details = []
+    lineage_failed = False
     entries = manifest.get("entries")
     for row in (entries if isinstance(entries, list) else []):
         name = row.get("path") if isinstance(row, dict) else None
@@ -127,6 +135,7 @@ def load_package_overview(directory: Path, *, include_documents: bool = False) -
                 except (OSError, ValueError, BadZipFile) as exc:
                     issues.append(f"{parent_path.name}: {exc}")
                     break
+            lineage_failed = bool(issues)
     release = get(
         "amended_stage3_release.json" if package.get("stage") == 3 else "amended_release.json"
     ) if amended else {}
@@ -188,8 +197,94 @@ def load_package_overview(directory: Path, *, include_documents: bool = False) -
         "identity": approval.get("identity_consistency_with_18_scene_images"),
         "issues": issues,
         "lineage_details": lineage_details,
+        "lineage_failed": lineage_failed,
         "repack_members": {**members, "manifest.json": manifest_raw} if not amended else {},
     }
+
+
+def _parent_repair(st, directory, package):
+    st.subheader("Sửa lỗi ZIP cha")
+    if package["package_type"] == "SUMMARY":
+        st.caption("Dùng package.zip cuối để dựng lại các Stage trước và cập nhật SHA-256 "
+                   "trong gói cuối. Studio sao lưu bản gốc, giữ nguyên lời kể và hình ảnh.")
+        if st.button("Sửa từ package.zip cuối", key=f"final_repair_{directory.resolve()}"):
+            try:
+                with st.spinner("Đang dựng lại và kiểm định chuỗi ZIP…"):
+                    plan = preview_final_repair(directory)
+                    backup = install_sync(plan, confirmed=True)
+                st.session_state.pop("overview_repacked_zip", None)
+                st.session_state[f"sync_done_{plan.root}"] = str(backup)
+                st.rerun()
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, BadZipFile, RuntimeError) as exc:
+                st.error(f"Chưa thể dựng lại chuỗi ZIP · {exc}")
+        st.markdown("**Hoặc khôi phục từ ZIP cha gốc**")
+    st.caption("Chọn các ZIP gốc cùng phiên bản với gói hiện tại. Studio nhận diện theo "
+               "SHA-256, giữ lại ZIP đã đúng và sao lưu ZIP cần thay thế. "
+               "Nội dung, hình ảnh, audio và video được giữ nguyên.")
+    uploads = st.file_uploader(
+        "Chọn ZIP Stage 1 và Stage 2" if package["stage"] == 3 else "Chọn ZIP Stage 1",
+        type="zip", accept_multiple_files=True,
+        key=f"parents_{directory.resolve()}_{package['parent_package_sha256']}",
+    )
+    if not uploads:
+        return
+    try:
+        plan = preview_parent_repair(directory, (item.getvalue() for item in uploads))
+        if not plan.changes:
+            st.info("Chuỗi ZIP đã khớp.")
+            return
+        st.success("Đã kiểm định toàn bộ chuỗi. Tệp cần cập nhật · " + ", ".join(plan.changes))
+        if st.button("Sao lưu và sửa lỗi ZIP cha", key=f"repair_{plan.token}"):
+            backup = install_sync(plan)
+            st.session_state.pop("overview_repacked_zip", None)
+            st.session_state[f"sync_done_{plan.root}"] = str(backup)
+            st.rerun()
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, BadZipFile, RuntimeError) as exc:
+        st.error(f"Chưa thể sửa ZIP cha · {exc}")
+
+
+def _sync_controls(st, directory, chain=None):
+    local = chain is None
+    try:
+        plan = preview_sync(directory, chain)
+        if not plan.changes:
+            if not local:
+                st.info("Thư mục hiện tại đã khớp với gói mới.")
+            return
+        key = ("local_" if local else "new_") + plan.token
+        if local:
+            st.warning(f"Dự án khác package.zip ở {len(plan.changes)} tệp. "
+                       "Chuỗi ZIP đã đạt COMPLETE. Nếu muốn giữ chỉnh sửa, hãy đóng gói lại bên dưới.")
+        with st.expander("Xem khác biệt" if local else "Xem thay đổi khi cập nhật"):
+            for name in plan.changes:
+                st.write(name)
+                if name in plan.conflicts and name.endswith((".json", ".txt", ".md")):
+                    old = (plan.root / name).read_bytes()
+                    diff = difflib.unified_diff(
+                        old.decode(errors="replace").splitlines(),
+                        plan.target[name].decode(errors="replace").splitlines(),
+                        fromfile="Hiện tại", tofile="ZIP", lineterm="",
+                    )
+                    st.code("\n".join(diff)[:16000], language="diff")
+        st.caption("Sao lưu các tệp bị thay thế trước khi ghi. Giữ nguyên audio, video và tệp ngoài gói.")
+        if "narration.txt" in plan.changes:
+            st.warning("Lời kể sẽ thay đổi. Cần tạo lại audio, phụ đề và timeline.")
+        confirmed = not plan.conflicts or st.checkbox(
+            "Tôi đồng ý thay thế các tệp khác nội dung sau khi sao lưu · " + ", ".join(plan.conflicts),
+            key=f"overwrite_{key}",
+        )
+        if st.button("Đồng bộ từ ZIP" if local else "Cập nhật dự án hiện tại",
+                     key=f"sync_{key}", disabled=not confirmed):
+            with st.spinner("Đang sao lưu và kiểm định dữ liệu…"):
+                backup = install_sync(plan, confirmed=confirmed)
+            st.session_state.pop("overview_repacked_zip", None)
+            st.session_state[f"sync_done_{plan.root}"] = str(backup)
+            for field in ("audio_project_narration", "audio_canonical_project_source",
+                          "video_visual_plan_input", "video_story_package_status"):
+                st.session_state.pop(field, None)
+            st.rerun()
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, BadZipFile, RuntimeError) as exc:
+        st.error(f"Không thể đồng bộ · {exc}")
 
 
 def render_repack(st, directory: Path, package: dict, source: dict[str, bytes]) -> None:
@@ -197,7 +292,7 @@ def render_repack(st, directory: Path, package: dict, source: dict[str, bytes]) 
     key = f"overview_repack_{directory.resolve()}"
     with st.expander("Đóng gói lại ZIP"):
         st.caption("Studio kiểm tra các tệp trong thư mục dự án đang mở.")
-        original = st.file_uploader("ZIP gốc để đối chiếu (tùy chọn)", type="zip", key=f"{key}_source")
+        original = st.file_uploader("ZIP gốc của Stage hiện tại (mặc định dùng bản trong thư mục)", type="zip", key=f"{key}_source")
         parent_bytes = None
         if package.get("stage") in (2, 3):
             local_parent = directory / f"stage{package['stage'] - 1}.zip"
@@ -236,85 +331,122 @@ def render_repack(st, directory: Path, package: dict, source: dict[str, bytes]) 
                     )
                     if edited_text != original_text:
                         source[replacement_name] = edited_text.encode("utf-8")
-        fingerprint = (
-            key, tuple((name, hashlib.sha256(raw).digest()) for name, raw in sorted(source.items())),
-            hashlib.sha256(parent_bytes).hexdigest() if parent_bytes is not None else None,
-        )
+        auto, restore, draft = "Tự động sửa và đóng gói", "Khôi phục từ ZIP gốc", "Xuất bản nháp"
+        mode = st.radio("Chế độ", [auto, restore, draft], key=f"{key}_mode")
+        stage = package["stage"]
+        first = None
+        if stage == 3:
+            first = st.file_uploader("ZIP Stage 1 (ưu tiên tệp tải lên)", type="zip", key=f"{key}_first")
+
+        def local(name):
+            path = (directory / name).resolve()
+            if not path.is_relative_to(directory.resolve()) or not path.is_file():
+                return None
+            with path.open("rb") as stream:
+                data = stream.read(MAX_PACKAGE_BYTES + 1)
+            if len(data) > MAX_PACKAGE_BYTES:
+                raise ValueError(f"{name} vượt giới hạn ZIP.")
+            return data
+
         result_key = "overview_repacked_zip"
         try:
+            parents = []
+            if stage == 3:
+                parents.append(first.getvalue() if first else local("stage1.zip"))
+            if stage > 1:
+                parents.append(parent_bytes)
+            baseline = original.getvalue() if original else local("package.zip")
+            if baseline is None and not original:
+                baseline = local(f"stage{stage}.zip")
+            if baseline and not original:
+                st.caption("Đang dùng ZIP gốc trong thư mục dự án.")
+            fingerprint = hashlib.sha256(repr((
+                key, mode, [(n, hashlib.sha256(v).digest()) for n, v in sorted(source.items())],
+                [hashlib.sha256(v).digest() if v else None for v in [*parents, baseline]],
+            )).encode()).hexdigest()
             members, changes = prepare_repack(source)
-            if original is not None:
-                try:
-                    reference = read_archive(original.getvalue())
-                    if reference.get("package.json") != source.get("package.json"):
-                        st.warning("ZIP đối chiếu có package.json khác gói đang mở.")
-                    for change in changes:
-                        name = change["Tệp"]
-                        change["So với ZIP đối chiếu"] = (
-                            "Thiếu tệp" if name not in reference or name not in source else
-                            "Trùng từng byte" if reference[name] == source[name] else "Khác nội dung"
-                        )
-                except (OSError, ValueError, BadZipFile, RuntimeError, NotImplementedError) as exc:
-                    st.warning(f"ZIP đối chiếu: {exc}")
             if changes:
                 st.dataframe(changes, hide_index=True, width="stretch")
-            else:
-                st.caption("Kích thước và SHA-256 trong manifest đã khớp với các tệp hiện tại.")
-            for change in changes:
-                name = change["Tệp"]
-                if name in members and name.endswith(".json") and len(members[name]) <= 1024 * 1024:
-                    st.download_button(
-                        f"Xem tệp {name}", members[name], file_name=Path(name).name,
-                        mime="application/json", key=f"{key}_review_{name}", on_click="ignore",
-                    )
-            needs_review = False
-            try:
-                verify_repack(members, changes, kind, parent_bytes)
-            except (OSError, ValueError, BadZipFile, RuntimeError, NotImplementedError) as exc:
-                needs_review = True
-                st.warning(str(exc))
-            if needs_review and package.get("status") == "COMPLETE":
-                members = mark_repack_partial(members, package)
-                st.warning("Đã chỉnh sửa · Cần kiểm định lại. ZIP mới mang trạng thái PARTIAL.")
-            st.download_button(
-                "Tạo và tải manifest.json", members["manifest.json"],
-                file_name="manifest.json", mime="application/json",
-                key=f"{key}_manifest", on_click="ignore",
-            )
-            if parent_bytes is not None and not needs_review:
-                st.caption("Các tệp kế thừa đã được đối chiếu từng byte với ZIP cha.")
-            if st.button("Tạo ZIP mới", key=f"{key}_create"):
-                st.session_state[result_key] = (
-                    fingerprint, create_repacked_zip(
-                        members, kind, parent_bytes, allow_warnings=True,
-                    ),
+            if mode == auto and not baseline and not changes and package["status"] == "COMPLETE":
+                # A clean working copy can be archived without an external reference.
+                baseline = create_repacked_zip(members, kind, parent_bytes)
+            if mode != draft:
+                if not baseline or not all(parents):
+                    st.warning("Chọn ZIP gốc của Stage hiện tại và các ZIP cha còn thiếu.")
+                    return
+                reference = read_archive(baseline)
+                differences = sorted(n for n in source.keys() | reference.keys()
+                                     if source.get(n) != reference.get(n))
+                st.write("Khác ZIP gốc · " + (", ".join(differences) or "Không có"))
+                if mode == auto and {"content.json", "narration.txt"}.intersection(differences):
+                    for name in ("narration.txt", "content.json"):
+                        if name in differences:
+                            diff = difflib.unified_diff(
+                                reference[name].decode().splitlines(), source[name].decode().splitlines(),
+                                fromfile=f"Gốc/{name}", tofile=f"Mới/{name}", lineterm="",
+                            )
+                            st.code("\n".join(diff)[:16000], language="diff")
+                    st.warning("Lời kể hoặc nội dung đã đổi. Hãy render lại audio, phụ đề và timeline.")
+                    st.caption("Studio sẽ đồng bộ lời kể, mốc cảnh, SHA-256 và tạo lại các ZIP cha.")
+                if mode == restore:
+                    st.info("Bản mới dùng nguyên chuỗi ZIP gốc, bỏ qua chỉnh sửa trong thư mục hiện tại.")
+                confirmed = st.checkbox(
+                    "Tôi đã kiểm tra thay đổi chỉ về câu chữ, các ý, cảnh và hình ảnh vẫn phù hợp."
+                    if mode == auto else "Tôi đã chọn đúng bản gốc cần khôi phục.",
+                    key=f"confirm_{fingerprint}",
                 )
-        except (OSError, ValueError, BadZipFile, RuntimeError, NotImplementedError) as exc:
-            st.error(str(exc))
+            else:
+                confirmed = True
+                st.warning("Bản nháp PARTIAL có thể còn lỗi và chưa đủ điều kiện bàn giao.")
+                if package["status"] == "COMPLETE":
+                    members = mark_repack_partial(members, package)
+                st.download_button("Tải manifest bản nháp", members["manifest.json"],
+                                   file_name="manifest.json", on_click="ignore")
+            if not confirmed:
+                return
+            if st.button("Tạo ZIP mới" if mode == draft else "Kiểm định lại và tạo ZIP mới",
+                         key=f"{key}_create"):
+                st.session_state.pop(result_key, None)
+                with st.spinner("Đang kiểm tra và đóng gói…"):
+                    if mode == draft:
+                        chain = [*parents, create_repacked_zip(members, kind, parent_bytes,
+                                                               allow_warnings=True)]
+                    else:
+                        chain = rebuild_chain(source, kind, [*parents, baseline],
+                                              restore=mode == restore, confirmed=confirmed)
+                    st.session_state[result_key] = (fingerprint, chain)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, BadZipFile,
+                RuntimeError, NotImplementedError) as exc:
+            st.error(f"Không thể tạo gói · {exc}")
             return
         result = st.session_state.get(result_key)
         if not result or result[0] != fingerprint:
             return
-        payload = result[1]
-        if needs_review:
-            st.warning("Đã tạo ZIP mới. Các cảnh báo kiểm định vẫn áp dụng.")
-        else:
-            st.success("ZIP mới đã vượt qua kiểm định cục bộ và kiểm tra gói cha nếu áp dụng.")
-        st.download_button(
-            "Tải ZIP mới", payload, file_name=f"{directory.name}-repacked.zip",
-            mime="application/zip", key=f"{key}_download", on_click="ignore",
-        )
-        st.caption("Dùng gói mới sẽ mở một thư mục dự án bên cạnh thư mục hiện tại.")
+        chain = result[1]
+        payload = chain[-1]
+        if mode != draft:
+            st.success(f"COMPLETE · Đã kiểm định {stage} Stage và liên kết ZIP cha.")
+            st.download_button("Tải manifest đã kiểm định", read_archive(payload)["manifest.json"],
+                               file_name="manifest.json", on_click="ignore")
+        for i, data in enumerate(chain, 1):
+            if data:
+                name = "package.zip" if i == stage else f"stage{i}.zip"
+                st.download_button(f"Tải {name}", data, file_name=name,
+                                   mime="application/zip", key=f"{key}_download_{i}", on_click="ignore")
+        st.caption("Chỉ tải ZIP bằng các nút trên nếu muốn giữ nguyên thư mục hiện tại.")
+        if mode != draft:
+            _sync_controls(st, directory, chain)
+        st.caption("Tạo dự án mới sẽ mở một thư mục bên cạnh thư mục hiện tại.")
 
         def activate() -> None:
             try:
-                target = unpack_repacked_project(payload, directory.resolve())
-                apply_project_directory(st.session_state, target)
+                target = unpack_repacked_project(payload, directory.resolve(), chain[:-1])
+                apply_project_directory(st.session_state, target, remember=True)
                 st.session_state.pop(result_key, None)
             except (OSError, ValueError, BadZipFile, RuntimeError, NotImplementedError) as exc:
                 st.session_state[f"{key}_activation_error"] = str(exc)
 
-        st.button("Dùng gói mới cho dự án", key=f"{key}_activate", on_click=activate)
+        st.button("Tạo dự án mới", key=f"{key}_activate", on_click=activate)
         if error := st.session_state.pop(f"{key}_activation_error", None):
             st.error(error)
 
@@ -345,24 +477,27 @@ def render_package_overview(st, directory: Path) -> None:
         content.get("title") or content.get("source_title") or anchor.get("episode_title") or directory.name,
         subtitle,
         eyebrow="Tổng quan dự án",
-        status=f"Stage {package.get('stage', '—')}",
+        status=f"Giai đoạn {package.get('stage', '—')}",
         status_tone="error" if model["issues"] else
         "success" if package.get("status") == "COMPLETE" else "warning",
     )
     st.caption(
-        f"Prompt hiện hành {prompt} · Prompt payload {package.get('prompt_version', '—')} "
-        f"· Schema {package.get('schema_version', '—')} · Contract {package.get('contract_version', '—')}"
+        f"Bộ câu lệnh {prompt} · Phiên bản dữ liệu {package.get('prompt_version', '—')} "
+        f"· Cấu trúc {package.get('schema_version', '—')} · Quy ước {package.get('contract_version', '—')}"
     )
     metadata = [
         f"{label} {package[key]}"
-        for key, label in (("profile", "Profile"), ("scope", "Phạm vi"),
+        for key, label in (("profile", "Hồ sơ"), ("scope", "Phạm vi"),
                            ("reference_mode", "Chế độ tham chiếu"))
         if package.get(key)
     ]
     if metadata:
         st.caption(" · ".join(metadata))
     for issue in model["issues"]:
-        st.warning(issue)
+        st.warning(issue.replace(
+            "Parent and child must use the same payload contract",
+            "ZIP cha và gói con không cùng phiên bản cấu trúc dữ liệu.",
+        ))
     for detail in model.get("lineage_details", []):
         st.caption(detail)
     st.subheader("Trạng thái gói")
@@ -376,6 +511,18 @@ def render_package_overview(st, directory: Path) -> None:
     else:
         st.success("Kết quả kiểm định cục bộ · Đạt")
     if kind in {"STORY", "SUMMARY"} and not model["amended"]:
+        if backup := st.session_state.pop(f"sync_done_{directory.resolve()}", None):
+            st.success(f"Đã đồng bộ và kiểm định lại. Bản sao lưu · {backup}")
+        archive = directory / "package.zip"
+        if archive.is_file() and archive.resolve().is_relative_to(directory.resolve()):
+            try:
+                if (model.get("lineage_failed") and status == "COMPLETE"
+                        and read_archive(archive) == model["repack_members"]):
+                    _parent_repair(st, directory, package)
+                elif model["issues"] or status != "COMPLETE" or read_archive(archive) != model["repack_members"]:
+                    _sync_controls(st, directory)
+            except (OSError, ValueError, BadZipFile, RuntimeError) as exc:
+                st.error(f"Không đọc được package.zip · {exc}")
         render_repack(st, directory, package, model["repack_members"])
     report = model["validation"]
     if report:

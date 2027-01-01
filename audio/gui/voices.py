@@ -5,6 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from audio.gui.tuning import temperature
 from audio.services.vieneu_voice_clone import create_cloned_voice, preview_cloned_voice
 from audio.vieneu_voice_store import delete_cloned_voice, list_cloned_voices
 from studio.ui_components import confirm_destructive_action
@@ -19,11 +20,11 @@ def _is_v3_turbo(settings: dict) -> bool:
 
 
 def render_voices_tab(settings: dict) -> None:
-    st.subheader("Giọng đã clone")
+    st.subheader("Giọng đã nhân bản")
     st.caption("Tạo và quản lý giọng cá nhân cho VieNeu v3 Turbo. Dữ liệu được lưu cục bộ trên máy này.")
 
     if not _is_v3_turbo(settings):
-        st.info("Chọn VieNeu v3 Turbo trong Settings trước khi tạo hoặc nghe thử giọng clone.")
+        st.info("Chọn VieNeu v3 Turbo trong phần cài đặt trước khi tạo hoặc nghe thử giọng nhân bản.")
 
     voices = list_cloned_voices()
     if voices:
@@ -73,7 +74,7 @@ def render_voices_tab(settings: dict) -> None:
                         model_name=str(settings.get("vieneu_model_name") or ""),
                         device=str(settings.get("vieneu_device") or "auto"),
                         backend=str(settings.get("vieneu_backend") or "auto"),
-                        temperature=float(settings.get("vieneu_preview_temperature") or 0.6),
+                        temperature=temperature("vieneu_preview_temperature", settings),
                     )
                     st.session_state["cloned_voice_preview_audio"] = output.read_bytes()
             except Exception as exc:
@@ -82,7 +83,7 @@ def render_voices_tab(settings: dict) -> None:
         if preview_audio:
             st.audio(preview_audio, format="audio/wav")
     else:
-        st.info("Chưa có giọng clone nào.")
+        st.info("Chưa có giọng nhân bản nào.")
 
     st.markdown("#### Tạo giọng mới")
     uploaded = st.file_uploader(
@@ -111,7 +112,7 @@ def render_voices_tab(settings: dict) -> None:
         key="cloned_voice_consent",
     )
     can_create = uploaded is not None and bool(name.strip()) and consent and _is_v3_turbo(settings)
-    if st.button("Tạo giọng clone", type="primary", disabled=not can_create):
+    if st.button("Tạo giọng nhân bản", type="primary", disabled=not can_create):
         suffix = Path(uploaded.name).suffix or ".audio"
         try:
             with tempfile.TemporaryDirectory(prefix="ai_studio_voice_upload_") as temp_dir:
@@ -136,4 +137,4 @@ def render_voices_tab(settings: dict) -> None:
                 st.warning(quality.warning)
             st.rerun()
         except Exception as exc:
-            st.error(f"Không thể tạo giọng clone: {exc}")
+            st.error(f"Không thể tạo giọng nhân bản: {exc}")
